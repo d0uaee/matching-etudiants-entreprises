@@ -5,6 +5,12 @@ uploads/
 data/raw/
 models/*.pkl
 
+# Fichiers déposés par les utilisateurs (CV, logos)
+site/storage/cv/*
+!site/storage/cv/.gitkeep
+site/storage/logos/*
+!site/storage/logos/.gitkeep
+
 # Python
 __pycache__/
 *.pyc

@@ -1,0 +1,68 @@
+import os
+import logging
+
+from flask import Flask
+from flask_login import LoginManager
+from flask_wtf.csrf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from dotenv import load_dotenv
+
+load_dotenv()
+
+login_manager = LoginManager()
+csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address)
+
+
+def create_app(config_name=None):
+    if config_name is None:
+        config_name = os.environ.get("FLASK_ENV", "development")
+
+    app = Flask(__name__)
+
+    from config import config as config_map
+    app.config.from_object(config_map[config_name])
+
+    if not app.debug:
+        logging.basicConfig(level=logging.WARNING)
+
+    login_manager.login_view = "auth.login"
+    login_manager.session_protection = "strong"
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        # Implémenté à l'étape B2 avec la table users
+        return None
+
+    from app.main import bp as main_bp
+    app.register_blueprint(main_bp)
+
+    from app.auth import bp as auth_bp
+    app.register_blueprint(auth_bp, url_prefix="/auth")
+
+    from app.profile import bp as profile_bp
+    app.register_blueprint(profile_bp, url_prefix="/profil")
+
+    from app.offers import bp as offers_bp
+    app.register_blueprint(offers_bp, url_prefix="/offres")
+
+    from app.reco import bp as reco_bp
+    app.register_blueprint(reco_bp, url_prefix="/recommandations")
+
+    from app.company import bp as company_bp
+    app.register_blueprint(company_bp, url_prefix="/entreprise")
+
+    from app.admin import bp as admin_bp
+    app.register_blueprint(admin_bp, url_prefix="/admin")
+
+    from app.errors import register_error_handlers
+    register_error_handlers(app)
+
+    from commands import register_commands
+    register_commands(app)
+
+    return app
