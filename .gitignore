@@ -1,0 +1,18 @@
+# secrets et fichiers locaux : jamais dans GitHub
+.env
+db/accounts.local.sql
+uploads/
+data/raw/
+models/*.pkl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
