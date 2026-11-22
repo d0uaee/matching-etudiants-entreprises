@@ -19,6 +19,7 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
     DATABASE_URL = os.environ.get(
         "TEST_DATABASE_URL",
         "mysql+pymysql://root:root@localhost/reco_emploi_test",
