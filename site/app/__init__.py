@@ -61,6 +61,9 @@ def create_app(config_name=None):
     from app.admin import bp as admin_bp
     app.register_blueprint(admin_bp, url_prefix="/admin")
 
+    from app.cv import bp as cv_bp
+    app.register_blueprint(cv_bp, url_prefix="/cv")
+
     from app.errors import register_error_handlers
     register_error_handlers(app)
 
