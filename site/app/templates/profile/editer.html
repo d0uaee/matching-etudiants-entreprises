@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}Modifier mon profil{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Modifier mon profil</h2>
+<form method="POST" novalidate id="profile-form">
+  {{ form.hidden_tag() }}
+  {{ form.skills_json() }}
+  {{ form.languages_json() }}
+  {{ form.experiences_json() }}
+  {{ form.occupations_json() }}
+
+  {# --- Identité --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Identité</div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        {{ form.full_name.label(class="form-label") }}
+        {{ form.full_name(class="form-control") }}
+      </div>
+      <div class="col-12">
+        {{ form.summary.label(class="form-label") }}
+        {{ form.summary(class="form-control", rows=3, placeholder="En 2–3 phrases, présentez votre profil…") }}
+      </div>
+    </div>
+  </div>
+
+  {# --- Objectif --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Objectif</div>
+    <div class="card-body row g-3">
+      <div class="col-md-4">
+        {{ form.target_type.label(class="form-label") }}
+        {{ form.target_type(class="form-select") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.level_num.label(class="form-label") }}
+        {{ form.level_num(class="form-select") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.availability_date.label(class="form-label") }}
+        {{ form.availability_date(class="form-control", type="date") }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">{{ form.contract_prefs.label.text }}</label>
+        <div class="d-flex flex-wrap gap-3">
+          {% for value, label in form.contract_prefs.choices %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="contract_prefs"
+                   value="{{ value }}" id="cp_{{ value }}"
+                   {% if value in (form.contract_prefs.data or []) %}checked{% endif %}>
+            <label class="form-check-label" for="cp_{{ value }}">{{ label }}</label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# --- Métiers visés --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Métiers visés <small class="text-muted">(1 à 3)</small></div>
+    <div class="card-body">
+      <div class="input-group mb-2">
+        <input type="text" id="occ-search" class="form-control" placeholder="Rechercher un métier…">
+        <button type="button" class="btn btn-outline-secondary" id="occ-search-btn">Rechercher</button>
+      </div>
+      <div id="occ-results" class="list-group mb-2"></div>
+      <ul id="occ-list" class="list-group"></ul>
+      <p class="form-text">Les métiers sont issus du référentiel ESCO (chargé par le moteur A).</p>
+    </div>
+  </div>
+
+  {# --- Localisation --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Localisation et mobilité</div>
+    <div class="card-body row g-3">
+      <div class="col-md-4">
+        {{ form.country.label(class="form-label") }}
+        {{ form.country(class="form-control", placeholder="ex: Maroc") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.city.label(class="form-label") }}
+        {{ form.city(class="form-control", placeholder="ex: Meknès") }}
+      </div>
+      <div class="col-md-2">
+        {{ form.radius_km.label(class="form-label") }}
+        {{ form.radius_km(class="form-control", placeholder="50") }}
+      </div>
+      <div class="col-md-2">
+        {{ form.remote_pref.label(class="form-label") }}
+        {{ form.remote_pref(class="form-select") }}
+      </div>
+    </div>
+  </div>
+
+  {# --- Compétences --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Compétences</div>
+    <div class="card-body">
+      <div class="input-group mb-2">
+        <input type="text" id="skill-search" class="form-control" placeholder="Rechercher une compétence…" autocomplete="off">
+      </div>
+      <ul id="skill-suggestions" class="list-group mb-2" style="display:none"></ul>
+      <ul id="skill-list" class="list-group"></ul>
+    </div>
+  </div>
+
+  {# --- Langues --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Langues</div>
+    <div class="card-body">
+      <div class="row g-2 mb-2">
+        <div class="col-md-3">
+          <input type="text" id="lang-code" class="form-control" placeholder="Code (fr, en, ar…)" maxlength="2">
+        </div>
+        <div class="col-md-4">
+          <input type="text" id="lang-label" class="form-control" placeholder="Nom (Français, English…)">
+        </div>
+        <div class="col-md-3">
+          <select id="lang-level" class="form-select">
+            <option value="1">A1 – Débutant</option>
+            <option value="2">A2 – Élémentaire</option>
+            <option value="3" selected>B1 – Intermédiaire</option>
+            <option value="4">B2 – Intermédiaire avancé</option>
+            <option value="5">C1 – Avancé</option>
+            <option value="6">C2 – Maîtrise</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="button" class="btn btn-outline-primary w-100" id="lang-add">Ajouter</button>
+        </div>
+      </div>
+      <ul id="lang-list" class="list-group"></ul>
+    </div>
+  </div>
+
+  {# --- Expériences --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Expériences / Projets / Formations</div>
+    <div class="card-body">
+      <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="exp-add">+ Ajouter</button>
+      <div id="exp-list"></div>
+    </div>
+  </div>
+
+  {# --- Visibilité --- #}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Visibilité</div>
+    <div class="card-body">
+      {{ form.visibility.label(class="form-label") }}
+      {{ form.visibility(class="form-select mb-3", id="visibility-select") }}
+      <div id="consent-block" class="form-check" style="display:none">
+        {{ form.consent(class="form-check-input") }}
+        {{ form.consent.label(class="form-check-label text-muted small") }}
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    {{ form.submit(class="btn btn-primary") }}
+    <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary">Annuler</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ---- Helpers JSON hidden fields ----
+function getJSON(id) {
+  try { return JSON.parse(document.getElementById(id).value || '[]'); } catch { return []; }
+}
+function setJSON(id, data) {
+  document.getElementById(id).value = JSON.stringify(data);
+}
+
+// ---- Compétences ----
+let skills = getJSON('skills_json');
+const CECRL = ['','A1','A2','B1','B2','C1','C2'];
+
+function renderSkills() {
+  const ul = document.getElementById('skill-list');
+  ul.innerHTML = '';
+  skills.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+    li.innerHTML = `<span>${s.label}</span>
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm" style="width:120px" onchange="skills[${i}].level=+this.value;setJSON('skills_json',skills)">
+          ${[1,2,3,4,5].map(n=>`<option value="${n}"${n==s.level?' selected':''}>${'★'.repeat(n)} Niveau ${n}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkill(${i})">✕</button>
+      </div>`;
+    ul.appendChild(li);
+  });
+  setJSON('skills_json', skills);
+}
+
+function removeSkill(i) { skills.splice(i,1); renderSkills(); }
+
+// Autocomplétion
+const searchInput = document.getElementById('skill-search');
+const suggestions = document.getElementById('skill-suggestions');
+let debounceTimer;
+
+searchInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  const q = searchInput.value.trim();
+  if (q.length < 2) { suggestions.style.display='none'; return; }
+  debounceTimer = setTimeout(() => {
+    fetch(`{{ url_for('profile.api_skills') }}?q=${encodeURIComponent(q)}`)
+      .then(r => r.json())
+      .then(data => {
+        suggestions.innerHTML = '';
+        if (!data.length) { suggestions.style.display='none'; return; }
+        data.forEach(item => {
+          if (skills.find(s => s.skill_id == item.id)) return;
+          const li = document.createElement('li');
+          li.className = 'list-group-item list-group-item-action';
+          li.textContent = item.label;
+          li.onclick = () => {
+            skills.push({skill_id: item.id, label: item.label, level: 3});
+            renderSkills();
+            searchInput.value = '';
+            suggestions.style.display = 'none';
+          };
+          suggestions.appendChild(li);
+        });
+        suggestions.style.display = 'block';
+      });
+  }, 250);
+});
+
+document.addEventListener('click', e => {
+  if (!suggestions.contains(e.target) && e.target !== searchInput)
+    suggestions.style.display = 'none';
+});
+
+renderSkills();
+
+// ---- Langues ----
+let languages = getJSON('languages_json');
+
+function renderLangs() {
+  const ul = document.getElementById('lang-list');
+  ul.innerHTML = '';
+  languages.forEach((l, i) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+    li.innerHTML = `<span>${(l.label||l.lang_code).toUpperCase()} — ${CECRL[l.level_cecrl]}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeLang(${i})">✕</button>`;
+    ul.appendChild(li);
+  });
+  setJSON('languages_json', languages);
+}
+
+function removeLang(i) { languages.splice(i,1); renderLangs(); }
+
+document.getElementById('lang-add').onclick = () => {
+  const code = document.getElementById('lang-code').value.trim().toLowerCase().slice(0,2);
+  const label = document.getElementById('lang-label').value.trim();
+  const level = +document.getElementById('lang-level').value;
+  if (!code || !label) return;
+  if (languages.find(l => l.lang_code === code)) return;
+  languages.push({lang_code: code, label, level_cecrl: level});
+  renderLangs();
+  document.getElementById('lang-code').value = '';
+  document.getElementById('lang-label').value = '';
+};
+
+renderLangs();
+
+// ---- Expériences ----
+let experiences = getJSON('experiences_json');
+
+function renderExps() {
+  const container = document.getElementById('exp-list');
+  container.innerHTML = '';
+  experiences.forEach((exp, i) => {
+    const div = document.createElement('div');
+    div.className = 'card mb-2';
+    div.innerHTML = `<div class="card-body">
+      <div class="row g-2">
+        <div class="col-md-3">
+          <select class="form-select form-select-sm" onchange="experiences[${i}].kind=this.value">
+            ${['experience','projet','formation'].map(k=>`<option value="${k}"${k===exp.kind?' selected':''}>${k}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <input type="text" class="form-control form-control-sm" placeholder="Titre / Poste"
+            value="${exp.title||''}" oninput="experiences[${i}].title=this.value">
+        </div>
+        <div class="col-md-4">
+          <input type="text" class="form-control form-control-sm" placeholder="Organisation"
+            value="${exp.organization||''}" oninput="experiences[${i}].organization=this.value">
+        </div>
+        <div class="col-md-3">
+          <input type="date" class="form-control form-control-sm" value="${exp.start_date||''}"
+            oninput="experiences[${i}].start_date=this.value">
+        </div>
+        <div class="col-md-3">
+          <input type="date" class="form-control form-control-sm" value="${exp.end_date||''}"
+            oninput="experiences[${i}].end_date=this.value">
+        </div>
+        <div class="col-md-6 d-flex justify-content-end align-items-center">
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeExp(${i})">Supprimer</button>
+        </div>
+        <div class="col-12">
+          <textarea class="form-control form-control-sm" rows="2" placeholder="Description…"
+            oninput="experiences[${i}].description=this.value">${exp.description||''}</textarea>
+        </div>
+      </div>
+    </div>`;
+    container.appendChild(div);
+  });
+  setJSON('experiences_json', experiences);
+}
+
+function removeExp(i) { experiences.splice(i,1); renderExps(); }
+
+document.getElementById('exp-add').onclick = () => {
+  experiences.push({exp_id: null, kind:'experience', title:'', organization:'', start_date:'', end_date:'', description:''});
+  renderExps();
+};
+
+renderExps();
+
+// ---- Métiers visés ----
+let occupations = getJSON('occupations_json');
+
+function renderOccs() {
+  const ul = document.getElementById('occ-list');
+  ul.innerHTML = '';
+  occupations.forEach((o, i) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+    li.innerHTML = `<span>${i+1}. ${o.label}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeOcc(${i})">✕</button>`;
+    ul.appendChild(li);
+  });
+  setJSON('occupations_json', occupations);
+}
+
+function removeOcc(i) { occupations.splice(i,1); renderOccs(); }
+
+document.getElementById('occ-search-btn').onclick = () => {
+  const q = document.getElementById('occ-search').value.trim();
+  if (!q) return;
+  fetch(`/api/occupations?q=${encodeURIComponent(q)}`)
+    .then(r => r.json())
+    .then(data => {
+      const res = document.getElementById('occ-results');
+      res.innerHTML = '';
+      data.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item list-group-item-action';
+        li.textContent = item.label;
+        li.onclick = () => {
+          if (occupations.length >= 3 || occupations.find(o => o.occupation_id == item.id)) return;
+          occupations.push({occupation_id: item.id, label: item.label});
+          renderOccs();
+          res.innerHTML = '';
+        };
+        res.appendChild(li);
+      });
+    });
+};
+
+renderOccs();
+
+// ---- Visibilité / consentement ----
+const visSelect = document.getElementById('visibility-select');
+const consentBlock = document.getElementById('consent-block');
+
+function toggleConsent() {
+  consentBlock.style.display = visSelect.value === 'visible' ? 'block' : 'none';
+}
+visSelect.addEventListener('change', toggleConsent);
+toggleConsent();
+
+// ---- Sync avant submit ----
+document.getElementById('profile-form').addEventListener('submit', () => {
+  setJSON('skills_json', skills);
+  setJSON('languages_json', languages);
+  setJSON('experiences_json', experiences);
+  setJSON('occupations_json', occupations);
+});
+</script>
+{% endblock %}

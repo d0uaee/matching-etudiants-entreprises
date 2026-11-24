@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Mes données{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Mes données</h2>
+
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Exporter mes données</div>
+  <div class="card-body">
+    <p class="text-muted small">Téléchargez toutes vos données personnelles au format JSON.</p>
+    <a href="{{ url_for('profile.export_donnees') }}" class="btn btn-outline-primary">
+      Télécharger mes données (JSON)
+    </a>
+  </div>
+</div>
+
+<div class="card border-danger">
+  <div class="card-header fw-semibold text-danger">Supprimer mon compte</div>
+  <div class="card-body">
+    <p class="text-muted small">
+      Cette action est <strong>irréversible</strong>. Votre compte, votre profil,
+      vos compétences, vos expériences et toutes vos données seront supprimés définitivement.
+    </p>
+    <form method="POST" action="{{ url_for('profile.supprimer_compte') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3" style="max-width:350px">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                         type="password", autocomplete="current-password") }}
+        {% for e in form.password.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      {{ form.submit(class="btn btn-danger") }}
+      <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary ms-2">Annuler</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
