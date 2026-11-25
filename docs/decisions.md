@@ -18,8 +18,11 @@ Les offres ont été publiées du 24/03/2024 au 20/04/2024. Aucune tendance temp
 Contrat : Internship → stage ; Contract, Temporary → CDD ; Full-time → CDI ; Part-time, Volunteer, Other (10 745 offres) → NULL, faute de valeur équivalente dans l'ENUM.
 Niveau (`level_num`) : Internship 0 ; Entry level 1 ; Associate 1 ; Mid-Senior 2 ; Director 3 ; Executive 4. Valeurs vides (23,7 %) : repli sur les expressions « X ans d'expérience » de la description. « Mid-Senior » couvre en réalité les niveaux 2 et 3.
 
-## 2026-11-21 · Champ `remote` · À DÉCIDER avec B
-Les valeurs vides de `remote_allowed` (87,7 %) ne signifient pas « non ». Le schéma impose `non`, `hybride` ou `oui` (défaut `non`). Options : garder le défaut en le documentant, ou migration autorisant NULL.
+## 2026-11-24 · Champ remote · DÉCIDÉ
+Défaut « non » du schéma conservé, sans migration. Les offres sans information de télétravail sont enregistrées « non ».
+
+## 2026-11-24 · Tirage des offres importées · DÉCIDÉ
+Les offres du périmètre sont mélangées avec la graine 42 (config.py), puis on garde les 50 000 premières : un petit import est un sous-ensemble d'un grand. Doublons : la première offre importée reste visible, les suivantes passent au statut « doublon ».
 
 ## 2026-11-21 · Lieu · À VALIDER
 Les lieux ont plusieurs formats (ville et état, état seul, région, pays seul). `city` n'est renseigné que si la ville est identifiable, sinon NULL. À définir : la note de la caractéristique `lieu` pour une offre sans ville, et le remplissage de la table `cities` (GeoNames), absent du plan.
