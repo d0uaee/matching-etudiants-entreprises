@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Mes CV{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Mes CV</h2>
+  <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary btn-sm">← Mon profil</a>
+</div>
+
+{# -------------------------------------------------------------------------
+   Formulaire de dépôt
+   --------------------------------------------------------------------- #}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Déposer un nouveau CV</h5>
+    <p class="text-muted small">Format PDF uniquement, 5 Mo maximum.</p>
+    <form method="post" action="{{ url_for('cv.deposer') }}" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+      <div class="input-group">
+        {{ form.cv_file(class="form-control") }}
+        <button type="submit" class="btn btn-primary">Déposer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# -------------------------------------------------------------------------
+   Liste des CV déposés
+   --------------------------------------------------------------------- #}
+{% if cvs %}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">CV déposés ({{ cvs|length }})</h5>
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Nom du fichier</th>
+          <th>Taille</th>
+          <th>Date</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cv in cvs %}
+        <tr>
+          <td>
+            <a href="{{ url_for('cv.telecharger', stored_name=cv.stored_name) }}">
+              {{ cv.original_name or cv.stored_name }}
+            </a>
+          </td>
+          <td>{{ (cv.size_bytes // 1024) if cv.size_bytes else '?' }} Ko</td>
+          <td>{{ cv.uploaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>
+            {% if cv.needs_extraction %}
+              <span class="badge bg-warning text-dark">Analyse en cours</span>
+            {% else %}
+              <span class="badge bg-success">Analysé</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post"
+                  action="{{ url_for('cv.supprimer', cv_id=cv.id) }}"
+                  onsubmit="return confirm('Supprimer ce CV ?');"
+                  class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+  Aucun CV déposé. Utilisez le formulaire ci-dessus pour déposer votre premier CV.
+</div>
+{% endif %}
+
+{# -------------------------------------------------------------------------
+   Suggestions de compétences extraites du CV
+   --------------------------------------------------------------------- #}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Suggestions de compétences</h5>
+    <p class="text-muted small">
+      Compétences détectées dans vos CV par le moteur d'analyse.
+      Acceptez celles qui vous correspondent pour enrichir votre profil.
+    </p>
+
+    {% set pending = suggestions | selectattr('decision', 'equalto', 'en_attente') | list %}
+    {% set accepted = suggestions | selectattr('decision', 'equalto', 'acceptee') | list %}
+    {% set refused = suggestions | selectattr('decision', 'equalto', 'refusee') | list %}
+
+    {% if not suggestions %}
+    <p class="text-muted">
+      {% if cvs %}
+        Analyse en cours — revenez dans quelques instants.
+      {% else %}
+        Déposez un CV pour recevoir des suggestions.
+      {% endif %}
+    </p>
+    {% else %}
+
+    {# En attente #}
+    {% if pending %}
+    <h6 class="mt-3">En attente de décision ({{ pending|length }})</h6>
+    <div class="list-group mb-3">
+      {% for s in pending %}
+      <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+        <div>
+          <strong>{{ s.skill_label }}</strong>
+          <span class="text-muted small ms-2">issu de « {{ s.cv_name or s.cv_file_id }} »</span>
+          <span class="badge bg-secondary ms-1">confiance {{ (s.confidence * 100) | round | int }} %</span>
+        </div>
+        <div class="d-flex gap-2">
+          <form method="post"
+                action="{{ url_for('cv.repondre_suggestion', sug_id=s.id, decision='acceptee') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-success btn-sm">Accepter</button>
+          </form>
+          <form method="post"
+                action="{{ url_for('cv.repondre_suggestion', sug_id=s.id, decision='refusee') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Refuser</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Déjà traitées #}
+    {% if accepted or refused %}
+    <details class="mt-2">
+      <summary class="text-muted small">
+        Décisions déjà prises ({{ accepted|length }} acceptées, {{ refused|length }} refusées)
+      </summary>
+      <ul class="list-unstyled mt-2 ms-3 small">
+        {% for s in accepted %}
+        <li>
+          <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+            {{ s.skill_label }}
+          </span>
+          <span class="text-success">✓ Acceptée</span>
+        </li>
+        {% endfor %}
+        {% for s in refused %}
+        <li>
+          <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+            {{ s.skill_label }}
+          </span>
+          <span class="text-danger">✗ Refusée</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

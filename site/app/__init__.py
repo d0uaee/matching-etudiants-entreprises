@@ -35,8 +35,10 @@ def create_app(config_name=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        # Implémenté à l'étape B2 avec la table users
-        return None
+        from app.auth.models import User
+        from app.db import query_one
+        row = query_one("SELECT * FROM users WHERE id = :id", id=int(user_id))
+        return User(row) if row else None
 
     from app.main import bp as main_bp
     app.register_blueprint(main_bp)
@@ -58,6 +60,9 @@ def create_app(config_name=None):
 
     from app.admin import bp as admin_bp
     app.register_blueprint(admin_bp, url_prefix="/admin")
+
+    from app.cv import bp as cv_bp
+    app.register_blueprint(cv_bp, url_prefix="/cv")
 
     from app.errors import register_error_handlers
     register_error_handlers(app)
