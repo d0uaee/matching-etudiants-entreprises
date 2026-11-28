@@ -38,6 +38,18 @@ Constat : le jeu est quasi exclusivement américain ; les profils de test devron
 ## 2026-11-21 · Orphelins de `job_skills.csv` · DÉCIDÉ
 Les 4 711 `job_id` de `job_skills.csv` absents de `postings.csv` sont ignorés.
 
+## 2026-11-25 · Tirage des offres importées · DÉCIDÉ
+Décision : graine 42 ; les offres du périmètre sont mélangées avec cette graine, puis on garde les 50 000 premières. Un petit import est donc toujours inclus dans un grand.
+Doublons : la première offre importée reste visible, les suivantes sont enregistrées au statut `doublon`.
+Résultat : 49 856 offres en base.
+
+## 2026-11-25 · Référentiel de compétences et de métiers · DÉCIDÉ
+Décision : ESCO (CSV français) est la base ; les libellés anglais viennent des fichiers de relations ; une liste maison de 227 outils complète ESCO (`origin = 'maison'`). Les fichiers « Collection » et les hiérarchies d'ESCO ne sont pas chargés pour l'instant.
+Raison : les offres Kaggle sont en anglais, il faut donc des libellés anglais ; ESCO connaît peu les outils (SAP, Docker...).
+Téléchargement du paquet anglais pour les synonymes, selon les résultats de l'extraction (A5).
+
+## 2026-11-26 · Offres françaises (API « La bonne alternance ») · À DÉCIDER avec l'encadrant
+Piste : offres d'alternance en français via l'API, avec compte et clé, usage non lucratif seulement. Ne couvre pas les stages. Qualité des descriptions à vérifier sur quelques offres.
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.

@@ -79,6 +79,22 @@ Dernière mise à jour : 21/11/2026 (étape A2, notebook `recsys/notebooks/01_ex
 5. Lieux hétérogènes : le calcul de distance n'est possible que pour les offres où la ville est identifiable.
 6. Origine LinkedIn (voir la réserve dans la section 1).
 
+### ESCO (European Skills, Competences, Qualifications and Occupations)
+- Source : Commission européenne, https://esco.ec.europa.eu (téléchargement CSV « classification », français).
+- Contenu chargé en base (le 2026-11-26) : 13 939 compétences, 3 039 métiers, 126 051 liens métier-compétence, 5 818 liens compétence-compétence.
+- Libellés anglais : tirés des fichiers de relations (13 495 compétences sur 13 960, tous les métiers). Les synonymes (`alt_labels`) sont en français seulement ; le paquet anglais pourrait les compléter.
+- Licence :2011/833/EU.
+- Limites : 21 compétences et 4 métiers du fichier n'ont pas de ligne propre en base (URI en double probable) ; les libellés des fichiers de relations sont en anglais même dans le paquet « fr ».
+
+### Liste maison d'outils et technologies
+- Fichier `recsys/resources/skills_maison.csv` : 227 outils (langages, bases de données, cloud, ERP, CAO, finance...), écrits par A, avec alias et noms ambigus.
+- Rôle : compléter ESCO, qui connaît mal les noms d'outils. Chargée dans `skills_ref` avec `origin = 'maison'`.
+- À comparer aux compétences les plus fréquentes des offres après A5.
+
+### Piste non retenue pour l'instant : API « La bonne alternance »
+- Offres d'alternance françaises, mises à jour chaque jour ; accès avec un compte et une clé ; usage non lucratif seulement.
+- Pas de stages. Qualité des descriptions non vérifiée. À discuter avec l'encadrant.
+
 ## 5. À compléter
 
 - Collecte complémentaire d'au moins 300 offres en français, avec autorisation écrite ou API officielle (plan A2, point 6) : source et personne qui valide à définir avec l'encadrant.
