@@ -3,6 +3,7 @@
 db/accounts.local.sql
 uploads/
 data/raw/
+recsys/data/
 models/*.pkl
 
 # Fichiers déposés par les utilisateurs (CV, logos)
