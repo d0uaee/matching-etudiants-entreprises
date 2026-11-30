@@ -7,3 +7,4 @@ SQLAlchemy==2.1.9
 typing_extensions==4.16.0
 tzdata==2026.6
 spacy  ##en_core_web_sm et fr_core_web_sm
+sentence-transformers
