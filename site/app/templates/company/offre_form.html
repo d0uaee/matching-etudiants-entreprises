@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Modifier l'offre{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Modifier l'offre</h2>
+  <a href="{{ url_for('company.offres') }}" class="btn btn-outline-secondary btn-sm">← Mes offres</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small">{{ form.title.label.text }} *</label>
+          {{ form.title(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.contract.label.text }} *</label>
+          {{ form.contract(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.level_num.label.text }}</label>
+          {{ form.level_num(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.country.label.text }}</label>
+          {{ form.country(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.remote.label.text }}</label>
+          {{ form.remote(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.deadline.label.text }}</label>
+          {{ form.deadline(class="form-control form-control-sm", type="date") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small">{{ form.description.label.text }} *</label>
+          {{ form.description(class="form-control form-control-sm", rows=8) }}
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+          <a href="{{ url_for('company.offres') }}" class="btn btn-outline-secondary btn-sm ms-2">Annuler</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

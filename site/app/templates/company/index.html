@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Mon espace entreprise{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Mon espace entreprise</h2>
+
+{# Statistiques #}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    <div class="card text-center h-100">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-primary">{{ stats.nb_offres }}</div>
+        <div class="text-muted small">Offre(s) publiée(s)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="card text-center h-100">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-success">{{ stats.nb_candidatures }}</div>
+        <div class="text-muted small">Candidature(s) reçue(s)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 d-flex align-items-center">
+    <a href="{{ url_for('company.offres') }}" class="btn btn-primary me-2">Mes offres</a>
+    {% if not company %}
+      <span class="text-muted small">Remplissez votre profil pour commencer.</span>
+    {% endif %}
+  </div>
+</div>
+
+{# Profil entreprise #}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">
+      Profil de l'entreprise
+      {% if company and company.verified %}
+        <span class="badge bg-success ms-2">Vérifié</span>
+      {% endif %}
+    </h5>
+    <form method="post" action="{{ url_for('company.save_profil') }}">
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small">{{ form.name.label.text }} *</label>
+          {{ form.name(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.sector.label.text }}</label>
+          {{ form.sector(class="form-control form-control-sm", placeholder="Ex : Informatique") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.size_range.label.text }}</label>
+          {{ form.size_range(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">{{ form.country.label.text }}</label>
+          {{ form.country(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">{{ form.website.label.text }}</label>
+          {{ form.website(class="form-control form-control-sm", placeholder="https://…") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small">{{ form.description.label.text }}</label>
+          {{ form.description(class="form-control form-control-sm", rows=3) }}
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary btn-sm">Enregistrer le profil</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
