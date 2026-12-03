@@ -1,6 +1,74 @@
+import json
+from flask import render_template, redirect, url_for, abort
+from flask_login import current_user
+
 from app.reco import bp
+from app.db import query_all, query_one, execute
+from app.security import role_required
+
+
+def _get_profile_id(user_id):
+    row = query_one("SELECT id FROM candidate_profiles WHERE user_id = :uid", uid=user_id)
+    return row["id"] if row else None
 
 
 @bp.route("/")
+@role_required("candidat")
 def index():
-    return "Recommandations — implémentées à l'étape B7."
+    profile_id = _get_profile_id(current_user.id)
+    recos = []
+    if profile_id:
+        rows = query_all(
+            """
+            SELECT r.rank_pos, r.score, r.explanation, r.computed_at,
+                   jo.id AS offer_id, jo.title, jo.company_name, jo.city,
+                   jo.country, jo.contract, jo.remote, jo.deadline, jo.source_url
+              FROM recommendations r
+              JOIN job_offers jo ON jo.id = r.offer_id
+             WHERE r.profile_id = :pid
+               AND jo.status = 'publiee'
+             ORDER BY r.rank_pos ASC
+             LIMIT 20
+            """,
+            pid=profile_id,
+        )
+        for row in rows:
+            expl = {}
+            if row["explanation"]:
+                try:
+                    expl = json.loads(row["explanation"]) if isinstance(row["explanation"], str) else row["explanation"]
+                except (ValueError, TypeError):
+                    expl = {}
+            recos.append({**row, "expl": expl})
+
+        # Enregistre une impression pour chaque reco affichée
+        for r in recos:
+            execute(
+                """
+                INSERT IGNORE INTO feedback_events
+                    (profile_id, offer_id, event_type, position_shown)
+                VALUES (:pid, :oid, 'impression', :pos)
+                """,
+                pid=profile_id, oid=r["offer_id"], pos=r["rank_pos"],
+            )
+
+    computed_at = recos[0]["computed_at"] if recos else None
+    return render_template("reco/index.html",
+                           recos=recos, computed_at=computed_at)
+
+
+@bp.route("/<int:offer_id>/voir")
+@role_required("candidat")
+def voir(offer_id):
+    """Enregistre un clic et redirige vers le détail de l'offre."""
+    profile_id = _get_profile_id(current_user.id)
+    if profile_id:
+        execute(
+            """
+            INSERT IGNORE INTO feedback_events
+                (profile_id, offer_id, event_type)
+            VALUES (:pid, :oid, 'vue')
+            """,
+            pid=profile_id, oid=offer_id,
+        )
+    return redirect(url_for("offers.detail", offer_id=offer_id))
