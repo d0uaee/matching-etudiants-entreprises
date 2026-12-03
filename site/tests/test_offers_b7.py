@@ -26,7 +26,7 @@ def _create_offer():
 
 
 def _create_and_login(client):
-    _cleanup()
+    execute("DELETE FROM users WHERE email = :e", e=EMAIL)
     execute(
         "INSERT INTO users (email, password_hash, role, email_verified, is_active) "
         "VALUES (:e, :h, 'candidat', 1, 1)",

@@ -151,7 +151,7 @@ class TestGestionOffres:
             "VALUES (:e, :h, 'entreprise', 1, 1)",
             e=EMAIL_OTHER, h=generate_password_hash("mdp1234"),
         )
-        client.get("/auth/logout")
+        client.get("/auth/deconnexion")
         client.post("/auth/connexion",
                     data={"email": EMAIL_OTHER, "password": "mdp1234", "remember_me": False},
                     follow_redirects=True)
