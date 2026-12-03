@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Mes alertes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Mes alertes</h2>
+  <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary btn-sm">← Mon profil</a>
+</div>
+
+{# -------------------------------------------------------------------------
+   Formulaire de création
+   --------------------------------------------------------------------- #}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Créer une alerte</h5>
+    <p class="text-muted small">Recevez un email dès qu'une offre correspond à vos critères.</p>
+    <form method="post" action="{{ url_for('alerts.creer') }}">
+      {{ form.hidden_tag() }}
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small">{{ form.name.label.text }} *</label>
+          {{ form.name(class="form-control form-control-sm", placeholder="Ex : Stage Python Paris") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">{{ form.keywords.label.text }}</label>
+          {{ form.keywords(class="form-control form-control-sm", placeholder="Ex : Python, Django") }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">{{ form.contract.label.text }}</label>
+          {{ form.contract(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">{{ form.frequency.label.text }}</label>
+          {{ form.frequency(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control form-control-sm", placeholder="Ex : Paris") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.country.label.text }}</label>
+          {{ form.country(class="form-control form-control-sm", placeholder="Ex : France") }}
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Créer</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# -------------------------------------------------------------------------
+   Liste des alertes
+   --------------------------------------------------------------------- #}
+{% if alerts %}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Mes alertes ({{ alerts|length }})</h5>
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Mots-clés</th>
+          <th>Contrat</th>
+          <th>Ville</th>
+          <th>Fréquence</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr class="{{ 'text-muted' if not a.active }}">
+          <td><strong>{{ a.name }}</strong></td>
+          <td>{{ a.keywords or '—' }}</td>
+          <td>{{ a.contract or 'Tous' }}</td>
+          <td>{{ [a.city, a.country] | select | join(', ') or '—' }}</td>
+          <td>{{ 'Immédiate' if a.frequency == 'immediate' else 'Quotidienne' }}</td>
+          <td>
+            {% if a.active %}
+              <span class="badge bg-success">Active</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <form method="post"
+                  action="{{ url_for('alerts.toggle', alert_id=a.id) }}"
+                  class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                {{ 'Désactiver' if a.active else 'Activer' }}
+              </button>
+            </form>
+            <form method="post"
+                  action="{{ url_for('alerts.supprimer', alert_id=a.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Supprimer cette alerte ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm ms-1">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+  Aucune alerte. Utilisez le formulaire ci-dessus pour en créer une.
+</div>
+{% endif %}
+{% endblock %}

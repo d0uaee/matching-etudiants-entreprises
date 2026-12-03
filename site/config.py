@@ -13,6 +13,13 @@ class Config:
     CV_UPLOAD_FOLDER = os.path.join(_BASE_DIR, "storage", "cv")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # Flask-Mail
+    MAIL_SERVER   = os.environ.get("MAIL_SERVER", "localhost")
+    MAIL_PORT     = int(os.environ.get("MAIL_PORT", 1025))
+    MAIL_USE_TLS  = os.environ.get("MAIL_USE_TLS", "false").lower() == "true"
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER", "noreply@matching-ensam.ma")
 
 
 class DevelopmentConfig(Config):
@@ -27,6 +34,7 @@ class TestingConfig(Config):
         "TEST_DATABASE_URL",
         "mysql+pymysql://root:root@localhost/reco_emploi_test",
     )
+    MAIL_SUPPRESS_SEND = True
 
 
 class ProductionConfig(Config):

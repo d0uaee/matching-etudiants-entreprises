@@ -6,6 +6,7 @@ from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_mail import Mail
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -13,6 +14,7 @@ load_dotenv()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address)
+mail = Mail()
 
 
 def create_app(config_name=None):
@@ -32,6 +34,7 @@ def create_app(config_name=None):
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)
+    mail.init_app(app)
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -63,6 +66,9 @@ def create_app(config_name=None):
 
     from app.cv import bp as cv_bp
     app.register_blueprint(cv_bp, url_prefix="/cv")
+
+    from app.alerts import bp as alerts_bp
+    app.register_blueprint(alerts_bp, url_prefix="/alertes")
 
     from app.errors import register_error_handlers
     register_error_handlers(app)
