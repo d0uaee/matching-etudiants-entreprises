@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Modération des offres{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Modération des offres</h2>
+  <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">← Admin</a>
+</div>
+
+{# Onglets par statut #}
+<ul class="nav nav-tabs mb-3">
+  {% for s, label in [('en_attente','En attente'),('publiee','Publiées'),
+                       ('fermee','Fermées'),('expiree','Expirées'),('brouillon','Brouillons')] %}
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if status_filter == s }}"
+       href="{{ url_for('admin.offres', status=s) }}">
+      {{ label }}
+      <span class="badge {{ 'bg-warning text-dark' if s == 'en_attente' else 'bg-secondary' }} ms-1">
+        {{ counts[s] }}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if offers %}
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Titre</th>
+          <th>Entreprise</th>
+          <th>Contrat</th>
+          <th>Ville</th>
+          <th>Source</th>
+          <th>Date</th>
+          {% if status_filter == 'en_attente' %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in offers %}
+        <tr>
+          <td><strong>{{ o.title }}</strong></td>
+          <td class="small">{{ o.company_official or o.company_name or '—' }}</td>
+          <td>{{ o.contract or '—' }}</td>
+          <td class="small text-muted">{{ o.city or '—' }}</td>
+          <td><span class="badge bg-light text-dark">{{ o.source }}</span></td>
+          <td class="small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
+          {% if status_filter == 'en_attente' %}
+          <td class="text-nowrap">
+            <form method="post"
+                  action="{{ url_for('admin.publier_offre', offer_id=o.id) }}"
+                  class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-success btn-sm">Publier</button>
+            </form>
+            <form method="post"
+                  action="{{ url_for('admin.rejeter_offre', offer_id=o.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Rejeter cette offre ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm ms-1">Rejeter</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  <div class="alert alert-info">Aucune offre dans cette catégorie.</div>
+{% endif %}
+{% endblock %}
