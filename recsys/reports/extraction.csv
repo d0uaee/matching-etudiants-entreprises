@@ -1,0 +1,4 @@
+﻿variante,offres,trouvees,bonnes,verite,precision,rappel,f1,remarque
+dictionnaire seul (première version),99,456,355,854,0.779,0.416,0.542,"mesure sur les offres annotées, avant correction des alias"
+dictionnaire + exclusions,99,394,348,854,0.883,0.407,0.558,"13 alias exclus d'après les erreurs de ce même jeu : valeur optimiste, à confirmer sur des offres neuves"
+dictionnaire + repli embeddings (non activé),,14,11,,0.786,,,"meilleure règle seuil 0.92, écart 0.02 : précision 79% sur 14 propositions (< 80 % et échantillon trop petit)"

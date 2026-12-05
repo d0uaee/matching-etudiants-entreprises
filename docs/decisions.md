@@ -50,6 +50,19 @@ Téléchargement du paquet anglais pour les synonymes, selon les résultats de l
 
 ## 2026-11-26 · Offres françaises (API « La bonne alternance ») · À DÉCIDER avec l'encadrant
 Piste : offres d'alternance en français via l'API, avec compte et clé, usage non lucratif seulement. Ne couvre pas les stages. Qualité des descriptions à vérifier sur quelques offres.
+
+## 2026-11-30 · Rattachement des titres d'offres aux métiers ESCO · DÉCIDÉ
+Méthode : titres normalisés (sans « senior », « junior », « II/III », parenthèses, lieu), embeddings multilingual-e5-small (préfixe `query:` des deux côtés), métier ESCO le plus proche en cosinus (libellés anglais et français).
+Règle d'acceptation : score du meilleur métier ≥ 0,86 ET écart avec le deuxième ≥ 0,02. Les seuils du plan (0,75 à 0,85) n'éliminent rien, car les scores d'e5 sont tous élevés (médiane 0,90).
+Résultat : 14 956 offres sur 49 856 rattachées (30,0 %). `occupation_conf` est rempli pour toutes les offres ; `occupation_id` seulement si la règle est satisfaite.
+Mesure : sur 100 titres tirés au hasard, la précision du score seul ne dépasse 80 % qu'à 0,94 (16 titres, 24 % des offres). La règle score+écart donne 87,5 % sur 32 titres. Contrôle sur 40 titres neufs : 90 % (intervalle à 95 % : 77 à 96 %) ; 70 % avec une lecture plus stricte de 8 cas discutables.
+Critère d'annotation : « même famille de métier, niveau hiérarchique ignoré » (le niveau est géré par `level_num`). Les 100 titres ont été annotés par A puis harmonisés avec l'aide d'un assistant IA (22 changements, liste conservée) ; les 40 titres de contrôle ont été annotés avec son aide.
+Limites : 70 % des offres restent sans métier ; erreurs typiques sur les acronymes, noms de marque et titres américains sans équivalent ESCO (« brand ambassador » → « ambassador », « custodian » → « customs officer »).
+Pistes si nécessaire : corrections manuelles des titres les plus fréquents, modèle plus gros, ou déduire le métier des compétences extraites (A5).
+À prévenir B : `occupation_id` est NULL pour 70 % des offres ; la caractéristique « même métier » ne doit pas supposer qu'il est toujours renseigné.
+
+## 2026-11-30 · Référentiel de compétences : outils de la liste maison déjà dans ESCO · DÉCIDÉ
+44 outils de la liste maison (Python, Java, SQL...) sont rattachés à la compétence ESCO correspondante : leurs noms deviennent des synonymes ESCO, et la ligne maison en double n'existe plus dans `skills_ref`. Les cas où un alias ESCO se trompe se corrigent dans `recsys/resources/alias_rules.csv`.
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.
