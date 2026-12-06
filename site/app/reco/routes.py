@@ -53,8 +53,18 @@ def index():
             )
 
     computed_at = recos[0]["computed_at"] if recos else None
+
+    needs_recompute = False
+    if profile_id:
+        row = query_one(
+            "SELECT needs_recompute FROM candidate_profiles WHERE id = :pid",
+            pid=profile_id,
+        )
+        needs_recompute = bool(row and row["needs_recompute"])
+
     return render_template("reco/index.html",
-                           recos=recos, computed_at=computed_at)
+                           recos=recos, computed_at=computed_at,
+                           needs_recompute=needs_recompute)
 
 
 @bp.route("/<int:offer_id>/voir")

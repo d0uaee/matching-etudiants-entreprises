@@ -2,6 +2,15 @@
 {% block title %}Mes recommandations{% endblock %}
 
 {% block content %}
+{% if needs_recompute %}
+<div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="alert">
+  <span>⚙️</span>
+  <span>
+    Votre profil a été modifié. Les recommandations seront recalculées prochainement.
+    <a href="{{ url_for('profile.index') }}" class="alert-link">Compléter mon profil</a>
+  </span>
+</div>
+{% endif %}
 <div class="mb-3">
   <h2 class="mb-0">Mes recommandations</h2>
   {% if computed_at %}
