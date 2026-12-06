@@ -309,6 +309,63 @@ def candidatures(offer_id):
     return render_template("company/candidatures.html", offer=offer, apps=apps)
 
 
+@bp.route("/candidat/<int:profile_id>")
+@role_required("entreprise")
+def profil_candidat(profile_id):
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+
+    # L'entreprise ne peut voir un profil que si elle a reçu une candidature de ce candidat
+    link = query_one(
+        """
+        SELECT a.id FROM applications a
+          JOIN job_offers jo ON jo.id = a.offer_id
+         WHERE a.profile_id = :pid AND jo.company_id = :cid
+         LIMIT 1
+        """,
+        pid=profile_id, cid=company["id"],
+    )
+    if not link:
+        abort(403)
+
+    profile = query_one("SELECT * FROM candidate_profiles WHERE id = :pid", pid=profile_id)
+    if not profile:
+        abort(404)
+
+    skills = query_all(
+        "SELECT ps.skill_id, ps.level, COALESCE(sr.label_fr, sr.label_en) AS label "
+        "FROM profile_skills ps "
+        "JOIN skills_ref sr ON sr.id = ps.skill_id "
+        "WHERE ps.profile_id = :pid",
+        pid=profile_id,
+    )
+    languages = query_all(
+        "SELECT lang_code, level_cecrl FROM profile_languages WHERE profile_id = :pid",
+        pid=profile_id,
+    )
+    experiences = query_all(
+        "SELECT * FROM profile_experiences WHERE profile_id = :pid ORDER BY start_date DESC",
+        pid=profile_id,
+    )
+    occupations = query_all(
+        "SELECT po.occupation_id, po.rank_pos, "
+        "COALESCE(o.label_fr, o.label_en) AS label "
+        "FROM profile_occupations po "
+        "JOIN occupations_ref o ON o.id = po.occupation_id "
+        "WHERE po.profile_id = :pid ORDER BY po.rank_pos",
+        pid=profile_id,
+    )
+    return render_template(
+        "company/profil_candidat.html",
+        profile=profile,
+        skills=skills,
+        languages=languages,
+        experiences=experiences,
+        occupations=occupations,
+    )
+
+
 @bp.route("/candidatures/<int:app_id>/statut", methods=["POST"])
 @role_required("entreprise")
 def maj_statut_candidature(app_id):

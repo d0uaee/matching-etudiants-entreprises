@@ -26,7 +26,11 @@
       <tbody>
         {% for a in apps %}
         <tr>
-          <td>{{ a.full_name or '—' }}</td>
+          <td>
+            <a href="{{ url_for('company.profil_candidat', profile_id=a.profile_id) }}">
+              {{ a.full_name or '—' }}
+            </a>
+          </td>
           <td class="small">{{ a.email }}</td>
           <td class="small" style="max-width:200px">
             {% if a.message %}
