@@ -203,109 +203,184 @@ def supprimer(cv_id):
 # Génération PDF du CV depuis le profil
 # ---------------------------------------------------------------------------
 
-LEVELS = ["", "A1", "A2", "B1", "B2", "C1", "C2"]
-SKILL_STARS = ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"]
-LEVEL_LABELS = ["Étudiant", "Junior", "Confirmé", "Senior", "Expert"]
+# ---------------------------------------------------------------------------
+# Design professionnel ATS-friendly — palette Navy/Teal
+# ---------------------------------------------------------------------------
+
+NAVY  = colors.HexColor("#1D3557")
+SLATE = colors.HexColor("#526477")
+TEAL  = colors.HexColor("#397C83")
+
+LANG_NAMES = {
+    'fr': 'Français', 'en': 'Anglais', 'ar': 'Arabe',
+    'es': 'Espagnol', 'de': 'Allemand', 'it': 'Italien',
+    'pt': 'Portugais', 'zh': 'Chinois', 'ja': 'Japonais',
+    'ru': 'Russe', 'nl': 'Néerlandais',
+}
+
+CECRL_LABELS = [
+    "", "A1 — Débutant", "A2 — Élémentaire",
+    "B1 — Intermédiaire", "B2 — Avancé", "C1 — Courant", "C2 — Maîtrise",
+]
+
+LEVEL_LABELS = ["Étudiant(e)", "Junior", "Confirmé(e)", "Senior", "Expert(e)"]
+
+TARGET_LABELS = {
+    'stage': 'Stage', 'alternance': 'Alternance',
+    'emploi': 'Emploi', 'freelance': 'Freelance',
+}
+
+KIND_LABELS = {
+    'stage': 'Stage', 'cdi': 'CDI', 'cdd': 'CDD', 'freelance': 'Freelance',
+    'projet': 'Projet académique', 'formation': 'Formation',
+    'bénévolat': 'Bénévolat', 'alternance': 'Alternance',
+}
+
+
+def _pdf_styles(content_w):
+    s = {
+        'name': ParagraphStyle("name",
+            fontName="Helvetica-Bold", fontSize=24, leading=29,
+            textColor=NAVY, spaceAfter=3),
+        'subtitle': ParagraphStyle("subtitle",
+            fontName="Helvetica", fontSize=11, leading=14,
+            textColor=SLATE, spaceAfter=2),
+        'contact': ParagraphStyle("contact",
+            fontName="Helvetica", fontSize=9.5, leading=12,
+            textColor=SLATE, spaceAfter=0),
+        'section': ParagraphStyle("section",
+            fontName="Helvetica-Bold", fontSize=11, leading=14,
+            textColor=NAVY, spaceBefore=10, spaceAfter=2),
+        'body': ParagraphStyle("body",
+            fontName="Helvetica", fontSize=10, leading=14, spaceAfter=2),
+        'body_bold': ParagraphStyle("body_bold",
+            fontName="Helvetica-Bold", fontSize=10, leading=14, spaceAfter=1),
+        'secondary': ParagraphStyle("secondary",
+            fontName="Helvetica-Oblique", fontSize=9, leading=12,
+            textColor=SLATE, spaceAfter=2),
+        'bullet': ParagraphStyle("bullet",
+            fontName="Helvetica", fontSize=9.5, leading=13,
+            leftIndent=10, spaceAfter=1),
+        'skill': ParagraphStyle("skill",
+            fontName="Helvetica", fontSize=9.5, leading=13, spaceAfter=3),
+        'date_right': ParagraphStyle("date_right",
+            fontName="Helvetica", fontSize=9, leading=12,
+            textColor=SLATE, alignment=2),
+    }
+    return s, content_w
+
+
+def _section_block(text, s):
+    return [
+        Paragraph(text.upper(), s['section']),
+        HRFlowable(width="100%", thickness=0.8, color=TEAL, spaceAfter=5),
+    ]
 
 
 def _build_pdf(profile, skills, languages, experiences, occupations, email):
     buf = io.BytesIO()
+    MARGIN = 1.8 * cm
+    CONTENT_W = A4[0] - 2 * MARGIN
+
     doc = SimpleDocTemplate(
         buf, pagesize=A4,
-        leftMargin=2*cm, rightMargin=2*cm,
-        topMargin=2*cm, bottomMargin=2*cm,
+        leftMargin=MARGIN, rightMargin=MARGIN,
+        topMargin=1.5*cm, bottomMargin=1.5*cm,
     )
 
-    base = getSampleStyleSheet()
-    INDIGO = colors.HexColor("#4361ee")
-
-    s_name    = ParagraphStyle("name",    fontSize=20, leading=24, textColor=INDIGO, spaceAfter=2)
-    s_sub     = ParagraphStyle("sub",     fontSize=10, leading=14, textColor=colors.grey, spaceAfter=6)
-    s_section = ParagraphStyle("section", fontSize=12, leading=16, textColor=INDIGO,
-                               spaceBefore=10, spaceAfter=4, fontName="Helvetica-Bold")
-    s_body    = ParagraphStyle("body",    fontSize=9,  leading=13, spaceAfter=3)
-    s_bold    = ParagraphStyle("bold",    fontSize=9,  leading=13, fontName="Helvetica-Bold")
-    s_small   = ParagraphStyle("small",   fontSize=8,  leading=12, textColor=colors.grey)
-
+    s, _ = _pdf_styles(CONTENT_W)
     story = []
 
-    # --- En-tête ---
+    # ----- EN-TÊTE -----
     name = profile.get("full_name") or email
-    story.append(Paragraph(name, s_name))
+    story.append(Paragraph(name, s['name']))
 
     subtitle_parts = []
-    if profile.get("target_type"):
-        subtitle_parts.append(profile["target_type"].capitalize())
-    if profile.get("level_num") is not None:
-        subtitle_parts.append(LEVEL_LABELS[profile["level_num"]])
-    if profile.get("city") or profile.get("country"):
-        subtitle_parts.append(", ".join(filter(None, [profile.get("city"), profile.get("country")])))
+    target = TARGET_LABELS.get(profile.get("target_type", ""), "")
+    if target:
+        subtitle_parts.append(target)
+    level_num = profile.get("level_num")
+    if level_num is not None:
+        subtitle_parts.append(LEVEL_LABELS[int(level_num)])
+    story.append(Paragraph("  ·  ".join(subtitle_parts), s['subtitle']))
+
+    contact_parts = []
+    loc = ", ".join(filter(None, [profile.get("city"), profile.get("country")]))
+    if loc:
+        contact_parts.append(loc)
+    contact_parts.append(email)
     if profile.get("remote_pref") and profile["remote_pref"] != "non":
-        subtitle_parts.append("Télétravail " + ("100%" if profile["remote_pref"] == "oui" else "hybride"))
-    story.append(Paragraph(" · ".join(subtitle_parts), s_sub))
-    story.append(Paragraph(email, s_small))
-    story.append(Spacer(1, 4))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=INDIGO))
-    story.append(Spacer(1, 6))
+        contact_parts.append("Télétravail 100 %" if profile["remote_pref"] == "oui" else "Hybride")
+    story.append(Paragraph("  ·  ".join(contact_parts), s['contact']))
 
-    # --- Résumé ---
+    story.append(Spacer(1, 7))
+    story.append(HRFlowable(width="100%", thickness=2.5, color=TEAL, spaceAfter=0))
+
+    # ----- PROFIL -----
     if profile.get("summary"):
-        story.append(Paragraph("Résumé", s_section))
-        story.append(Paragraph(profile["summary"], s_body))
+        story.extend(_section_block("Profil professionnel", s))
+        story.append(Paragraph(profile["summary"], s['body']))
 
-    # --- Métiers visés ---
-    if occupations:
-        story.append(Paragraph("Métiers visés", s_section))
-        for i, occ in enumerate(occupations, 1):
-            story.append(Paragraph(f"{i}. {occ['label']}", s_body))
-
-    # --- Compétences ---
+    # ----- COMPÉTENCES -----
     if skills:
-        story.append(Paragraph("Compétences", s_section))
-        rows = [skills[i:i+3] for i in range(0, len(skills), 3)]
-        for row in rows:
-            cells = []
-            for s in row:
-                stars = SKILL_STARS[min(s["level"], 5)] if s.get("level") else ""
-                cells.append(Paragraph(f"{s['label']} {stars}", s_body))
-            while len(cells) < 3:
-                cells.append(Paragraph("", s_body))
-            tbl = Table([cells], colWidths=[5.5*cm, 5.5*cm, 5.5*cm])
-            tbl.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP")]))
-            story.append(tbl)
-        story.append(Spacer(1, 4))
+        story.extend(_section_block("Compétences techniques", s))
+        advanced     = [sk["label"] for sk in skills if sk.get("level", 0) >= 4]
+        intermediate = [sk["label"] for sk in skills if 2 <= sk.get("level", 0) <= 3]
+        notions      = [sk["label"] for sk in skills if sk.get("level", 0) == 1]
+        for label, group in [("Avancé", advanced), ("Intermédiaire", intermediate), ("Notions", notions)]:
+            if group:
+                story.append(Paragraph(f"<b>{label} :</b>  {',  '.join(group)}", s['skill']))
 
-    # --- Langues ---
+    # ----- LANGUES -----
     if languages:
-        story.append(Paragraph("Langues", s_section))
-        lang_parts = [
-            f"{l['lang_code'].upper()} ({LEVELS[l['level_cecrl']]})"
-            for l in languages
-        ]
-        story.append(Paragraph("  ·  ".join(lang_parts), s_body))
+        story.extend(_section_block("Langues", s))
+        for l in languages:
+            lang = LANG_NAMES.get(l["lang_code"], l["lang_code"].upper())
+            cefr = CECRL_LABELS[l["level_cecrl"]] if l.get("level_cecrl") else ""
+            line = f"<b>{lang}</b>"
+            if cefr:
+                line += f"  —  {cefr}"
+            story.append(Paragraph(line, s['skill']))
 
-    # --- Expériences / Formations ---
+    # ----- EXPÉRIENCES & FORMATIONS -----
     if experiences:
-        story.append(Paragraph("Expériences & Formations", s_section))
+        story.extend(_section_block("Expériences & Formations", s))
         for exp in experiences:
-            header = exp["title"]
+            # Titre · Organisation | Date (droite)
+            left = f"<b>{exp['title']}</b>"
             if exp.get("organization"):
-                header += f" — {exp['organization']}"
-            story.append(Paragraph(header, s_bold))
+                left += f"  ·  {exp['organization']}"
             dates = ""
             if exp.get("start_date"):
                 dates = exp["start_date"].strftime("%m/%Y")
-                if exp.get("end_date"):
-                    dates += f" → {exp['end_date'].strftime('%m/%Y')}"
-                else:
-                    dates += " → présent"
-            if dates or exp.get("kind"):
-                story.append(Paragraph(
-                    " · ".join(filter(None, [exp.get("kind", ""), dates])), s_small
-                ))
+                dates += f" – {exp['end_date'].strftime('%m/%Y')}" if exp.get("end_date") else " – présent"
+
+            row = [[Paragraph(left, s['body']), Paragraph(dates, s['date_right'])]]
+            tbl = Table(row, colWidths=[CONTENT_W * 0.70, CONTENT_W * 0.30])
+            tbl.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+                ("TOPPADDING",    (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+            ]))
+            story.append(tbl)
+
+            if exp.get("kind"):
+                story.append(Paragraph(KIND_LABELS.get(exp["kind"], exp["kind"].capitalize()), s['secondary']))
+
             if exp.get("description"):
-                story.append(Paragraph(exp["description"], s_body))
-            story.append(Spacer(1, 3))
+                for line in exp["description"].split("\n"):
+                    line = line.strip()
+                    if line:
+                        story.append(Paragraph(f"•  {line}", s['bullet']))
+
+            story.append(Spacer(1, 5))
+
+    # ----- DOMAINES VISÉS -----
+    if occupations:
+        story.extend(_section_block("Domaines visés", s))
+        story.append(Paragraph(",  ".join(o["label"] for o in occupations), s['body']))
 
     doc.build(story)
     buf.seek(0)
