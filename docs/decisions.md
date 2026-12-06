@@ -63,6 +63,11 @@ Pistes si nécessaire : corrections manuelles des titres les plus fréquents, mo
 
 ## 2026-11-30 · Référentiel de compétences : outils de la liste maison déjà dans ESCO · DÉCIDÉ
 44 outils de la liste maison (Python, Java, SQL...) sont rattachés à la compétence ESCO correspondante : leurs noms deviennent des synonymes ESCO, et la ligne maison en double n'existe plus dans `skills_ref`. Les cas où un alias ESCO se trompe se corrigent dans `recsys/resources/alias_rules.csv`.
+
+Le repli a été testé sur 150 propositions réparties sur toute l'échelle des scores, vérifiées avec l'assistant.
+La meilleure règle donnait 79 % de précision sur 14 propositions seulement, ce qui est insuffisant et trop peu pour être sûr.
+Le repli n'est pas activé. Le rappel reste donc limité (environ 42 % sur le jeu de 99 offres), surtout pour les métiers manuels et la vente.
+Piste d'amélioration : n'appliquer le repli qu'aux lignes d'une section « exigences » détectée, ou ajouter une classe « pas une compétence » avant la comparaison.
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.
