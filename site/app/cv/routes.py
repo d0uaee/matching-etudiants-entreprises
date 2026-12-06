@@ -1,15 +1,24 @@
+import io
 import os
 import uuid
 
 from flask import (
     render_template, redirect, url_for, flash, request,
-    send_from_directory, abort, current_app,
+    send_from_directory, abort, current_app, send_file,
 )
 from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileRequired, FileAllowed
 from wtforms import SubmitField
 from sqlalchemy import text
+
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import cm
+from reportlab.lib import colors
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle,
+)
 
 from app.cv import bp
 from app.db import query_one, query_all, engine
@@ -188,6 +197,154 @@ def supprimer(cv_id):
 
     flash("CV supprimé.", "success")
     return redirect(url_for("cv.index"))
+
+
+# ---------------------------------------------------------------------------
+# Génération PDF du CV depuis le profil
+# ---------------------------------------------------------------------------
+
+LEVELS = ["", "A1", "A2", "B1", "B2", "C1", "C2"]
+SKILL_STARS = ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"]
+LEVEL_LABELS = ["Étudiant", "Junior", "Confirmé", "Senior", "Expert"]
+
+
+def _build_pdf(profile, skills, languages, experiences, occupations, email):
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4,
+        leftMargin=2*cm, rightMargin=2*cm,
+        topMargin=2*cm, bottomMargin=2*cm,
+    )
+
+    base = getSampleStyleSheet()
+    INDIGO = colors.HexColor("#4361ee")
+
+    s_name    = ParagraphStyle("name",    fontSize=20, leading=24, textColor=INDIGO, spaceAfter=2)
+    s_sub     = ParagraphStyle("sub",     fontSize=10, leading=14, textColor=colors.grey, spaceAfter=6)
+    s_section = ParagraphStyle("section", fontSize=12, leading=16, textColor=INDIGO,
+                               spaceBefore=10, spaceAfter=4, fontName="Helvetica-Bold")
+    s_body    = ParagraphStyle("body",    fontSize=9,  leading=13, spaceAfter=3)
+    s_bold    = ParagraphStyle("bold",    fontSize=9,  leading=13, fontName="Helvetica-Bold")
+    s_small   = ParagraphStyle("small",   fontSize=8,  leading=12, textColor=colors.grey)
+
+    story = []
+
+    # --- En-tête ---
+    name = profile.get("full_name") or email
+    story.append(Paragraph(name, s_name))
+
+    subtitle_parts = []
+    if profile.get("target_type"):
+        subtitle_parts.append(profile["target_type"].capitalize())
+    if profile.get("level_num") is not None:
+        subtitle_parts.append(LEVEL_LABELS[profile["level_num"]])
+    if profile.get("city") or profile.get("country"):
+        subtitle_parts.append(", ".join(filter(None, [profile.get("city"), profile.get("country")])))
+    if profile.get("remote_pref") and profile["remote_pref"] != "non":
+        subtitle_parts.append("Télétravail " + ("100%" if profile["remote_pref"] == "oui" else "hybride"))
+    story.append(Paragraph(" · ".join(subtitle_parts), s_sub))
+    story.append(Paragraph(email, s_small))
+    story.append(Spacer(1, 4))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=INDIGO))
+    story.append(Spacer(1, 6))
+
+    # --- Résumé ---
+    if profile.get("summary"):
+        story.append(Paragraph("Résumé", s_section))
+        story.append(Paragraph(profile["summary"], s_body))
+
+    # --- Métiers visés ---
+    if occupations:
+        story.append(Paragraph("Métiers visés", s_section))
+        for i, occ in enumerate(occupations, 1):
+            story.append(Paragraph(f"{i}. {occ['label']}", s_body))
+
+    # --- Compétences ---
+    if skills:
+        story.append(Paragraph("Compétences", s_section))
+        rows = [skills[i:i+3] for i in range(0, len(skills), 3)]
+        for row in rows:
+            cells = []
+            for s in row:
+                stars = SKILL_STARS[min(s["level"], 5)] if s.get("level") else ""
+                cells.append(Paragraph(f"{s['label']} {stars}", s_body))
+            while len(cells) < 3:
+                cells.append(Paragraph("", s_body))
+            tbl = Table([cells], colWidths=[5.5*cm, 5.5*cm, 5.5*cm])
+            tbl.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP")]))
+            story.append(tbl)
+        story.append(Spacer(1, 4))
+
+    # --- Langues ---
+    if languages:
+        story.append(Paragraph("Langues", s_section))
+        lang_parts = [
+            f"{l['lang_code'].upper()} ({LEVELS[l['level_cecrl']]})"
+            for l in languages
+        ]
+        story.append(Paragraph("  ·  ".join(lang_parts), s_body))
+
+    # --- Expériences / Formations ---
+    if experiences:
+        story.append(Paragraph("Expériences & Formations", s_section))
+        for exp in experiences:
+            header = exp["title"]
+            if exp.get("organization"):
+                header += f" — {exp['organization']}"
+            story.append(Paragraph(header, s_bold))
+            dates = ""
+            if exp.get("start_date"):
+                dates = exp["start_date"].strftime("%m/%Y")
+                if exp.get("end_date"):
+                    dates += f" → {exp['end_date'].strftime('%m/%Y')}"
+                else:
+                    dates += " → présent"
+            if dates or exp.get("kind"):
+                story.append(Paragraph(
+                    " · ".join(filter(None, [exp.get("kind", ""), dates])), s_small
+                ))
+            if exp.get("description"):
+                story.append(Paragraph(exp["description"], s_body))
+            story.append(Spacer(1, 3))
+
+    doc.build(story)
+    buf.seek(0)
+    return buf
+
+
+@bp.route("/generer-pdf")
+@login_required
+@role_required("candidat")
+def generer_pdf():
+    pid = _get_profile_id(current_user.id)
+    if pid is None:
+        flash("Complétez votre profil avant de générer un CV.", "warning")
+        return redirect(url_for("profile.index"))
+
+    profile = query_one("SELECT * FROM candidate_profiles WHERE id = :pid", pid=pid)
+    skills = query_all(
+        "SELECT ps.level, COALESCE(sr.label_fr, sr.label_en) AS label "
+        "FROM profile_skills ps JOIN skills_ref sr ON sr.id = ps.skill_id "
+        "WHERE ps.profile_id = :pid", pid=pid,
+    )
+    languages = query_all(
+        "SELECT lang_code, level_cecrl FROM profile_languages WHERE profile_id = :pid", pid=pid,
+    )
+    experiences = query_all(
+        "SELECT * FROM profile_experiences WHERE profile_id = :pid ORDER BY start_date DESC", pid=pid,
+    )
+    occupations = query_all(
+        "SELECT COALESCE(o.label_fr, o.label_en) AS label "
+        "FROM profile_occupations po JOIN occupations_ref o ON o.id = po.occupation_id "
+        "WHERE po.profile_id = :pid ORDER BY po.rank_pos", pid=pid,
+    )
+
+    buf = _build_pdf(profile, skills, languages, experiences, occupations, current_user.email)
+    name_slug = (profile.get("full_name") or "cv").replace(" ", "_")
+    filename = f"CV_{name_slug}.pdf"
+
+    return send_file(buf, mimetype="application/pdf",
+                     as_attachment=True, download_name=filename)
 
 
 # ---------------------------------------------------------------------------

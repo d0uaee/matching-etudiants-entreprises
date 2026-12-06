@@ -4,7 +4,12 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2 class="mb-0">Mes CV</h2>
-  <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary btn-sm">← Mon profil</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('cv.generer_pdf') }}" class="btn btn-primary btn-sm">
+      ⬇ Générer mon CV (PDF)
+    </a>
+    <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary btn-sm">← Mon profil</a>
+  </div>
 </div>
 
 {# -------------------------------------------------------------------------
