@@ -12,7 +12,7 @@
 {% if apps %}
 <div class="card">
   <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0">
+    <table class="table table-sm table-hover mb-0 align-middle">
       <thead>
         <tr>
           <th>Candidat</th>
@@ -20,6 +20,7 @@
           <th>Message</th>
           <th>Statut</th>
           <th>Date</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
@@ -27,9 +28,11 @@
         <tr>
           <td>{{ a.full_name or '—' }}</td>
           <td class="small">{{ a.email }}</td>
-          <td class="small" style="max-width:250px">
+          <td class="small" style="max-width:200px">
             {% if a.message %}
-              <span title="{{ a.message }}">{{ a.message[:80] }}{% if a.message|length > 80 %}…{% endif %}</span>
+              <span title="{{ a.message }}" data-bs-toggle="tooltip">
+                {{ a.message[:60] }}{% if a.message|length > 60 %}…{% endif %}
+              </span>
             {% else %}
               <span class="text-muted">—</span>
             {% endif %}
@@ -48,6 +51,27 @@
             {% endif %}
           </td>
           <td class="small text-muted">{{ a.created_at.strftime('%d/%m/%Y') if a.created_at }}</td>
+          <td>
+            {% if a.status not in ('refusee', 'acceptee') %}
+            <form method="post"
+                  action="{{ url_for('company.maj_statut_candidature', app_id=a.id) }}"
+                  class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if a.status != 'entretien' %}
+              <button name="status" value="entretien"
+                      class="btn btn-success btn-sm py-0">Entretien</button>
+              {% endif %}
+              <button name="status" value="refusee"
+                      class="btn btn-outline-danger btn-sm py-0">Refuser</button>
+              {% if a.status == 'entretien' %}
+              <button name="status" value="acceptee"
+                      class="btn btn-success btn-sm py-0">Accepter</button>
+              {% endif %}
+            </form>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -57,4 +81,14 @@
 {% else %}
   <div class="alert alert-info">Aucune candidature pour cette offre.</div>
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+if (typeof bootstrap !== 'undefined') {
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+    new bootstrap.Tooltip(el);
+  });
+}
+</script>
 {% endblock %}

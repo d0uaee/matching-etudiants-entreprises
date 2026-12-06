@@ -107,6 +107,32 @@ def detail(offer_id):
     )
 
 
+@bp.route("/mes-candidatures")
+@login_required
+def mes_candidatures():
+    if current_user.role != "candidat":
+        abort(403)
+    profile = query_one(
+        "SELECT id FROM candidate_profiles WHERE user_id = :uid",
+        uid=current_user.id,
+    )
+    apps = []
+    if profile:
+        apps = query_all(
+            """
+            SELECT a.id, a.message, a.status, a.created_at,
+                   jo.id AS offer_id, jo.title, jo.company_name,
+                   jo.contract, jo.city, jo.status AS offer_status
+              FROM applications a
+              JOIN job_offers jo ON jo.id = a.offer_id
+             WHERE a.profile_id = :pid
+             ORDER BY a.created_at DESC
+            """,
+            pid=profile["id"],
+        )
+    return render_template("offers/mes_candidatures.html", apps=apps)
+
+
 @bp.route("/<int:offer_id>/postuler", methods=["POST"])
 @login_required
 def postuler(offer_id):

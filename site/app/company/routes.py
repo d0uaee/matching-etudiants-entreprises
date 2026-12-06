@@ -284,11 +284,20 @@ def candidatures(offer_id):
     if not offer:
         abort(404)
 
+    # Auto-marquer "envoyée" → "vue"
+    execute(
+        """
+        UPDATE applications SET status='vue'
+         WHERE offer_id = :oid AND status = 'envoyee'
+        """,
+        oid=offer_id,
+    )
+
     offer = query_one("SELECT id, title FROM job_offers WHERE id = :id", id=offer_id)
     apps = query_all(
         """
         SELECT a.id, a.message, a.status, a.created_at,
-               cp.full_name, u.email
+               cp.full_name, cp.id AS profile_id, u.email
           FROM applications a
           JOIN candidate_profiles cp ON cp.id = a.profile_id
           JOIN users u ON u.id = cp.user_id
@@ -298,3 +307,31 @@ def candidatures(offer_id):
         oid=offer_id,
     )
     return render_template("company/candidatures.html", offer=offer, apps=apps)
+
+
+@bp.route("/candidatures/<int:app_id>/statut", methods=["POST"])
+@role_required("entreprise")
+def maj_statut_candidature(app_id):
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+
+    app = query_one(
+        """
+        SELECT a.id, a.offer_id FROM applications a
+          JOIN job_offers jo ON jo.id = a.offer_id
+         WHERE a.id = :aid AND jo.company_id = :cid
+        """,
+        aid=app_id, cid=company["id"],
+    )
+    if not app:
+        abort(404)
+
+    new_status = request.form.get("status", "")
+    allowed = ("vue", "entretien", "refusee", "acceptee")
+    if new_status not in allowed:
+        abort(400)
+
+    execute("UPDATE applications SET status=:s WHERE id=:id", s=new_status, id=app_id)
+    flash("Statut mis à jour.", "success")
+    return redirect(url_for("company.candidatures", offer_id=app["offer_id"]))
