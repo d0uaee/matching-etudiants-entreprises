@@ -1,0 +1,15 @@
+poids,ndcg10_dev
+réglés (S1),0.908
+de départ,0.848
+tous égaux,0.813
+critère seul : bm25,0.813
+critère seul : embedding,0.854
+critère seul : skill_cover,0.646
+critère seul : required_cover,0.639
+critère seul : nice_cover,0.653
+critère seul : skill_precision,0.528
+critère seul : title_match,0.871
+critère seul : level_fit,0.694
+critère seul : contract_fit,0.642
+critère seul : location_fit,0.685
+critère seul : freshness,0.642
