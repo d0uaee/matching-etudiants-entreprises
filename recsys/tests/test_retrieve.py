@@ -133,3 +133,12 @@ def test_bm25_pickle_written_as_main_can_be_read(tmp_path):
     saved = rt._load_bm25_file(f)
     assert saved is not None and saved["n"] == 2
     assert isinstance(saved["bm25"], rt.Bm25)
+
+
+def test_country_names_in_french_or_english_are_the_same():
+    assert rt.normalise_country("Maroc") == rt.normalise_country(" morocco ") == "morocco"
+    assert rt.normalise_country(None) == "" and rt.normalise_country("France") == "france"
+    c = make_corpus()
+    fr = rt.hard_filter(c, {"contract_prefs": {"stage"}, "country": "Maroc", "languages": ["fr", "en"]})
+    en = rt.hard_filter(c, {"contract_prefs": {"stage"}, "country": "Morocco", "languages": ["fr", "en"]})
+    assert fr.tolist() == en.tolist()

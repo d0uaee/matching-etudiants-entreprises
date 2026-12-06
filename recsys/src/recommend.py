@@ -16,6 +16,7 @@ Commandes (depuis le dossier recsys/) :
     python -m src.recommend run --profile 12   # calcule et écrit dans la base pour un profil
     python -m src.recommend run --all          # idem pour tous les profils
     python -m src.recommend dedup-report       # combien d'offres sont des copies (ne modifie rien)
+    python -m src.recommend fill-demo          # remplit compétences et métiers des profils de démo (Alice, Brahim, Céline)
 """
 import argparse
 import json
@@ -279,34 +280,49 @@ def _eval_profile(engine, model, name):
     return ev.build_profile(row, ex.load_indexes(), ex.load_models(), ex.skill_labels(engine), model)
 
 
-def _recommend_for(engine, corpus, model, labels, companies, profile_id, args):
+def _profile_for(engine, model, profile_id):
+    """(profil sous forme de dictionnaire, identifiant en base ou None pour un profil d'essai P01...P50)."""
     if isinstance(profile_id, str) and profile_id.upper().startswith("P"):
-        profile, profile_id = _eval_profile(engine, model, profile_id.upper()), None   # profil d'essai : pas dans la base
-    else:
-        from sqlalchemy import text
-        from sqlalchemy.exc import NoResultFound
-        try:
-            profile = rt.load_profile(engine, int(profile_id), model)
-        except NoResultFound:
-            with engine.connect() as conn:
-                ids = [r[0] for r in conn.execute(text("SELECT id FROM candidate_profiles ORDER BY id LIMIT 20"))]
-            raise SystemExit(f"Le profil {profile_id} n'existe pas dans candidate_profiles. Identifiants existants : "
-                             f"{ids or 'aucun (table vide)'}. Pour tester, utilise un profil d'évaluation : P01 ... P50.")
+        return _eval_profile(engine, model, profile_id.upper()), None
+    from sqlalchemy import text
+    from sqlalchemy.exc import NoResultFound
+    try:
+        return rt.load_profile(engine, int(profile_id), model), int(profile_id)
+    except NoResultFound:
+        with engine.connect() as conn:
+            ids = [r[0] for r in conn.execute(text("SELECT id FROM candidate_profiles ORDER BY id LIMIT 20"))]
+        raise SystemExit(f"Le profil {profile_id} n'existe pas dans candidate_profiles. Identifiants existants : "
+                         f"{ids or 'aucun (table vide)'}. Pour tester, utilise un profil d'évaluation : P01 ... P50.")
+
+
+def _recommend_for(engine, corpus, model, labels, companies, profile_id, args, loaded=None):
+    profile, db_id = loaded or _profile_for(engine, model, profile_id)
     return recommend(corpus, profile, labels=labels, k=args.k, lam=args.lam, companies=companies,
-                     excluded=load_excluded(engine, profile_id) if profile_id is not None else set(), today=date.today())
+                     excluded=load_excluded(engine, db_id) if db_id is not None else set(), today=date.today())
+
+
+def describe_profile(corpus, profile):
+    """Ce que le moteur « voit » du profil : si un champ est vide, les critères qui en dépendent valent 0 pour toutes les offres."""
+    n_candidates = len(ft.make_context(corpus, profile, date.today())["cand_rows"])
+    return (f"profil vu par le moteur : métiers visés={profile.get('occupation_labels')} | compétences={len(profile.get('skills', {}))} "
+            f"{profile.get('skill_labels', [])[:6]} | contrats={profile.get('contract_prefs')} | pays={profile.get('country')} | "
+            f"niveau={profile.get('level_num')} | télétravail={profile.get('remote_pref')} | langues={profile.get('languages')}\n"
+            f"offres candidates après les filtres : {n_candidates}")
 
 
 def cmd_show(args):
     engine, corpus, model, labels, companies = _setup()
     if companies is None:
         print("(la table job_offers n'a pas de colonne entreprise : la règle « 2 offres par entreprise » n'est pas appliquée)")
-    recs = _recommend_for(engine, corpus, model, labels, companies, args.profile, args)
+    loaded = _profile_for(engine, model, args.profile)
+    print(describe_profile(corpus, loaded[0]))
+    recs = _recommend_for(engine, corpus, model, labels, companies, args.profile, args, loaded)
     for r in recs:
         print(f"{r['rank']:2d}  {r['score']:.3f}  {corpus.titles[corpus.row_of[r['offer_id']]][:50]:50s}  {r['explanation']['summary'][:110]}")
     print(f"diversité de la liste : {list_diversity(corpus, [r['offer_id'] for r in recs]):.2f}  (offres : {len(recs)})")
     # repères pour savoir si ce chiffre est bon : mêmes mesures sans MMR (lam = 1) et sur des offres tirées au hasard
     args.lam = 1.0
-    plain = _recommend_for(engine, corpus, model, labels, companies, args.profile, args)
+    plain = _recommend_for(engine, corpus, model, labels, companies, args.profile, args, loaded)
     rng = np.random.default_rng(config.SEED)
     random_ids = [int(corpus.ids[i]) for i in rng.choice(len(corpus.ids), size=args.k, replace=False)]
     print(f"repères : sans MMR (lam=1) {list_diversity(corpus, [r['offer_id'] for r in plain]):.2f}   |   "
@@ -329,6 +345,80 @@ def cmd_run(args):
         print(f"profil {pid} : {len(recs)} recommandations écrites ({ENGINE_VERSION})")
 
 
+# --- Profils de démonstration : compétences et métiers manquants dans la base -----------------------------------------------
+# Texte décrivant chaque profil de démo (hypothèse de A : à adapter si Douae avait d'autres profils en tête).
+DEMO_PERSONAS = {
+    "alice": {"targets": ["data scientist", "artificial intelligence specialist"],
+              "summary": "Student looking for a data science internship. Python, machine learning, natural language processing, "
+                         "pandas, scikit-learn, PyTorch, SQL, Git."},
+    "brahim": {"targets": ["web developer", "software developer"],
+               "summary": "Student looking for a web development internship. Python, Django, Flask, REST API, JavaScript, React, "
+                          "PostgreSQL, Docker, Git."},
+    "celine": {"targets": ["devops engineer", "cloud engineer"],
+               "summary": "Student looking for a cloud and DevOps internship. Docker, Kubernetes, AWS, CI/CD, Linux, Terraform, "
+                          "Python, Git."},
+}
+
+
+def write_profile_features(engine, profile_id, skill_ids, occupation_ids, level=3):
+    """Remplace les compétences et les métiers visés d'un profil (tables profile_skills et profile_occupations)."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM profile_skills WHERE profile_id = :p"), {"p": profile_id})
+        conn.execute(text("DELETE FROM profile_occupations WHERE profile_id = :p"), {"p": profile_id})
+        if skill_ids:
+            conn.execute(text("INSERT INTO profile_skills (profile_id, skill_id, level) VALUES (:p, :s, :l)"),
+                         [{"p": profile_id, "s": int(s), "l": level} for s in skill_ids])
+        if occupation_ids:
+            conn.execute(text("INSERT INTO profile_occupations (profile_id, occupation_id, rank_pos) VALUES (:p, :o, :r)"),
+                         [{"p": profile_id, "o": int(o), "r": r} for r, o in enumerate(occupation_ids, start=1)])
+
+
+def find_occupation_ids(engine, targets):
+    """Pour chaque métier visé, identifiant ESCO du premier libellé qui correspond (exact, sinon « commence par »)."""
+    from sqlalchemy import text
+    found, missing = [], []
+    with engine.connect() as conn:
+        for target in targets:
+            row = conn.execute(text("SELECT id FROM occupations_ref WHERE LOWER(label_en) = :t LIMIT 1"), {"t": target.lower()}).first() \
+                or conn.execute(text("SELECT id FROM occupations_ref WHERE LOWER(label_en) LIKE :t ORDER BY LENGTH(label_en) LIMIT 1"),
+                                {"t": target.lower() + "%"}).first()
+            (found if row else missing).append(row[0] if row else target)
+    return found, missing
+
+
+def cmd_fill_demo(args):
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+    from src import extract_skills as ex
+    import os
+
+    from src.db import get_engine
+    if os.environ.get("DATABASE_URL"):      # compte du site (app_site) : c'est lui qui a le droit d'écrire les profils
+        from sqlalchemy import create_engine
+        engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+        print("(connexion via DATABASE_URL, compte du site)")
+    else:
+        engine = get_engine()
+    indexes, nlps, labels = ex.load_indexes(), ex.load_models(), ex.skill_labels(engine)
+    with engine.connect() as conn:
+        profiles = conn.execute(text("SELECT id, full_name FROM candidate_profiles ORDER BY id")).all()
+    for pid, name in profiles:
+        persona = next((v for k, v in DEMO_PERSONAS.items() if k in str(name).lower().replace("é", "e")), None)
+        if persona is None:
+            continue
+        skills = ex.extract_offer(persona["summary"], indexes["en"], nlps["en"])
+        occupations, missing = find_occupation_ids(engine, persona["targets"])
+        print(f"profil {pid} ({name}) : {len(skills)} compétences {[labels.get(s, s) for s in list(skills)[:8]]}, "
+              f"{len(occupations)} métiers" + (f" (introuvables dans occupations_ref : {missing})" if missing else ""))
+        try:
+            write_profile_features(engine, pid, list(skills), occupations)
+        except SQLAlchemyError as error:
+            raise SystemExit(f"Écriture refusée : {str(error.__cause__ or error)[:200]}\n"
+                             "Si c'est un problème de droits, lance cette commande avec un compte qui peut écrire dans "
+                             "profile_skills et profile_occupations (par exemple root, ou demande le GRANT INSERT, DELETE à Douae).")
+
+
 def cmd_dedup(args):
     engine, corpus, _, _, _ = _setup()
     n, copies = dedup_report(corpus, sample=args.sample)
@@ -348,6 +438,7 @@ def main(argv=None):
         s.add_argument("--k", type=int, default=LIST_SIZE)
         s.add_argument("--lam", type=float, default=LAMBDA)
         s.set_defaults(func=func)
+    sub.add_parser("fill-demo", help="remplit compétences et métiers des profils de démo (Alice, Brahim, Céline)").set_defaults(func=cmd_fill_demo)
     d = sub.add_parser("dedup-report")
     d.add_argument("--sample", type=int, default=300, help="au plus N offres comparées par titre (rapide)")
     d.set_defaults(func=cmd_dedup)

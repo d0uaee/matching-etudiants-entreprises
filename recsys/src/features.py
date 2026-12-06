@@ -137,7 +137,7 @@ def compute_features(corpus, profile, rows, ctx=None):
         prefs = profile.get("contract_prefs")
         offer_contract = corpus.contract[row]
         out[k, col["contract_fit"]] = 0.5 if (not prefs or not offer_contract) else (1.0 if offer_contract in prefs else 0.0)
-        country = (profile.get("country") or "").strip().lower()
+        country = rt.normalise_country(profile.get("country"))
         if corpus.remote[row] == "oui":
             out[k, col["location_fit"]] = 1.0 if profile.get("remote_pref") in (None, "", "oui", "hybride") else 0.7
         elif country and corpus.country[row]:

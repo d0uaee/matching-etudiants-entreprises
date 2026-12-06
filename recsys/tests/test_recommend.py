@@ -168,3 +168,18 @@ def test_write_replaces_then_inserts_with_json(monkeypatch):
     eng2 = FakeEngine()
     rc.write_recommendations(eng2, 12, [])
     assert len(eng2.log) == 1                                           # liste vide : on efface seulement
+
+
+def test_fill_demo_writes_skills_and_occupations(monkeypatch):
+    import sys
+    import types
+    fake = types.ModuleType("sqlalchemy")
+    fake.text = lambda s: s
+    monkeypatch.setitem(sys.modules, "sqlalchemy", fake)
+    eng = FakeEngine()
+    rc.write_profile_features(eng, 1, [10, 11], [5, 6])
+    sql = [entry[0] for entry in eng.log]
+    assert sql[0].startswith("DELETE FROM profile_skills") and sql[1].startswith("DELETE FROM profile_occupations")
+    assert eng.log[2][1] == [{"p": 1, "s": 10, "l": 3}, {"p": 1, "s": 11, "l": 3}]
+    assert eng.log[3][1] == [{"p": 1, "o": 5, "r": 1}, {"p": 1, "o": 6, "r": 2}]
+    assert set(rc.DEMO_PERSONAS) == {"alice", "brahim", "celine"}
