@@ -4,7 +4,7 @@ HEAVY = R(r"\b(principal|principle|director|vp|vice president|head of|chief|dist
 SENIOR = R(r"(\bsr\b\.?|\bsenior\b|\blead\b|\biii\b|\biv\b|\bv\b|level (iii|iv|v)\b|10\+|15 years|6\+ years)")
 MANAGER = R(r"\bmanager\b")
 JUNIOR = R(r"(\bjunior\b|\bjr\b\.?|entry|intern(ship)?\b|trainee|apprentice|\bi\b$|\bi\b\)|level i\b|\b1\b)")
-INTERN = R(r"intern(ship)?\b")
+INTERN = R(r"intern(ship)?\b|\balternance\b|\bstage\b|stagiaire")
 
 # pid: (core, related, skills, bad, cap1, entry_only)
 P = {}
@@ -22,7 +22,7 @@ add("P04", r"devops|dev ops|site reliability|\bsre\b|platform engineer|cloud (in
     cap1=r"business analyst|dba|dotnet|\.net")
 add("P05", r"android|\bios\b|mobile (app|application|developer|software|sdk|engineer)|\bswift\b", r"software engineer|developer",
     ["android (mobile operating systems)","kotlin","java (computer programming)","rest api","ios","swift (computer programming)","firebase"], cap1=r"in test|distinguished|architect")
-add("P06", r"system(s)? administrator|network (administrator|engineer)|linux administrator|sysadmin|information technology (administrator|specialist)|infrastructure engineer|\bit (administrator|manager)", r"systems engineer|information technology|network|field service|infrastructure|messaging|support engineer",
+add("P06", r"system(s)? administrator|administrateur syst|network (administrator|engineer)|linux admin(istrator)?\b|sysadmin|information technology (administrator|specialist)|infrastructure engineer|\bit (administrator|manager)", r"systems engineer|information technology|network|field service|infrastructure|messaging|support engineer|administrator",
     ["linux","windows server","active directory","vmware","cisco","powershell","microsoft azure","hyper-v","ldap","operating systems"], bad=r"software developer|splunk")
 add("P07", r"cyber|security (analyst|engineer|operations|consultant)|soc analyst|information security|devsecops|soar", r"security|cloud (engineer|ops)|devops|network|\bsre\b",
     ["cyber security","penetration testing","siem","incident response","vulnerability","security threats","kali linux","nessus","computer forensics","risk management","python (computer programming)","linux"],
@@ -105,7 +105,7 @@ add("P44", r"store manager|retail (store )?manager|retail operations manager|ass
     bad=r"shopper|associate|part[- ]time|network|attribution|conveyance|inside sales|product specialist|bookstore store manag.* intern", cap1=r"assistant|operations manager")
 add("P45", r"\brn\b|nurse|registered nurs|nursing|clinical associate", r"clinical|health|medical|first aid", ["nursing","patient care","medication administration","bls","medical records","first aid","health care"],
     bad=r"territory|representative|dishwasher|plumb|patrol|loss prevention|maintenance|production|ehs|dietitian|production associate")
-add("P46", r"instructor|teacher|trainer|educat|curriculum|pedagog|instructional|training|formateur|learning|professor|lecturer", r"adult le|research and ped|quality enhancement|dean",
+add("P46", r"instructor|teacher|trainer|educat|curriculum|pedagog|instructional|training|formateur|learning|professor|lecturer", r"adult le|research and ped|quality enhancement|dean|montessori|guide",
     ["pedagogy","moodle","course design","learner assessment","training"], bad=r"motion|animator|graphic|designer|launch coordinator|php|housing|presentation|art director|content creator|sales|video|multimedia (designer|video)", cap1=r"multimedia|director|dean|dean|technical support|instructional multimedia")
 add("P47", r"\bcook\b|chef|kitchen|food service (worker|technician)|food services", r"food|culinary|dining", ["cooking","food safety","hygiene","menu planning","stock management"],
     bad=r"dietitian|warehouse|procurement|stores|program director|logistics", cap1=r"executive|private|technician|supervisor food|operations manager|cyp")
