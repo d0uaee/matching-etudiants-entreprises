@@ -106,6 +106,20 @@ class Corpus:
             self.bm25 = Bm25([tokenize(t) for t in self.texts])
 
 
+COUNTRY_NAMES = {   # noms de pays écrits autrement que dans les offres (anglais, en minuscules) -> nom utilisé dans les offres
+    "maroc": "morocco", "ma": "morocco", "etats-unis": "united states", "états-unis": "united states", "usa": "united states",
+    "us": "united states", "pays-bas": "netherlands", "royaume-uni": "united kingdom", "uk": "united kingdom",
+    "allemagne": "germany", "espagne": "spain", "italie": "italy", "tunisie": "tunisia", "algerie": "algeria", "algérie": "algeria",
+    "belgique": "belgium", "suisse": "switzerland", "senegal": "senegal", "sénégal": "senegal", "irlande": "ireland",
+}
+
+
+def normalise_country(value):
+    """« Maroc », « MAROC » ou « Morocco » -> « morocco » ; '' si inconnu."""
+    name = (value or "").strip().lower()
+    return COUNTRY_NAMES.get(name, name)
+
+
 def deadline_ok(corpus, today):
     """Échéance non dépassée. Les offres IMPORTÉES (Kaggle...) sont un instantané du passé : leur échéance est
     toujours dépassée, on ne la regarde donc que pour les offres de la plateforme."""
@@ -125,7 +139,7 @@ def hard_filter(corpus, profile, today=None, statuses=("publiee",)):
     languages = profile.get("languages")
     if languages:                                    # offre écrite dans une langue que le profil ne parle pas
         mask &= np.isin(corpus.lang, list(languages) + [""])
-    country = (profile.get("country") or "").strip().lower()
+    country = normalise_country(profile.get("country"))
     if country:                                      # autre pays : accepté seulement si l'offre est en télétravail
         mask &= (corpus.country == country) | (corpus.remote == "oui") | (corpus.country == "")
     return mask
@@ -143,7 +157,7 @@ def filter_report(corpus, profile, today=None, statuses=("publiee",)):
     if profile.get("languages"):
         checks.append(("langue parlée", np.isin(corpus.lang, list(profile["languages"]) + [""])))
     if (profile.get("country") or "").strip():
-        c = profile["country"].strip().lower()
+        c = normalise_country(profile["country"])
         checks.append(("pays ou télétravail", (corpus.country == c) | (corpus.remote == "oui") | (corpus.country == "")))
     for name, ok in checks:
         mask &= ok
@@ -279,7 +293,7 @@ def load_corpus(engine, log=print):
             bm25 = saved["bm25"]
     corpus = Corpus(ids=ids, titles=[o[1] for o in offers], texts=texts,
                     contract=np.array([o[3] or "" for o in offers]), remote=np.array([o[4] or "" for o in offers]),
-                    country=np.array([(o[5] or "").strip().lower() for o in offers]), lang=np.array([o[6] or "" for o in offers]),
+                    country=np.array([normalise_country(o[5]) for o in offers]), lang=np.array([o[6] or "" for o in offers]),
                     status=np.array([o[7] for o in offers]), deadline=[o[8] for o in offers], source=np.array([o[9] or "" for o in offers]),
                     skill_matrix=matrix, skill_ids=skill_ids, skill_weights={s: (w or 1.0) for s, w in weights.items()},
                     embeddings=embeddings, bm25=bm25, required_matrix=required)
