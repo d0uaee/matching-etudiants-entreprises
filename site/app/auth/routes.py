@@ -51,7 +51,7 @@ def register():
 
 
 @bp.route("/connexion", methods=["GET", "POST"])
-@limiter.limit("5 per 15 minutes")
+@limiter.limit("20 per 15 minutes")
 def login():
     if current_user.is_authenticated:
         return redirect(_url_par_role(current_user.role))
