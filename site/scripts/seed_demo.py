@@ -4,9 +4,9 @@ Données de démonstration — plateforme matching étudiants-entreprises.
 Usage (depuis le dossier site/) :
     python scripts/seed_demo.py
 
-Crée (ou réinitialise) un jeu de données minimal pour la démo :
+Crée (ou réinitialise) un jeu de données pour la démo :
   - 1 administrateur
-  - 2 entreprises avec profils et offres publiées
+  - 2 entreprises avec profils et 28 offres publiées
   - 3 candidats avec profils complets
   - Quelques candidatures
 
@@ -97,6 +97,7 @@ def _seed_entreprises(uid_tech, uid_data):
 
 def _seed_offres(cid_tech, cid_data):
     offres = [
+        # ── Offres existantes ──────────────────────────────────────────────
         dict(
             ext="DEMO_TECH_01", cid=cid_tech, cname="TechCorp Solutions",
             title="Stage développeur Python / Django",
@@ -137,6 +138,212 @@ def _seed_offres(cid_tech, cid_data):
                 "SQL, cloud (GCP ou AWS). 2 ans d'expérience minimum."
             ),
             contract="CDI", city="Rabat", remote="hybride", level=2,
+        ),
+
+        # ── TechCorp Solutions — nouvelles offres ─────────────────────────
+        dict(
+            ext="DEMO_TECH_03", cid=cid_tech, cname="TechCorp Solutions",
+            title="Stage développeur React / frontend",
+            desc=(
+                "Intégration et développement d'interfaces utilisateur modernes "
+                "avec React et TypeScript. Compétences : JavaScript, React, HTML/CSS, "
+                "Git, notions d'API REST. Étudiant bac+4 ou bac+5."
+            ),
+            contract="stage", city="Casablanca", remote="hybride", level=0,
+        ),
+        dict(
+            ext="DEMO_TECH_04", cid=cid_tech, cname="TechCorp Solutions",
+            title="Stage DevOps / CI-CD",
+            desc=(
+                "Automatisation des pipelines de déploiement et supervision des "
+                "environnements. Compétences : Docker, Kubernetes, Jenkins ou GitLab CI, "
+                "Linux, Python ou Bash. Stage de fin d'études."
+            ),
+            contract="stage", city="Casablanca", remote="non", level=0,
+        ),
+        dict(
+            ext="DEMO_TECH_05", cid=cid_tech, cname="TechCorp Solutions",
+            title="Alternance ingénieur sécurité informatique",
+            desc=(
+                "Participation aux audits de sécurité, analyse de vulnérabilités et "
+                "mise en place de politiques de cybersécurité. Compétences : réseaux, "
+                "cryptographie, OWASP, outils de pentesting. Alternance 1 an."
+            ),
+            contract="alternance", city="Casablanca", remote="non", level=1,
+        ),
+        dict(
+            ext="DEMO_TECH_06", cid=cid_tech, cname="TechCorp Solutions",
+            title="Alternance développeur fullstack Node.js / Vue.js",
+            desc=(
+                "Développement de fonctionnalités sur une application SaaS en Node.js "
+                "côté serveur et Vue.js côté client. Compétences : JavaScript, "
+                "Node.js, Vue.js, MongoDB, Git. Profil alternant bac+4/5."
+            ),
+            contract="alternance", city="Casablanca", remote="hybride", level=1,
+        ),
+        dict(
+            ext="DEMO_TECH_07", cid=cid_tech, cname="TechCorp Solutions",
+            title="CDD développeur Java / Spring Boot",
+            desc=(
+                "Développement de microservices en Java avec Spring Boot et "
+                "intégration dans une architecture cloud. Compétences : Java, "
+                "Spring Boot, REST, SQL, Docker. Contrat de 6 mois renouvelable."
+            ),
+            contract="CDD", city="Casablanca", remote="hybride", level=1,
+        ),
+        dict(
+            ext="DEMO_TECH_08", cid=cid_tech, cname="TechCorp Solutions",
+            title="CDI architecte cloud senior",
+            desc=(
+                "Conception et pilotage de l'architecture cloud multi-cloud de "
+                "l'entreprise. Compétences : AWS, Azure, GCP, Terraform, Kubernetes, "
+                "DevSecOps. Minimum 5 ans d'expérience."
+            ),
+            contract="CDI", city="Casablanca", remote="oui", level=2,
+        ),
+        dict(
+            ext="DEMO_TECH_09", cid=cid_tech, cname="TechCorp Solutions",
+            title="Stage test logiciel / assurance qualité",
+            desc=(
+                "Conception et exécution de plans de tests (fonctionnels, "
+                "automatisés) sur des applications web. Compétences : Python ou Java, "
+                "Selenium, Pytest, Jira, méthodes agiles. Stage 4 à 6 mois."
+            ),
+            contract="stage", city="Casablanca", remote="hybride", level=0,
+        ),
+        dict(
+            ext="DEMO_TECH_10", cid=cid_tech, cname="TechCorp Solutions",
+            title="Alternance administrateur systèmes et réseaux",
+            desc=(
+                "Administration des serveurs Linux, supervision réseau et support "
+                "technique niveau 2. Compétences : Linux, Bash, TCP/IP, VLAN, "
+                "virtualisation VMware. Alternant en école d'ingénieurs ou BTS."
+            ),
+            contract="alternance", city="Casablanca", remote="non", level=1,
+        ),
+        dict(
+            ext="DEMO_TECH_11", cid=cid_tech, cname="TechCorp Solutions",
+            title="Stage développeur mobile Flutter",
+            desc=(
+                "Développement d'une application mobile cross-platform avec Flutter "
+                "et intégration d'APIs. Compétences : Flutter, Dart, API REST, "
+                "Firebase, Git. Étudiant bac+4/5 en informatique."
+            ),
+            contract="stage", city="Casablanca", remote="hybride", level=0,
+        ),
+        dict(
+            ext="DEMO_TECH_12", cid=cid_tech, cname="TechCorp Solutions",
+            title="CDI ingénieur machine learning",
+            desc=(
+                "Conception et déploiement de modèles de machine learning en production. "
+                "Compétences : Python, scikit-learn, TensorFlow ou PyTorch, MLflow, "
+                "SQL, Docker. Profil bac+5 avec 2 ans d'expérience en ML."
+            ),
+            contract="CDI", city="Casablanca", remote="hybride", level=2,
+        ),
+
+        # ── DataStudio Maroc — nouvelles offres ───────────────────────────
+        dict(
+            ext="DEMO_DATA_03", cid=cid_data, cname="DataStudio Maroc",
+            title="Stage data analyst — visualisation et reporting",
+            desc=(
+                "Analyse de données clients et construction de tableaux de bord "
+                "interactifs. Compétences : Python, pandas, SQL, Power BI ou Tableau, "
+                "statistiques descriptives. Stage de fin d'études."
+            ),
+            contract="stage", city="Rabat", remote="hybride", level=0,
+        ),
+        dict(
+            ext="DEMO_DATA_04", cid=cid_data, cname="DataStudio Maroc",
+            title="Alternance ingénieur NLP / traitement du langage",
+            desc=(
+                "Développement de modèles de traitement automatique du langage naturel "
+                "pour des clients dans la finance et l'assurance. Compétences : Python, "
+                "spaCy, transformers (BERT, CamemBERT), SQL. Alternant master IA."
+            ),
+            contract="alternance", city="Rabat", remote="oui", level=1,
+        ),
+        dict(
+            ext="DEMO_DATA_05", cid=cid_data, cname="DataStudio Maroc",
+            title="CDI lead data scientist",
+            desc=(
+                "Encadrement d'une équipe de data scientists et pilotage des projets "
+                "ML de bout en bout. Compétences : Python, machine learning, NLP, "
+                "gestion de projet, communication. 5 ans d'expérience minimum."
+            ),
+            contract="CDI", city="Rabat", remote="oui", level=2,
+        ),
+        dict(
+            ext="DEMO_DATA_06", cid=cid_data, cname="DataStudio Maroc",
+            title="Stage vision par ordinateur (computer vision)",
+            desc=(
+                "Développement de modèles de détection et classification d'images "
+                "pour des applications industrielles. Compétences : Python, OpenCV, "
+                "PyTorch, réseaux convolutifs (CNN), pandas. Stage 6 mois."
+            ),
+            contract="stage", city="Rabat", remote="hybride", level=0,
+        ),
+        dict(
+            ext="DEMO_DATA_07", cid=cid_data, cname="DataStudio Maroc",
+            title="Alternance data scientist junior",
+            desc=(
+                "Participation au développement de modèles prédictifs pour la "
+                "détection d'anomalies et la recommandation. Compétences : Python, "
+                "scikit-learn, pandas, SQL, statistiques. Alternant bac+4/5."
+            ),
+            contract="alternance", city="Rabat", remote="hybride", level=1,
+        ),
+        dict(
+            ext="DEMO_DATA_08", cid=cid_data, cname="DataStudio Maroc",
+            title="Stage deep learning — génération de texte",
+            desc=(
+                "Exploration et fine-tuning de modèles de langue (LLM) pour des "
+                "cas d'usage métiers. Compétences : Python, PyTorch, Hugging Face, "
+                "transformers, GPU computing. Stage de recherche 4 à 6 mois."
+            ),
+            contract="stage", city="Rabat", remote="oui", level=0,
+        ),
+        dict(
+            ext="DEMO_DATA_09", cid=cid_data, cname="DataStudio Maroc",
+            title="CDI ingénieur MLOps",
+            desc=(
+                "Mise en place et maintenance de la plateforme MLOps : orchestration "
+                "des expériences, déploiement de modèles, monitoring en production. "
+                "Compétences : Python, MLflow, Airflow, Docker, Kubernetes, cloud. "
+                "3 ans d'expérience en data engineering ou MLOps."
+            ),
+            contract="CDI", city="Rabat", remote="hybride", level=2,
+        ),
+        dict(
+            ext="DEMO_DATA_10", cid=cid_data, cname="DataStudio Maroc",
+            title="Alternance ingénieur data / ETL",
+            desc=(
+                "Construction de pipelines ETL, intégration de sources hétérogènes "
+                "et alimentation d'entrepôts de données. Compétences : Python, SQL, "
+                "dbt, Airflow, cloud (AWS ou GCP). Alternant en cycle ingénieur."
+            ),
+            contract="alternance", city="Rabat", remote="oui", level=1,
+        ),
+        dict(
+            ext="DEMO_DATA_11", cid=cid_data, cname="DataStudio Maroc",
+            title="CDD consultant BI / Power BI",
+            desc=(
+                "Conception et déploiement de rapports et tableaux de bord Power BI "
+                "pour des clients grands comptes. Compétences : Power BI, DAX, SQL, "
+                "modélisation dimensionnelle, communication. 1 à 3 ans d'expérience."
+            ),
+            contract="CDD", city="Casablanca", remote="hybride", level=1,
+        ),
+        dict(
+            ext="DEMO_DATA_12", cid=cid_data, cname="DataStudio Maroc",
+            title="Stage recherche en intelligence artificielle",
+            desc=(
+                "Stage de recherche sur les méthodes d'apprentissage par renforcement "
+                "et leur application à l'optimisation de systèmes. Compétences : "
+                "Python, mathématiques (algèbre linéaire, probabilités), PyTorch, "
+                "lecture d'articles scientifiques. Master 2 ou école d'ingénieurs."
+            ),
+            contract="stage", city="Rabat", remote="oui", level=0,
         ),
     ]
 
