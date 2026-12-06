@@ -1,0 +1,13 @@
+Bonjour,
+
+Une nouvelle offre correspond à votre alerte « {{ alert_name }} » :
+
+{{ offer.title }}
+{{ offer.company_name }}{% if offer.city %} · {{ offer.city }}{% endif %}
+{{ offer.contract }}{% if offer.remote == 'oui' %} · Remote{% elif offer.remote == 'hybride' %} · Hybride{% endif %}
+
+Voir l'offre : {{ url }}
+
+---
+Vous recevez cet e-mail parce que vous avez créé une alerte sur la plateforme Matching ENSAM.
+Pour gérer vos alertes : {{ alerts_url }}

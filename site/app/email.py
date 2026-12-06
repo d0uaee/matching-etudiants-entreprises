@@ -31,3 +31,18 @@ def envoyer_reset_mot_de_passe(email, url):
         text_body=render_template("email/reset_mdp.txt", url=url),
         html_body=render_template("email/reset_mdp.html", url=url),
     )
+
+
+def envoyer_alerte(email, alert_name, offer, url, alerts_url):
+    _send(
+        subject=f"Nouvelle offre pour votre alerte « {alert_name} » — Matching ENSAM",
+        recipients=[email],
+        text_body=render_template(
+            "email/alerte.txt",
+            alert_name=alert_name, offer=offer, url=url, alerts_url=alerts_url,
+        ),
+        html_body=render_template(
+            "email/alerte.html",
+            alert_name=alert_name, offer=offer, url=url, alerts_url=alerts_url,
+        ),
+    )

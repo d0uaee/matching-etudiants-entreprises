@@ -4,6 +4,49 @@ from flask_login import current_user
 from app.admin import bp
 from app.db import query_all, query_one, execute
 from app.security import role_required
+from app.email import envoyer_alerte
+
+
+def _notifier_alertes(offer):
+    """Envoie un e-mail aux candidats dont l'alerte immédiate correspond à l'offre."""
+    alertes = query_all(
+        """
+        SELECT a.id, a.name, a.keywords, a.contract, a.city, a.frequency,
+               u.email,
+               cp.id AS profile_id
+          FROM alerts a
+          JOIN candidate_profiles cp ON cp.id = a.profile_id
+          JOIN users u ON u.id = cp.user_id
+         WHERE a.active = 1 AND a.frequency = 'immediate'
+        """
+    )
+    for alerte in alertes:
+        # Filtre contrat
+        if alerte["contract"] and alerte["contract"] != offer["contract"]:
+            continue
+        # Filtre ville (insensible à la casse)
+        if alerte["city"] and offer.get("city"):
+            if alerte["city"].lower() not in offer["city"].lower():
+                continue
+        elif alerte["city"] and not offer.get("city"):
+            continue
+        # Filtre mots-clés : au moins un doit figurer dans titre ou description
+        if alerte["keywords"]:
+            kws = [k.strip().lower() for k in alerte["keywords"].split(",") if k.strip()]
+            texte = (offer["title"] + " " + (offer.get("description") or "")).lower()
+            if kws and not any(k in texte for k in kws):
+                continue
+        # Critères OK — envoi
+        try:
+            envoyer_alerte(
+                email=alerte["email"],
+                alert_name=alerte["name"],
+                offer=offer,
+                url=url_for("offers.detail", offer_id=offer["id"], _external=True),
+                alerts_url=url_for("alerts.index", _external=True),
+            )
+        except Exception:
+            pass  # Échec e-mail : on ne bloque pas la publication
 
 
 def _audit(action, target_type=None, target_id=None):
@@ -102,6 +145,9 @@ def publier_offre(offer_id):
         id=offer_id,
     )
     _audit("publier_offre", "job_offer", offer_id)
+    offre_publiee = query_one("SELECT * FROM job_offers WHERE id = :id", id=offer_id)
+    if offre_publiee:
+        _notifier_alertes(offre_publiee)
     flash("Offre publiée.", "success")
     return redirect(url_for("admin.offres"))
 
