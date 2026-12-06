@@ -1,9 +1,98 @@
+/* ============================================================
+   Thème ENSAM Matching — override Bootstrap 5
+   Couleur primaire : indigo #4361ee (au lieu du bleu par défaut)
+   ============================================================ */
+
+/* --- Variables globales --- */
+:root {
+  --bs-primary:           #4361ee;
+  --bs-primary-rgb:       67, 97, 238;
+  --bs-link-color:        #4361ee;
+  --bs-link-hover-color:  #3a0ca3;
+
+  --bs-body-font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --bs-body-font-size:   0.9375rem;   /* 15 px — légèrement plus compact */
+  --bs-border-radius:    0.5rem;
+  --bs-border-radius-sm: 0.35rem;
+  --bs-border-radius-lg: 0.75rem;
+}
+
+/* --- Layout flex footer --- */
 body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 }
 
-main {
-  flex: 1;
+main { flex: 1; }
+
+/* --- Navbar — dégradé indigo → violet --- */
+.navbar.bg-primary {
+  background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%) !important;
+  box-shadow: 0 2px 8px rgba(67, 97, 238, 0.25);
 }
+
+/* --- Boutons --- */
+.btn-primary {
+  --bs-btn-bg:           #4361ee;
+  --bs-btn-border-color: #4361ee;
+  --bs-btn-hover-bg:     #3a0ca3;
+  --bs-btn-hover-border-color: #3a0ca3;
+  --bs-btn-active-bg:    #3a0ca3;
+}
+
+.btn-outline-primary {
+  --bs-btn-color:        #4361ee;
+  --bs-btn-border-color: #4361ee;
+  --bs-btn-hover-bg:     #4361ee;
+}
+
+/* --- Cards — ombre légère + rayon --- */
+.card {
+  border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.card:hover {
+  box-shadow: 0 3px 10px rgba(67, 97, 238, 0.12);
+  transition: box-shadow 0.2s ease;
+}
+
+/* --- Badges primaires --- */
+.badge.bg-primary { background-color: #4361ee !important; }
+
+/* --- Progress bar --- */
+.progress-bar { background-color: #4361ee; }
+
+/* --- Pagination active --- */
+.page-item.active .page-link {
+  background-color: #4361ee;
+  border-color:     #4361ee;
+}
+
+.page-link { color: #4361ee; }
+.page-link:hover { color: #3a0ca3; }
+
+/* --- Liens --- */
+a { color: #4361ee; }
+a:hover { color: #3a0ca3; }
+
+/* --- Navbar brand --- */
+.navbar-brand { letter-spacing: .01em; font-size: 1.1rem; }
+
+/* --- Footer --- */
+footer {
+  font-size: 0.82rem;
+  background: #f8f9fa;
+  border-top: 1px solid #e9ecef;
+}
+
+/* --- Scores reco (bg-primary-subtle) --- */
+.bg-primary-subtle {
+  background-color: rgba(67, 97, 238, 0.1) !important;
+}
+
+.text-primary { color: #4361ee !important; }
+.text-primary-emphasis { color: #3a0ca3 !important; }
+.border-primary-subtle { border-color: rgba(67, 97, 238, 0.3) !important; }
