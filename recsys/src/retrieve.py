@@ -96,6 +96,7 @@ class Corpus:
     skill_weights: dict
     embeddings: object = None            # np.ndarray (n, 384) normalisée, ou None
     source: object = None                # np.ndarray des sources ('plateforme' = offre d'une entreprise du site), ou None
+    required_matrix: object = None       # comme skill_matrix mais seulement les compétences « requise » (A9), ou None
     bm25: object = field(default=None)
 
     def __post_init__(self):
@@ -252,11 +253,13 @@ def load_corpus(engine, log=print):
     with engine.connect() as conn:
         offers = conn.execute(text("SELECT id, title, description, contract, remote, country, lang, status, deadline, source "
                                    "FROM job_offers WHERE status <> 'doublon' ORDER BY id")).all()
-        pairs = conn.execute(text("SELECT offer_id, skill_id FROM offer_skills")).all()
+        triples = conn.execute(text("SELECT offer_id, skill_id, importance FROM offer_skills")).all()
         weights = dict(conn.execute(text("SELECT id, idf FROM skills_ref")).all())
     skill_ids = sorted(weights)
     ids = np.array([o[0] for o in offers], dtype=np.int64)
-    matrix = build_offer_matrix(pairs, list(ids), skill_ids, {s: (w or 1.0) for s, w in weights.items()})
+    idf = {s: (w or 1.0) for s, w in weights.items()}
+    matrix = build_offer_matrix([(o, s) for o, s, _ in triples], list(ids), skill_ids, idf)
+    required = build_offer_matrix([(o, s) for o, s, imp in triples if imp == "requise"], list(ids), skill_ids, idf)
     embeddings = None
     try:
         cache_ids, cache = em.load_cache()
@@ -279,7 +282,7 @@ def load_corpus(engine, log=print):
                     country=np.array([(o[5] or "").strip().lower() for o in offers]), lang=np.array([o[6] or "" for o in offers]),
                     status=np.array([o[7] for o in offers]), deadline=[o[8] for o in offers], source=np.array([o[9] or "" for o in offers]),
                     skill_matrix=matrix, skill_ids=skill_ids, skill_weights={s: (w or 1.0) for s, w in weights.items()},
-                    embeddings=embeddings, bm25=bm25)
+                    embeddings=embeddings, bm25=bm25, required_matrix=required)
     if bm25 is None:
         MODELS_DIR.mkdir(exist_ok=True)
         bm25_path.write_bytes(pickle.dumps({"n": len(ids), "last": int(ids[-1]), "bm25": corpus.bm25}))

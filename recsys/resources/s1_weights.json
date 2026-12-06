@@ -1,0 +1,19 @@
+{
+  "weights": {
+    "bm25": 0.0703,
+    "embedding": 0.1664,
+    "skill_cover": 0.0402,
+    "required_cover": 0.0462,
+    "nice_cover": 0.0375,
+    "skill_precision": 0.0246,
+    "title_match": 0.3018,
+    "level_fit": 0.1583,
+    "contract_fit": 0.04,
+    "location_fit": 0.0847,
+    "freshness": 0.03
+  },
+  "ndcg10_dev": 0.9081,
+  "ndcg10_cv": 0.8997,
+  "ndcg10_cv_default": 0.8475,
+  "profiles": 30
+}
