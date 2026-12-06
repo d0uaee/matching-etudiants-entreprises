@@ -72,7 +72,13 @@
           <div class="fs-4 fw-bold {{ 'text-success' if pct >= 70 else ('text-warning' if pct >= 40 else 'text-secondary') }}">
             {{ pct }}%
           </div>
-          <div class="text-muted" style="font-size:11px">correspondance</div>
+          <div class="text-muted" style="font-size:11px">
+            correspondance
+            <span data-bs-toggle="tooltip"
+                  data-bs-placement="bottom"
+                  title="Similarité cosinus entre votre profil et l'offre, calculée sur vos compétences et votre niveau."
+                  style="cursor:help">ℹ️</span>
+          </div>
           <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}"
              class="btn btn-primary btn-sm mt-2">Voir</a>
         </div>
@@ -96,4 +102,14 @@
     </div>
   </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  if (typeof bootstrap !== 'undefined') {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+      new bootstrap.Tooltip(el);
+    });
+  }
+</script>
 {% endblock %}
