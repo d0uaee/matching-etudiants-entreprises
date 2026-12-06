@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Candidatures — {{ offer.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Candidatures reçues</h2>
+  <a href="{{ url_for('company.offres') }}" class="btn btn-outline-secondary btn-sm">← Mes offres</a>
+</div>
+
+<p class="text-muted">Offre : <strong>{{ offer.title }}</strong></p>
+
+{% if apps %}
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Candidat</th>
+          <th>Email</th>
+          <th>Message</th>
+          <th>Statut</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in apps %}
+        <tr>
+          <td>{{ a.full_name or '—' }}</td>
+          <td class="small">{{ a.email }}</td>
+          <td class="small" style="max-width:250px">
+            {% if a.message %}
+              <span title="{{ a.message }}">{{ a.message[:80] }}{% if a.message|length > 80 %}…{% endif %}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.status == 'envoyee' %}
+              <span class="badge bg-primary">Envoyée</span>
+            {% elif a.status == 'vue' %}
+              <span class="badge bg-info text-dark">Vue</span>
+            {% elif a.status == 'entretien' %}
+              <span class="badge bg-success">Entretien</span>
+            {% elif a.status == 'refusee' %}
+              <span class="badge bg-danger">Refusée</span>
+            {% elif a.status == 'acceptee' %}
+              <span class="badge bg-success">Acceptée</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ a.created_at.strftime('%d/%m/%Y') if a.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  <div class="alert alert-info">Aucune candidature pour cette offre.</div>
+{% endif %}
+{% endblock %}

@@ -1,6 +1,300 @@
-from app.company import bp
+from flask import render_template, request, redirect, url_for, flash, abort
+from flask_login import current_user
+from flask_wtf import FlaskForm
+from wtforms import StringField, TextAreaField, SelectField, DateField
+from wtforms.validators import DataRequired, Optional, Length, URL
 
+from app.company import bp
+from app.db import query_all, query_one, execute
+from app.security import role_required
+
+CONTRACT_CHOICES = [
+    ("", "— Choisir —"),
+    ("stage", "Stage"),
+    ("alternance", "Alternance"),
+    ("CDD", "CDD"),
+    ("CDI", "CDI"),
+    ("freelance", "Freelance"),
+]
+
+REMOTE_CHOICES = [
+    ("non", "Non"),
+    ("hybride", "Hybride"),
+    ("oui", "100 % remote"),
+]
+
+LEVEL_CHOICES = [
+    ("", "— Non spécifié —"),
+    ("0", "Étudiant"),
+    ("1", "Junior"),
+    ("2", "Confirmé"),
+    ("3", "Senior"),
+    ("4", "Expert"),
+]
+
+
+class CompanyProfileForm(FlaskForm):
+    name        = StringField("Nom de l'entreprise", validators=[DataRequired(), Length(max=255)])
+    sector      = StringField("Secteur", validators=[Optional(), Length(max=120)])
+    size_range  = SelectField("Taille", choices=[
+        ("", "— Non spécifié —"),
+        ("1-10", "1–10"), ("11-50", "11–50"), ("51-200", "51–200"),
+        ("201-500", "201–500"), ("501+", "501+"),
+    ], validators=[Optional()])
+    city        = StringField("Ville", validators=[Optional(), Length(max=120)])
+    country     = StringField("Pays", validators=[Optional(), Length(max=100)])
+    website     = StringField("Site web", validators=[Optional(), URL(), Length(max=255)])
+    description = TextAreaField("Présentation", validators=[Optional(), Length(max=2000)])
+
+
+class OfferForm(FlaskForm):
+    title       = StringField("Titre du poste", validators=[DataRequired(), Length(max=255)])
+    description = TextAreaField("Description", validators=[DataRequired(), Length(max=10000)])
+    contract    = SelectField("Type de contrat", choices=CONTRACT_CHOICES,
+                              validators=[DataRequired(message="Choisissez un type de contrat.")])
+    city        = StringField("Ville", validators=[Optional(), Length(max=120)])
+    country     = StringField("Pays", validators=[Optional(), Length(max=100)])
+    remote      = SelectField("Télétravail", choices=REMOTE_CHOICES, validators=[Optional()])
+    deadline    = DateField("Date limite", validators=[Optional()])
+    level_num   = SelectField("Niveau requis", choices=LEVEL_CHOICES, validators=[Optional()])
+
+
+def _get_company(user_id):
+    return query_one("SELECT * FROM companies WHERE user_id = :uid", uid=user_id)
+
+
+def _owns_offer(offer_id, company_id):
+    return query_one(
+        "SELECT id FROM job_offers WHERE id = :id AND company_id = :cid",
+        id=offer_id, cid=company_id,
+    )
+
+
+# -------------------------------------------------------------------------
+# Tableau de bord
+# -------------------------------------------------------------------------
 
 @bp.route("/")
+@role_required("entreprise")
 def index():
-    return "Espace entreprise — implémenté à l'étape B5."
+    company = _get_company(current_user.id)
+    stats = {"nb_offres": 0, "nb_candidatures": 0}
+    if company:
+        row = query_one(
+            "SELECT COUNT(*) AS n FROM job_offers WHERE company_id = :cid AND status != 'doublon'",
+            cid=company["id"],
+        )
+        stats["nb_offres"] = row["n"] if row else 0
+        row2 = query_one(
+            """
+            SELECT COUNT(*) AS n FROM applications a
+              JOIN job_offers jo ON jo.id = a.offer_id
+             WHERE jo.company_id = :cid
+            """,
+            cid=company["id"],
+        )
+        stats["nb_candidatures"] = row2["n"] if row2 else 0
+
+    form = CompanyProfileForm(obj=None)
+    if company:
+        form = CompanyProfileForm(data={
+            "name":        company["name"],
+            "sector":      company["sector"],
+            "size_range":  company["size_range"],
+            "city":        company["city"],
+            "country":     company["country"],
+            "website":     company["website"],
+            "description": company["description"],
+        })
+    return render_template("company/index.html",
+                           company=company, stats=stats, form=form)
+
+
+@bp.route("/profil", methods=["POST"])
+@role_required("entreprise")
+def save_profil():
+    form = CompanyProfileForm()
+    if not form.validate_on_submit():
+        flash("Formulaire invalide. Vérifiez les champs.", "danger")
+        return redirect(url_for("company.index"))
+
+    company = _get_company(current_user.id)
+    if company:
+        execute(
+            """
+            UPDATE companies
+               SET name=:name, sector=:sector, size_range=:size,
+                   city=:city, country=:country, website=:website, description=:desc
+             WHERE user_id=:uid
+            """,
+            name=form.name.data, sector=form.sector.data or None,
+            size=form.size_range.data or None, city=form.city.data or None,
+            country=form.country.data or None, website=form.website.data or None,
+            desc=form.description.data or None, uid=current_user.id,
+        )
+    else:
+        execute(
+            """
+            INSERT INTO companies (user_id, name, sector, size_range, city, country, website, description)
+            VALUES (:uid, :name, :sector, :size, :city, :country, :website, :desc)
+            """,
+            uid=current_user.id, name=form.name.data,
+            sector=form.sector.data or None, size=form.size_range.data or None,
+            city=form.city.data or None, country=form.country.data or None,
+            website=form.website.data or None, desc=form.description.data or None,
+        )
+    flash("Profil enregistré.", "success")
+    return redirect(url_for("company.index"))
+
+
+# -------------------------------------------------------------------------
+# Gestion des offres
+# -------------------------------------------------------------------------
+
+@bp.route("/offres/")
+@role_required("entreprise")
+def offres():
+    company = _get_company(current_user.id)
+    if not company:
+        flash("Créez d'abord le profil de votre entreprise.", "warning")
+        return redirect(url_for("company.index"))
+
+    offers = query_all(
+        """
+        SELECT id, title, contract, city, status, created_at,
+               (SELECT COUNT(*) FROM applications WHERE offer_id = job_offers.id) AS nb_candidatures
+          FROM job_offers
+         WHERE company_id = :cid AND status != 'doublon'
+         ORDER BY created_at DESC
+        """,
+        cid=company["id"],
+    )
+    form = OfferForm()
+    return render_template("company/offres.html", offers=offers, form=form)
+
+
+@bp.route("/offres/creer", methods=["POST"])
+@role_required("entreprise")
+def creer_offre():
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+
+    form = OfferForm()
+    if not form.validate_on_submit():
+        flash("Formulaire invalide. Vérifiez les champs obligatoires.", "danger")
+        return redirect(url_for("company.offres"))
+
+    level = int(form.level_num.data) if form.level_num.data else None
+    execute(
+        """
+        INSERT INTO job_offers
+            (source, company_id, company_name, title, description,
+             contract, city, country, remote, deadline, level_num,
+             status, needs_extraction, listed_at)
+        VALUES ('plateforme', :cid, :cname, :title, :desc,
+                :contract, :city, :country, :remote, :deadline, :level,
+                'en_attente', 1, NOW())
+        """,
+        cid=company["id"], cname=company["name"],
+        title=form.title.data, desc=form.description.data,
+        contract=form.contract.data, city=form.city.data or None,
+        country=form.country.data or None, remote=form.remote.data or "non",
+        deadline=form.deadline.data, level=level,
+    )
+    flash("Offre soumise — elle sera publiée après validation par l'administrateur.", "success")
+    return redirect(url_for("company.offres"))
+
+
+@bp.route("/offres/<int:offer_id>/modifier", methods=["GET", "POST"])
+@role_required("entreprise")
+def modifier_offre(offer_id):
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+    offer = _owns_offer(offer_id, company["id"])
+    if not offer:
+        abort(404)
+
+    offer = query_one("SELECT * FROM job_offers WHERE id = :id", id=offer_id)
+    if offer["status"] not in ("brouillon", "en_attente"):
+        flash("Cette offre ne peut plus être modifiée.", "warning")
+        return redirect(url_for("company.offres"))
+
+    form = OfferForm(data={
+        "title":       offer["title"],
+        "description": offer["description"],
+        "contract":    offer["contract"] or "",
+        "city":        offer["city"],
+        "country":     offer["country"],
+        "remote":      offer["remote"],
+        "deadline":    offer["deadline"],
+        "level_num":   str(offer["level_num"]) if offer["level_num"] is not None else "",
+    })
+
+    if form.validate_on_submit():
+        level = int(form.level_num.data) if form.level_num.data else None
+        execute(
+            """
+            UPDATE job_offers
+               SET title=:title, description=:desc, contract=:contract,
+                   city=:city, country=:country, remote=:remote,
+                   deadline=:deadline, level_num=:level, needs_extraction=1
+             WHERE id=:id
+            """,
+            title=form.title.data, desc=form.description.data,
+            contract=form.contract.data, city=form.city.data or None,
+            country=form.country.data or None, remote=form.remote.data or "non",
+            deadline=form.deadline.data, level=level, id=offer_id,
+        )
+        flash("Offre mise à jour.", "success")
+        return redirect(url_for("company.offres"))
+
+    return render_template("company/offre_form.html", form=form, offer=offer)
+
+
+@bp.route("/offres/<int:offer_id>/fermer", methods=["POST"])
+@role_required("entreprise")
+def fermer_offre(offer_id):
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+    if not _owns_offer(offer_id, company["id"]):
+        abort(404)
+
+    execute(
+        "UPDATE job_offers SET status='fermee' WHERE id=:id",
+        id=offer_id,
+    )
+    flash("Offre fermée.", "success")
+    return redirect(url_for("company.offres"))
+
+
+# -------------------------------------------------------------------------
+# Candidatures reçues
+# -------------------------------------------------------------------------
+
+@bp.route("/offres/<int:offer_id>/candidatures")
+@role_required("entreprise")
+def candidatures(offer_id):
+    company = _get_company(current_user.id)
+    if not company:
+        abort(403)
+    offer = _owns_offer(offer_id, company["id"])
+    if not offer:
+        abort(404)
+
+    offer = query_one("SELECT id, title FROM job_offers WHERE id = :id", id=offer_id)
+    apps = query_all(
+        """
+        SELECT a.id, a.message, a.status, a.created_at,
+               cp.full_name, u.email
+          FROM applications a
+          JOIN candidate_profiles cp ON cp.id = a.profile_id
+          JOIN users u ON u.id = cp.user_id
+         WHERE a.offer_id = :oid
+         ORDER BY a.created_at DESC
+        """,
+        oid=offer_id,
+    )
+    return render_template("company/candidatures.html", offer=offer, apps=apps)

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Mes offres{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Mes offres</h2>
+  <a href="{{ url_for('company.index') }}" class="btn btn-outline-secondary btn-sm">← Mon espace</a>
+</div>
+
+{# Formulaire création #}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Publier une nouvelle offre</h5>
+    <p class="text-muted small">L'offre sera soumise à validation avant d'être visible par les candidats.</p>
+    <form method="post" action="{{ url_for('company.creer_offre') }}">
+      {{ form.hidden_tag() }}
+      <div class="row g-2">
+        <div class="col-md-6">
+          <label class="form-label small">{{ form.title.label.text }} *</label>
+          {{ form.title(class="form-control form-control-sm", placeholder="Ex : Développeur Python") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.contract.label.text }} *</label>
+          {{ form.contract(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.level_num.label.text }}</label>
+          {{ form.level_num(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.country.label.text }}</label>
+          {{ form.country(class="form-control form-control-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.remote.label.text }}</label>
+          {{ form.remote(class="form-select form-select-sm") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">{{ form.deadline.label.text }}</label>
+          {{ form.deadline(class="form-control form-control-sm", type="date") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small">{{ form.description.label.text }} *</label>
+          {{ form.description(class="form-control form-control-sm", rows=4,
+             placeholder="Décrivez le poste, les missions, le profil recherché…") }}
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary btn-sm">Soumettre l'offre</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# Liste des offres #}
+{% if offers %}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Mes offres ({{ offers|length }})</h5>
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Titre</th>
+          <th>Contrat</th>
+          <th>Ville</th>
+          <th>Statut</th>
+          <th>Candidatures</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in offers %}
+        <tr>
+          <td><strong>{{ o.title }}</strong></td>
+          <td>{{ o.contract or '—' }}</td>
+          <td>{{ o.city or '—' }}</td>
+          <td>
+            {% if o.status == 'publiee' %}
+              <span class="badge bg-success">Publiée</span>
+            {% elif o.status == 'en_attente' %}
+              <span class="badge bg-warning text-dark">En attente</span>
+            {% elif o.status == 'fermee' %}
+              <span class="badge bg-secondary">Fermée</span>
+            {% elif o.status == 'expiree' %}
+              <span class="badge bg-danger">Expirée</span>
+            {% else %}
+              <span class="badge bg-light text-dark">{{ o.status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.nb_candidatures > 0 %}
+              <a href="{{ url_for('company.candidatures', offer_id=o.id) }}">
+                {{ o.nb_candidatures }}
+              </a>
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
+          <td class="text-end text-nowrap">
+            {% if o.status in ('brouillon', 'en_attente') %}
+              <a href="{{ url_for('company.modifier_offre', offer_id=o.id) }}"
+                 class="btn btn-outline-primary btn-sm">Modifier</a>
+            {% endif %}
+            {% if o.status not in ('fermee', 'expiree') %}
+              <form method="post"
+                    action="{{ url_for('company.fermer_offre', offer_id=o.id) }}"
+                    class="d-inline"
+                    onsubmit="return confirm('Fermer cette offre ?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm ms-1">Fermer</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  <div class="alert alert-info">Vous n'avez pas encore publié d'offre.</div>
+{% endif %}
+{% endblock %}

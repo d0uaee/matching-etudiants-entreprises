@@ -1,0 +1,11 @@
+Bonjour,
+
+Vous avez demandé la réinitialisation de votre mot de passe sur la plateforme Matching Étudiants-Entreprises ENSAM.
+
+Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe :
+
+{{ url }}
+
+Ce lien est valable 1 heure. Si vous n'avez pas fait cette demande, ignorez ce message — votre mot de passe ne sera pas modifié.
+
+L'équipe Matching ENSAM

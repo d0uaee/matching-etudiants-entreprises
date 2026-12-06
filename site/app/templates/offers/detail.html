@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ offer.title }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('offers.index') }}" class="btn btn-outline-secondary btn-sm">← Retour aux offres</a>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+
+    {# En-tête offre #}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="card-title h4">{{ offer.title }}</h2>
+        <p class="text-muted mb-2">
+          <strong>{{ offer.company_name or offer.company_name_official or 'Entreprise non renseignée' }}</strong>
+          {% if offer.city %} · {{ offer.city }}{% endif %}
+          {% if offer.country %} · {{ offer.country }}{% endif %}
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-0">
+          {% if offer.contract %}
+            <span class="badge bg-primary">{{ offer.contract }}</span>
+          {% endif %}
+          {% if offer.remote == 'oui' %}
+            <span class="badge bg-success">100 % remote</span>
+          {% elif offer.remote == 'hybride' %}
+            <span class="badge bg-info text-dark">Hybride</span>
+          {% endif %}
+          {% if offer.level_num is not none %}
+            {% set levels = ['Étudiant','Junior','Confirmé','Senior','Expert'] %}
+            <span class="badge bg-secondary">{{ levels[offer.level_num] }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Description #}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Description du poste</h5>
+        <div class="text-break" style="white-space: pre-line">{{ offer.description }}</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-lg-4">
+
+    {# Infos pratiques #}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="card-title">Infos pratiques</h6>
+        <table class="table table-sm mb-0">
+          <tbody>
+            {% if offer.listed_at %}
+            <tr><td class="text-muted small">Publié le</td>
+                <td class="small">{{ offer.listed_at.strftime('%d/%m/%Y') }}</td></tr>
+            {% endif %}
+            {% if offer.deadline %}
+            <tr><td class="text-muted small">Date limite</td>
+                <td class="small">{{ offer.deadline.strftime('%d/%m/%Y') }}</td></tr>
+            {% endif %}
+            {% if offer.source_url %}
+            <tr><td class="text-muted small">Source</td>
+                <td class="small">
+                  <a href="{{ offer.source_url }}" target="_blank" rel="noopener">Voir l'annonce ↗</a>
+                </td></tr>
+            {% endif %}
+            {% if offer.company_website %}
+            <tr><td class="text-muted small">Site</td>
+                <td class="small">
+                  <a href="{{ offer.company_website }}" target="_blank" rel="noopener">{{ offer.company_website }}</a>
+                </td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {# Bloc candidature #}
+    <div class="card">
+      <div class="card-body">
+        {% if current_user.is_authenticated and current_user.role == 'candidat' %}
+          {% if already_applied %}
+            <div class="alert alert-success mb-0">
+              <strong>Candidature envoyée</strong><br>
+              <span class="small">Vous avez déjà postulé à cette offre.</span>
+            </div>
+          {% elif form %}
+            <h6 class="card-title">Postuler</h6>
+            <form method="post" action="{{ url_for('offers.postuler', offer_id=offer.id) }}">
+              {{ form.hidden_tag() }}
+              <div class="mb-2">
+                <label class="form-label small">{{ form.message.label.text }}</label>
+                {{ form.message(class="form-control form-control-sm", rows=4,
+                   placeholder="Quelques mots pour vous présenter…") }}
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm w-100">Envoyer ma candidature</button>
+            </form>
+          {% endif %}
+        {% elif current_user.is_authenticated %}
+          <p class="text-muted small mb-0">Seuls les candidats peuvent postuler.</p>
+        {% else %}
+          <p class="text-muted small mb-2">Connectez-vous pour postuler.</p>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm w-100">Se connecter</a>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

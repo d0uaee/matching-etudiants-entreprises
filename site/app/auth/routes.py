@@ -12,6 +12,7 @@ from app.auth.models import User
 from app.db import query_one, execute
 from app.security import generate_token, verify_token
 from app import limiter
+from app.email import envoyer_verification, envoyer_reset_mot_de_passe
 
 
 def _url_par_role(role):
@@ -39,11 +40,12 @@ def register():
         )
         token = generate_token(form.email.data.lower(), salt="verify-email")
         verification_url = url_for("auth.verify_email", token=token, _external=True)
-        current_app.logger.info("VÉRIFICATION COURRIEL : %s", verification_url)
-        print(f"\n[B2] Lien de vérification : {verification_url}\n")
+        try:
+            envoyer_verification(form.email.data.lower(), verification_url)
+        except Exception:
+            current_app.logger.error("Échec envoi e-mail vérification à %s", form.email.data)
         flash(
-            "Compte créé. Vérifiez votre courriel "
-            "(le lien est affiché dans la console pour l'instant).",
+            "Compte créé. Un e-mail de vérification vous a été envoyé.",
             "success",
         )
         return redirect(url_for("auth.login"))
@@ -51,7 +53,7 @@ def register():
 
 
 @bp.route("/connexion", methods=["GET", "POST"])
-@limiter.limit("5 per 15 minutes")
+@limiter.limit("20 per 15 minutes")
 def login():
     if current_user.is_authenticated:
         return redirect(_url_par_role(current_user.role))
@@ -110,8 +112,10 @@ def reset_password_request():
         if row:
             token = generate_token(form.email.data.lower(), salt="reset-password")
             reset_url = url_for("auth.reset_password", token=token, _external=True)
-            current_app.logger.info("RESET MOT DE PASSE : %s", reset_url)
-            print(f"\n[B2] Lien de réinitialisation : {reset_url}\n")
+            try:
+                envoyer_reset_mot_de_passe(form.email.data.lower(), reset_url)
+            except Exception:
+                current_app.logger.error("Échec envoi e-mail reset à %s", form.email.data)
         # Même message que l'email existe ou non (ne pas révéler les comptes)
         flash(
             "Si cette adresse est enregistrée, vous recevrez un lien "

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Administration</h2>
+
+{# Stats #}
+<div class="row g-3 mb-4">
+  {% for label, key, color in [
+      ("Utilisateurs", "nb_users", "primary"),
+      ("Candidats", "nb_candidats", "info"),
+      ("Entreprises", "nb_entreprises", "secondary"),
+      ("Offres publiées", "nb_offres", "success"),
+      ("En attente", "nb_en_attente", "warning"),
+      ("Candidatures", "nb_candidatures", "dark"),
+  ] %}
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card text-center h-100">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-{{ color }}">{{ stats[key] }}</div>
+        <div class="text-muted small">{{ label }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# Actions rapides #}
+<div class="d-flex gap-2 mb-4">
+  <a href="{{ url_for('admin.offres') }}" class="btn btn-warning btn-sm">
+    Modérer les offres
+    {% if stats.nb_en_attente > 0 %}
+      <span class="badge bg-dark ms-1">{{ stats.nb_en_attente }}</span>
+    {% endif %}
+  </a>
+  <a href="{{ url_for('admin.comptes') }}" class="btn btn-outline-primary btn-sm">Gérer les comptes</a>
+</div>
+
+{# Journal d'audit #}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Journal des actions récentes</h5>
+    {% if recent_logs %}
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr><th>Date</th><th>Admin</th><th>Action</th><th>Cible</th></tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td class="small text-muted">{{ log.created_at.strftime('%d/%m %H:%M') if log.created_at }}</td>
+          <td class="small">{{ log.admin_email or '—' }}</td>
+          <td class="small">{{ log.action }}</td>
+          <td class="small text-muted">{{ log.target_type }} #{{ log.target_id }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="text-muted small mb-0">Aucune action enregistrée.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
