@@ -32,6 +32,10 @@ def index():
         ("nb_offres",       "SELECT COUNT(*) AS n FROM job_offers WHERE status='publiee'"),
         ("nb_en_attente",   "SELECT COUNT(*) AS n FROM job_offers WHERE status='en_attente'"),
         ("nb_candidatures", "SELECT COUNT(*) AS n FROM applications"),
+        ("nb_candidatures_semaine",
+         "SELECT COUNT(*) AS n FROM applications WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"),
+        ("nb_recos",        "SELECT COUNT(*) AS n FROM recommendations"),
+        ("nb_recompute",    "SELECT COUNT(*) AS n FROM candidate_profiles WHERE needs_recompute = 1"),
     ]:
         row = query_one(sql)
         stats[key] = row["n"] if row else 0

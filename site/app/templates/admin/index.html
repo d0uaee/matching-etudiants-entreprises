@@ -4,8 +4,8 @@
 {% block content %}
 <h2 class="mb-4">Administration</h2>
 
-{# Stats #}
-<div class="row g-3 mb-4">
+{# Stats — rangée 1 : comptes & offres #}
+<div class="row g-3 mb-3">
   {% for label, key, color in [
       ("Utilisateurs", "nb_users", "primary"),
       ("Candidats", "nb_candidats", "info"),
@@ -23,6 +23,41 @@
     </div>
   </div>
   {% endfor %}
+</div>
+
+{# Stats — rangée 2 : moteur de recommandation #}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <div class="card text-center h-100">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-primary">{{ stats.nb_recos }}</div>
+        <div class="text-muted small">Recommandations calculées</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card text-center h-100">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-success">{{ stats.nb_candidatures_semaine }}</div>
+        <div class="text-muted small">Candidatures cette semaine</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card text-center h-100 {{ 'border-warning' if stats.nb_recompute > 0 }}">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold {{ 'text-warning' if stats.nb_recompute > 0 else 'text-secondary' }}">
+          {{ stats.nb_recompute }}
+        </div>
+        <div class="text-muted small">
+          Profils à recalculer
+          {% if stats.nb_recompute > 0 %}
+            <span class="badge bg-warning text-dark ms-1">⚙️</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 {# Actions rapides #}
