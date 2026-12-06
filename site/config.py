@@ -10,7 +10,8 @@ class Config:
     TESTING = False
     WTF_CSRF_ENABLED = True
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 Mo
-    CV_UPLOAD_FOLDER = os.path.join(_BASE_DIR, "storage", "cv")
+    CV_UPLOAD_FOLDER    = os.path.join(_BASE_DIR, "storage", "cv")
+    PHOTO_UPLOAD_FOLDER = os.path.join(_BASE_DIR, "storage", "photos")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # Flask-Mail

@@ -3,6 +3,41 @@
 
 {% block content %}
 <h2 class="mb-4">Modifier mon profil</h2>
+
+{# --- Photo de profil --- #}
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Photo de profil</div>
+  <div class="card-body d-flex align-items-center gap-4">
+    {% if profile.photo_path %}
+      <img src="{{ url_for('profile.servir_photo') }}"
+           alt="Photo de profil"
+           style="width:90px;height:110px;object-fit:cover;border-radius:6px;border:1px solid #dee2e6;">
+    {% else %}
+      <div style="width:90px;height:110px;border-radius:6px;border:2px dashed #dee2e6;
+                  display:flex;align-items:center;justify-content:center;color:#adb5bd;font-size:2rem;">
+        &#128100;
+      </div>
+    {% endif %}
+    <div class="d-flex flex-column gap-2">
+      <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group input-group-sm" style="max-width:320px">
+          <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control form-control-sm">
+          <button type="submit" class="btn btn-primary btn-sm">Téléverser</button>
+        </div>
+        <div class="text-muted small mt-1">JPG ou PNG, max 2 Mo. Sera utilisée dans le CV PDF.</div>
+      </form>
+      {% if profile.photo_path %}
+      <form method="POST" action="{{ url_for('profile.supprimer_photo') }}"
+            onsubmit="return confirm('Supprimer la photo ?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer la photo</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
 <form method="POST" novalidate id="profile-form">
   {{ form.hidden_tag() }}
   {{ form.skills_json() }}

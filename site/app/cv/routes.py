@@ -17,7 +17,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle,
+    SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle, Image as RLImage,
 )
 
 from app.cv import bp
@@ -277,7 +277,7 @@ def _section_block(text, s):
     ]
 
 
-def _build_pdf(profile, skills, languages, experiences, occupations, email):
+def _build_pdf(profile, skills, languages, experiences, occupations, email, photo_path=None):
     buf = io.BytesIO()
     MARGIN = 1.8 * cm
     CONTENT_W = A4[0] - 2 * MARGIN
@@ -293,7 +293,6 @@ def _build_pdf(profile, skills, languages, experiences, occupations, email):
 
     # ----- EN-TÊTE -----
     name = profile.get("full_name") or email
-    story.append(Paragraph(name, s['name']))
 
     subtitle_parts = []
     target = TARGET_LABELS.get(profile.get("target_type", ""), "")
@@ -302,7 +301,6 @@ def _build_pdf(profile, skills, languages, experiences, occupations, email):
     level_num = profile.get("level_num")
     if level_num is not None:
         subtitle_parts.append(LEVEL_LABELS[int(level_num)])
-    story.append(Paragraph("  ·  ".join(subtitle_parts), s['subtitle']))
 
     contact_parts = []
     loc = ", ".join(filter(None, [profile.get("city"), profile.get("country")]))
@@ -311,7 +309,36 @@ def _build_pdf(profile, skills, languages, experiences, occupations, email):
     contact_parts.append(email)
     if profile.get("remote_pref") and profile["remote_pref"] != "non":
         contact_parts.append("Télétravail 100 %" if profile["remote_pref"] == "oui" else "Hybride")
-    story.append(Paragraph("  ·  ".join(contact_parts), s['contact']))
+
+    # Colonne texte de l'en-tête
+    text_col = [
+        Paragraph(name, s['name']),
+        Paragraph("  ·  ".join(subtitle_parts), s['subtitle']),
+        Paragraph("  ·  ".join(contact_parts), s['contact']),
+    ]
+
+    if photo_path and os.path.isfile(photo_path):
+        PHOTO_W = 2.7 * cm
+        PHOTO_H = 3.4 * cm
+        photo_img = RLImage(photo_path, width=PHOTO_W, height=PHOTO_H)
+        # Aligner la photo à droite
+        s_photo_cell = ParagraphStyle("pcell", alignment=2)
+        hdr_tbl = Table(
+            [[text_col, photo_img]],
+            colWidths=[CONTENT_W - PHOTO_W - 0.4*cm, PHOTO_W],
+        )
+        hdr_tbl.setStyle(TableStyle([
+            ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+            ("ALIGN",         (1, 0), (1, 0),   "RIGHT"),
+            ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+            ("TOPPADDING",    (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        story.append(hdr_tbl)
+    else:
+        for item in text_col:
+            story.append(item)
 
     story.append(Spacer(1, 7))
     story.append(HRFlowable(width="100%", thickness=2.5, color=TEAL, spaceAfter=0))
@@ -414,7 +441,12 @@ def generer_pdf():
         "WHERE po.profile_id = :pid ORDER BY po.rank_pos", pid=pid,
     )
 
-    buf = _build_pdf(profile, skills, languages, experiences, occupations, current_user.email)
+    photo_stored = profile.get("photo_path")
+    photo_abs = None
+    if photo_stored:
+        photo_abs = os.path.join(current_app.config["PHOTO_UPLOAD_FOLDER"], photo_stored)
+
+    buf = _build_pdf(profile, skills, languages, experiences, occupations, current_user.email, photo_abs)
     name_slug = (profile.get("full_name") or "cv").replace(" ", "_")
     filename = f"CV_{name_slug}.pdf"
 

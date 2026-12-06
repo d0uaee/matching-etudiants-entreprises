@@ -1,9 +1,14 @@
 import json
-from flask import render_template, redirect, url_for, flash, request, jsonify, Response
+import os
+import uuid
+
+from flask import render_template, redirect, url_for, flash, request, jsonify, Response, current_app, send_from_directory, abort
 from flask_login import login_required, current_user
+from sqlalchemy import text
+
 from app.profile import bp
 from app.profile.forms import ProfileForm, DeleteAccountForm
-from app.db import query_one, query_all, execute
+from app.db import query_one, query_all, execute, engine
 from app.security import role_required
 from werkzeug.security import check_password_hash
 
@@ -182,9 +187,6 @@ def editer():
         experiences_data = json.loads(form.experiences_json.data or "[]")
         occupations_data = json.loads(form.occupations_json.data or "[]")
 
-        from sqlalchemy import text
-        from app.db import engine
-
         with engine.begin() as conn:
             # Mise à jour du profil principal
             conn.execute(text(
@@ -285,6 +287,97 @@ def editer():
         form=form,
         profile=profile,
     )
+
+
+# ---------------------------------------------------------------------------
+# Photo de profil
+# ---------------------------------------------------------------------------
+
+_PHOTO_MAGIC = {
+    b"\xff\xd8\xff": "jpg",
+    b"\x89PNG":      "png",
+}
+
+def _photo_magic(file_storage):
+    header = file_storage.read(4)
+    file_storage.seek(0)
+    for magic, ext in _PHOTO_MAGIC.items():
+        if header[:len(magic)] == magic:
+            return ext
+    return None
+
+
+@bp.route("/photo")
+@login_required
+@role_required("candidat")
+def servir_photo():
+    row = query_one(
+        "SELECT photo_path FROM candidate_profiles WHERE user_id = :uid",
+        uid=current_user.id,
+    )
+    if not row or not row["photo_path"]:
+        abort(404)
+    return send_from_directory(current_app.config["PHOTO_UPLOAD_FOLDER"], row["photo_path"])
+
+
+@bp.route("/photo/upload", methods=["POST"])
+@login_required
+@role_required("candidat")
+def upload_photo():
+    f = request.files.get("photo")
+    if not f or not f.filename:
+        flash("Aucun fichier sélectionné.", "danger")
+        return redirect(url_for("profile.editer"))
+
+    ext = _photo_magic(f)
+    if ext is None:
+        flash("Format non supporté. Utilisez JPG ou PNG.", "danger")
+        return redirect(url_for("profile.editer"))
+
+    stored_name = uuid.uuid4().hex + "." + ext
+    folder = current_app.config["PHOTO_UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+
+    # Supprimer l'ancienne photo si elle existe
+    row = query_one(
+        "SELECT photo_path FROM candidate_profiles WHERE user_id = :uid",
+        uid=current_user.id,
+    )
+    if row and row["photo_path"]:
+        old = os.path.join(folder, row["photo_path"])
+        if os.path.isfile(old):
+            os.remove(old)
+
+    f.save(os.path.join(folder, stored_name))
+
+    with engine.begin() as conn:
+        conn.execute(text(
+            "UPDATE candidate_profiles SET photo_path = :p WHERE user_id = :uid"
+        ), {"p": stored_name, "uid": current_user.id})
+
+    flash("Photo mise à jour.", "success")
+    return redirect(url_for("profile.editer"))
+
+
+@bp.route("/photo/supprimer", methods=["POST"])
+@login_required
+@role_required("candidat")
+def supprimer_photo():
+    row = query_one(
+        "SELECT photo_path FROM candidate_profiles WHERE user_id = :uid",
+        uid=current_user.id,
+    )
+    if row and row["photo_path"]:
+        path = os.path.join(current_app.config["PHOTO_UPLOAD_FOLDER"], row["photo_path"])
+        if os.path.isfile(path):
+            os.remove(path)
+        with engine.begin() as conn:
+            conn.execute(text(
+                "UPDATE candidate_profiles SET photo_path = NULL WHERE user_id = :uid"
+            ), {"uid": current_user.id})
+
+    flash("Photo supprimée.", "info")
+    return redirect(url_for("profile.editer"))
 
 
 # ---------------------------------------------------------------------------
