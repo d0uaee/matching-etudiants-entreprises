@@ -8,11 +8,16 @@ Principe (simple et vérifiable)
 3. Pour les 10 compétences de plus forte priorité, on SIMULE : on ajoute la compétence au profil, on recalcule la note S1
    de toutes les candidates, et on compte les offres qui ENTRENT dans le top 10 (offers_unlocked).
 
-Ce n'est pas une promesse : c'est « avec cette compétence, le moteur proposerait N offres de plus ». Rien n'est écrit
-en base (la table skill_gaps n'existe pas encore : à définir avec la personne B).
+Ce n'est pas une promesse : c'est « avec cette compétence, le moteur proposerait N offres de plus ».
 
-Commande (depuis recsys/) :
-    python -m src.gaps show P01          # écarts d'un profil d'évaluation ou d'un profil de la base (id numérique)
+4. Écriture : table `skill_gaps` (profile_id, skill_id, priority, offers_unlocked, computed_at), lue par le site. Les anciennes
+   lignes du profil sont supprimées puis les nouvelles insérées, en une seule transaction. La demande (nombre d'offres) sert au
+   calcul mais n'est pas stockée : la table n'a pas cette colonne.
+
+Commandes (depuis recsys/) :
+    python -m src.gaps show P01          # écarts d'un profil d'évaluation ou d'un profil de la base (id numérique), sans rien écrire
+    python -m src.gaps run --profile 1   # calcule et écrit dans skill_gaps pour un profil de la base
+    python -m src.gaps run --all         # idem pour tous les profils
 """
 import argparse
 from datetime import date
@@ -86,6 +91,36 @@ def skill_gaps(corpus, profile, labels=None, weights=None, today=None, top=TOP_S
     return out
 
 
+def write_skill_gaps(engine, profile_id, gaps):
+    """Remplace TOUTES les lignes du profil dans skill_gaps, en une seule transaction (tout ou rien)."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM skill_gaps WHERE profile_id = :p"), {"p": profile_id})
+        if gaps:
+            conn.execute(text("INSERT INTO skill_gaps (profile_id, skill_id, priority, offers_unlocked) "
+                              "VALUES (:p, :s, :pr, :u)"),
+                         [{"p": profile_id, "s": int(g["skill_id"]), "pr": float(g["priority"]), "u": int(g["offers_unlocked"])}
+                          for g in gaps])
+
+
+def cmd_run(args):
+    from sqlalchemy import text
+    from src import recommend as rc
+    engine, corpus, model, labels, _ = rc._setup()
+    if args.all:
+        with engine.connect() as conn:
+            ids = [r[0] for r in conn.execute(text("SELECT id FROM candidate_profiles ORDER BY id"))]
+    else:
+        ids = [args.profile]
+    for pid in ids:
+        profile, db_id = rc._profile_for(engine, model, pid)
+        if db_id is None:
+            raise SystemExit("`run` écrit dans la base : utilise un identifiant de profil de la base, pas P01...P50 (pour ceux-là : `show`).")
+        gaps = skill_gaps(corpus, profile, labels=labels)
+        write_skill_gaps(engine, db_id, gaps)
+        print(f"profil {db_id} : {len(gaps)} compétence(s) écrite(s) dans skill_gaps")
+
+
 def cmd_show(args):
     from src import recommend as rc
     engine, corpus, model, labels, _ = rc._setup()
@@ -106,7 +141,13 @@ def main(argv=None):
     s = sub.add_parser("show")
     s.add_argument("profile")
     s.set_defaults(func=cmd_show)
+    r = sub.add_parser("run")
+    r.add_argument("--profile", type=int)
+    r.add_argument("--all", action="store_true")
+    r.set_defaults(func=cmd_run)
     args = p.parse_args(argv)
+    if args.cmd == "run" and not args.all and args.profile is None:
+        p.error("run : donne --profile ID ou --all")
     args.func(args)
 
 

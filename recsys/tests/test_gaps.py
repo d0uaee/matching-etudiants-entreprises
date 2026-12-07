@@ -33,3 +33,29 @@ def test_generic_skills_are_not_proposed():
     labels = {1: "python", 2: "communication", 3: "docker", 4: "kubernetes"}
     result = gaps.skill_gaps(corpus, _profile([1]), labels=labels, weights=weights)
     assert "communication" not in [g["skill"] for g in result]
+
+
+def test_write_skill_gaps_replaces_then_inserts(monkeypatch):
+    import sys
+    import types
+    fake = types.ModuleType("sqlalchemy")
+    fake.text = lambda s: s
+    monkeypatch.setitem(sys.modules, "sqlalchemy", fake)
+
+    class Conn:
+        def __init__(self, log): self.log = log
+        def execute(self, stmt, params=None): self.log.append((str(stmt), params))
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    class Engine:
+        def __init__(self): self.log = []
+        def begin(self): return Conn(self.log)
+
+    eng = Engine()
+    gaps.write_skill_gaps(eng, 5, [{"skill_id": 9, "priority": 12.5, "offers_unlocked": 3, "demand": 7, "skill": "x"}])
+    assert eng.log[0][0].startswith("DELETE FROM skill_gaps") and eng.log[0][1] == {"p": 5}
+    assert eng.log[1][1] == [{"p": 5, "s": 9, "pr": 12.5, "u": 3}]
+    eng2 = Engine()
+    gaps.write_skill_gaps(eng2, 5, [])
+    assert len(eng2.log) == 1
