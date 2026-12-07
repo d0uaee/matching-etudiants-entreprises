@@ -59,6 +59,27 @@ def _stem(token):
     return token[:-1] if len(token) > 3 and token.endswith("s") else token
 
 
+# Mots de métier trop généraux pour dire quoi que ce soit : « ingénieur » ne distingue ni un électricien d'un ingénieur
+# machine learning, ni « manager » un acheteur d'un chef de projet. On les ignore dans la CIBLE du profil (sauf si la cible
+# n'est faite que de mots généraux : on les garde alors, sinon rien ne pourrait correspondre).
+GENERIC_TITLE_WORDS = {"ingenieur", "engineer", "manager", "developpeur", "developer", "responsable", "specialiste", "specialist",
+                       "technicien", "technician", "analyste", "analyst", "consultant", "assistant", "senior", "junior",
+                       "stage", "stagiaire", "intern", "internship", "alternance"}
+
+
+# False = comportement de la version évaluée (S1 v1, résultats du rapport). Essayé à True : le nDCG@5 de S1 sur le test est passé de
+# 0,843 à 0,781 (voir le rapport, section 9). Comme l'idée venait des échecs de profils de TEST, elle n'est pas adoptée.
+IGNORE_GENERIC_TITLE_WORDS = False
+
+
+def target_tokens(label, ignore_generic=None):
+    """Mots d'un métier visé retenus pour title_match (sans les mots généraux si l'option est active)."""
+    tokens = title_tokens(label)
+    if IGNORE_GENERIC_TITLE_WORDS if ignore_generic is None else ignore_generic:
+        return (tokens - GENERIC_TITLE_WORDS) or tokens
+    return tokens
+
+
 def title_tokens(text):
     return {_stem(t) for t in rt.tokenize(text or "")}
 
@@ -91,7 +112,7 @@ def make_context(corpus, profile, today=None):
     ref = cand_rows or list(range(len(corpus.ids)))
     return {"today": today, "b1": b1, "b3": b3, "vec": vec, "profile_weight": float(weights.sum()),
             "bm25_max": float(b1[ref].max()) or 1.0, "emb_lo": float(b3[ref].min()), "emb_hi": float(b3[ref].max()),
-            "targets": [title_tokens(t) for t in profile.get("occupation_labels", []) if t], "cand_rows": cand_rows}
+            "targets": [target_tokens(t) for t in profile.get("occupation_labels", []) if t], "cand_rows": cand_rows}
 
 
 def _ratio(num, den):
@@ -163,9 +184,17 @@ def recommend_s1(corpus, profile, k=10, weights=None, today=None):
     return [(int(corpus.ids[ctx["cand_rows"][i]]), float(scores[i])) for i in order]
 
 
-def explain(feature_row, weights, top=3):
-    """Les `top` critères qui ont le plus pesé dans la note : [(critère, contribution, phrase)]."""
+def explain(feature_row, weights, top=3, baseline=None):
+    """Les `top` critères qui expliquent la note : [(critère, contribution, phrase)].
+
+    Sans `baseline` : les critères qui pèsent le plus dans la note (niveau et sens reviennent presque toujours, car presque
+    toutes les offres en ont un peu). Avec `baseline` (moyenne des critères sur les offres candidates) : ceux où CETTE offre
+    fait mieux que la moyenne des candidates, donc ce qui la distingue vraiment ; si aucun, on retombe sur le premier cas."""
     contributions = feature_row * weights
+    if baseline is not None:
+        advantage = (feature_row - baseline) * weights
+        if (advantage > 0).any():
+            contributions = np.where(advantage > 0, advantage, 0.0)
     best = np.argsort(-contributions)[:top]
     return [(FEATURES[i], float(contributions[i]), EXPLAIN[FEATURES[i]]) for i in best if contributions[i] > 0]
 

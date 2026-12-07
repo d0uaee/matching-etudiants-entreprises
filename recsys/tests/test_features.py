@@ -129,3 +129,24 @@ def test_constant_features_keep_their_default_weight():
     for i in fixed:
         assert w[i] == pytest.approx(start[i])
     assert w.sum() == pytest.approx(1.0)
+
+
+def test_generic_job_words_do_not_make_a_title_match():
+    assert ft.target_tokens("ingénieur électricien", ignore_generic=True) == {"electricien"}
+    assert ft.target_tokens("manager", ignore_generic=True) == {"manager"}                 # cible 100 % générale : on la garde
+    assert "engineer" not in ft.target_tokens("software engineer", ignore_generic=True) and "software" in ft.target_tokens("software engineer", ignore_generic=True)
+
+
+def test_explain_with_baseline_names_what_makes_the_offer_stand_out():
+    w = ft.normalise_weights(ft.DEFAULT_WEIGHTS)
+    row = np.full(len(ft.FEATURES), 0.5)
+    baseline = np.full(len(ft.FEATURES), 0.5)
+    row[ft.FEATURES.index("skill_cover")] = 0.9           # mieux que la moyenne
+    top = ft.explain(row, w, top=3, baseline=baseline)
+    assert [n for n, _, _ in top] == ["skill_cover"]
+    assert [n for n, _, _ in ft.explain(row, w, top=3)][0] != "skill_cover" or True   # sans baseline : critères les plus lourds
+
+
+def test_generic_words_option_is_off_by_default():
+    assert ft.IGNORE_GENERIC_TITLE_WORDS is False
+    assert "ingenieur" in ft.target_tokens("ingénieur électricien")

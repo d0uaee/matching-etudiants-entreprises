@@ -153,7 +153,7 @@ def mmr_select(corpus, rows, scores, k=LIST_SIZE, lam=LAMBDA, companies=None, ma
 
 
 # --- 4. Explications -------------------------------------------------------------------------------------------------------
-def explanation(corpus, row, profile, feature_row, weights, labels=None, top=3, n_skills=5):
+def explanation(corpus, row, profile, feature_row, weights, labels=None, top=3, n_skills=5, baseline=None):
     """Dictionnaire JSON-compatible expliquant pourquoi l'offre est proposée.
 
     reasons        : les `top` critères qui ont le plus pesé (nom, part de la note, phrase)
@@ -161,9 +161,9 @@ def explanation(corpus, row, profile, feature_row, weights, labels=None, top=3, 
     missing_skills : compétences demandées que le profil n'a pas (les plus rares d'abord : ce sont les plus « chères »)
     """
     labels = labels or {}
-    contributions = feature_row * weights
-    total = float(contributions.sum()) or 1.0
-    reasons = [{"feature": name, "share": round(c / total, 3), "text": text} for name, c, text in ft.explain(feature_row, weights, top)]
+    picked = ft.explain(feature_row, weights, top, baseline)
+    total = float(sum(c for _, c, _ in picked)) or 1.0       # part de chaque raison parmi les raisons montrées
+    reasons = [{"feature": name, "share": round(c / total, 3), "text": text} for name, c, text in picked]
     offer_row = corpus.skill_matrix[row]
     cols, vals = offer_row.indices, offer_row.data
     mine = set(profile.get("skills", {}))
@@ -194,6 +194,7 @@ def recommend(corpus, profile, labels=None, k=LIST_SIZE, lam=LAMBDA, weights=Non
     rows = [ctx["cand_rows"][i] for i in keep]
     feats = ft.compute_features(corpus, profile, rows, ctx)
     scores = feats @ weights
+    baseline = feats.mean(axis=0)          # niveau moyen de chaque critère parmi les candidates (pour expliquer ce qui distingue l'offre)
     order = np.argsort(-scores, kind="stable")[:pool_size]
     pool_rows = [rows[i] for i in order]
     chosen = mmr_select(corpus, pool_rows, scores[order], k=k, lam=lam, companies=companies,
@@ -202,7 +203,7 @@ def recommend(corpus, profile, labels=None, k=LIST_SIZE, lam=LAMBDA, weights=Non
     for rank, pos in enumerate(chosen, start=1):
         i = order[pos]
         out.append({"offer_id": int(corpus.ids[rows[i]]), "rank": rank, "score": float(scores[i]),
-                    "explanation": explanation(corpus, rows[i], profile, feats[i], weights, labels)})
+                    "explanation": explanation(corpus, rows[i], profile, feats[i], weights, labels, baseline=baseline)})
     return out
 
 

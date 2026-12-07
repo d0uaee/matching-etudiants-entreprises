@@ -1,0 +1,11 @@
+jeu,variante,ndcg5,ecart,ecart_bas,ecart_haut,profils_ou_ca_baisse,profils_ou_ca_monte,verdict,profils
+dev,S1 complet,0.903,0.0,0.0,0.0,0,0,,30
+dev,sans couverture,0.911,0.008,-0.007,0.024,5,7,non concluant,30
+dev,sans semantique,0.674,-0.229,-0.328,-0.137,24,2,net,30
+dev,sans niveau_lieu,0.88,-0.023,-0.048,-0.003,11,4,net,30
+dev,sans recence,0.903,0.0,0.0,0.0,0,0,non concluant,30
+test,S1 complet,0.843,0.0,0.0,0.0,0,0,,20
+test,sans couverture,0.808,-0.035,-0.084,0.002,5,5,non concluant,20
+test,sans semantique,0.756,-0.086,-0.169,-0.004,13,5,net,20
+test,sans niveau_lieu,0.843,-0.0,-0.027,0.026,6,4,non concluant,20
+test,sans recence,0.843,0.0,0.0,0.0,0,0,non concluant,20
