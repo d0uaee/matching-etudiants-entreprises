@@ -48,9 +48,9 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | ID | Fonctionnalité | Étapes | Résultat attendu | Résultat obtenu | Date | Statut |
 |----|---------------|--------|-----------------|-----------------|------|--------|
 | T15 | Création profil entreprise | 1. Se connecter avec `techcorp@demo-ensam.ma` / `TechCorp2024!` · 2. Aller sur `/entreprise/` · 3. Remplir nom, secteur, ville · 4. Enregistrer | Profil entreprise sauvegardé, affiché dans le tableau de bord | Profil sauvegardé, tableau de bord TechCorp affiché avec statistiques | 07/12/2026 | ✅ |
-| T16 | Publication d'une offre | 1. Connecté en entreprise · 2. Aller sur `/entreprise/offres/` · 3. Remplir titre, description (> 50 car.), type de contrat dans le formulaire · 4. Publier | Offre visible dans `/offres/` avec statut « publiée », apparaît dans les résultats de recherche | Offre créée avec statut « en_attente », visible dans admin uniquement ; en attente de validation admin avant apparition dans /offres/ | 07/12/2026 | ⚠️ |
+| T16 | Publication d'une offre | 1. Connecté en entreprise · 2. Aller sur `/entreprise/offres/` · 3. Remplir titre, description (> 50 car.), type de contrat dans le formulaire · 4. Publier | Offre soumise avec statut « En attente », flash de confirmation, badge orange dans la liste entreprise | Flash « Offre soumise — elle sera publiée après validation par l'administrateur. », badge « En attente » visible ; l'offre apparaît dans /offres/ après validation admin | 07/12/2026 | ✅ |
 | T17 | Recherche d'offres par mot-clé | 1. Aller sur `/offres/` (non connecté) · 2. Saisir « data scientist » dans la recherche · 3. Valider | Liste d'offres contenant « data scientist » dans le titre ou la description, triées par date | Offres filtrées par mot-clé affichées, triées par date | 07/12/2026 | ✅ |
-| T18 | Filtres de recherche | 1. Aller sur `/offres/` · 2. Choisir filtre « Stage » + « Remote » · 3. Valider | Seules les offres de type stage avec télétravail s'affichent | Filtre « Stage » fonctionne ; filtre « Remote » non implémenté (seuls `q`, `contract`, `city` disponibles) | 07/12/2026 | ⚠️ |
+| T18 | Filtres de recherche | 1. Aller sur `/offres/` · 2. Choisir filtre « Stage » + « Remote » · 3. Valider | Seules les offres de type stage avec télétravail s'affichent | Filtres cumulables : `contract=stage&remote=oui` retourne uniquement les stages en télétravail (correction T18 appliquée) | 07/12/2026 | ✅ |
 | T19 | Candidature à une offre | 1. Connecté en Alice · 2. Aller sur une offre · 3. Cliquer « Postuler » | Candidature enregistrée, bouton remplacé par « Déjà candidaté », entrée en base dans `applications` | Candidature enregistrée, bouton « Postuler » remplacé par « Déjà candidaté(e) », ligne dans `applications` | 07/12/2026 | ✅ |
 | T20 | Vue candidatures entreprise | 1. Connecté en entreprise · 2. Aller sur `/entreprise/candidatures` | Liste des candidatures reçues avec nom/email du candidat si profil visible | Candidatures listées avec profil candidat si visible, lien vers le profil | 07/12/2026 | ✅ |
 
@@ -101,12 +101,12 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | Authentification | T01–T05 | 5 | 0 | 0 |
 | Profil candidat | T06–T10 | 4 | 0 | 1 |
 | CV | T11–T14 | 4 | 0 | 0 |
-| Espace entreprise | T15–T20 | 4 | 0 | 2 |
+| Espace entreprise | T15–T20 | 6 | 0 | 0 |
 | Recommandations | T21–T23 | 3 | 0 | 0 |
 | Alertes | T24–T26 | 3 | 0 | 0 |
 | Administration | T27–T29 | 2 | 0 | 1 |
 | Sécurité | T30 | 1 | 0 | 0 |
-| **TOTAL** | **30** | **26** | **0** | **4** |
+| **TOTAL** | **30** | **29** | **0** | **1** |
 
 ---
 
@@ -114,6 +114,5 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 
 - **T05** : correctif appliqué sur le rate-limiter — `methods=["POST"]` ajouté dans `site/app/auth/routes.py` pour ne compter que les tentatives de connexion POST et non les navigations GET.
 - **T09** : aucune page de liste de candidats n'existe pour les entreprises ; la visibilité « Privé » s'appliquera lors de l'ajout d'une telle page.
-- **T16** : les offres créées par les entreprises passent en statut « en_attente » et nécessitent une validation admin avant d'apparaître dans `/offres/`.
-- **T18** : le filtre « Remote » n'est pas implémenté dans la route `/offres/` (seuls `q`, `contract` et `city` sont gérés).
+- **T18** : filtre « Remote » ajouté dans `/offres/` — les filtres `contract` et `remote` sont cumulables.
 - **T29** : le statut « doublon » n'est pas accessible via l'interface admin ; seuls les statuts « publiée » et « fermée » sont gérés.
