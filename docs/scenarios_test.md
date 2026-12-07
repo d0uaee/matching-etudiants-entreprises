@@ -27,7 +27,7 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | T06 | Complétion du profil | 1. Connecté en Alice · 2. Aller sur `/profil/editer` · 3. Remplir nom, résumé, ville, niveau, 3 compétences, 1 langue · 4. Enregistrer | Profil sauvegardé, indicateur de complétion ≥ 70 %, flag `needs_recompute = 1` en base | Profil sauvegardé, complétion 100 %, `needs_recompute = 1` en base | 07/12/2026 | ✅ |
 | T07 | Téléversement photo | 1. Connecté en Alice · 2. Aller sur `/profil/editer` · 3. Téléverser une image PNG valide | Photo affichée dans le profil, nom de fichier UUID en base (pas le nom original) | Photo affichée, `photo_path` contient un UUID en base, ancienne photo supprimée | 07/12/2026 | ✅ |
 | T08 | Rejet d'un fichier non-image | 1. Connecté en Alice · 2. Essayer de téléverser un fichier `.pdf` comme photo | Message d'erreur « Format non supporté. Utilisez JPG ou PNG. », aucun fichier stocké | Flash « Format non supporté. Utilisez JPG ou PNG. », aucun fichier stocké | 07/12/2026 | ✅ |
-| T09 | Visibilité profil (privé) | 1. Alice met sa visibilité sur « Privé » · 2. Se connecter en tant qu'entreprise demo · 3. Aller sur la liste de candidats | Alice n'apparaît pas dans la liste | Profil d'Alice passé en « privé » ; aucune page de liste de candidats n'existe pour les entreprises (accès uniquement via candidature reçue) | 07/12/2026 | ⚠️ |
+| T09 | Visibilité profil (privé) | 1. Alice met sa visibilité sur « Privé » · 2. Se connecter en tant qu'entreprise demo · 3. Aller sur `/entreprise/candidats/` | Alice n'apparaît pas dans la liste | Page `/entreprise/candidats/` ajoutée ; Alice absente quand `visibility='prive'`, présente quand `visibility='visible'` | 07/12/2026 | ✅ |
 | T10 | Export de données personnelles | 1. Connecté en Alice · 2. Aller sur `/profil/mes-donnees` · 3. Cliquer « Télécharger mes données » | Fichier JSON téléchargé contenant toutes les données d'Alice (profil, compétences, expériences) | JSON téléchargé avec profil, compétences, expériences, langues, CV d'Alice | 07/12/2026 | ✅ |
 
 ---
@@ -99,7 +99,7 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | Catégorie | Scénarios | Passés | Échoués | Partiels |
 |-----------|-----------|--------|---------|----------|
 | Authentification | T01–T05 | 5 | 0 | 0 |
-| Profil candidat | T06–T10 | 4 | 0 | 1 |
+| Profil candidat | T06–T10 | 5 | 0 | 0 |
 | CV | T11–T14 | 4 | 0 | 0 |
 | Espace entreprise | T15–T20 | 6 | 0 | 0 |
 | Recommandations | T21–T23 | 3 | 0 | 0 |
@@ -113,6 +113,6 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 *Remarques / anomalies observées :*
 
 - **T05** : correctif appliqué sur le rate-limiter — `methods=["POST"]` ajouté dans `site/app/auth/routes.py` pour ne compter que les tentatives de connexion POST et non les navigations GET.
-- **T09** : aucune page de liste de candidats n'existe pour les entreprises ; la visibilité « Privé » s'appliquera lors de l'ajout d'une telle page.
+- **T09** : page `/entreprise/candidats/` ajoutée — liste les profils `visibility='visible'`, filtre mot-clé, lien vers le détail du profil.
 - **T18** : filtre « Remote » ajouté dans `/offres/` — les filtres `contract` et `remote` sont cumulables.
 - **T29** : bouton « Doublon » ajouté dans l'onglet Publiées de `/admin/offres/` ; onglet « Doublons » ajouté pour consulter les offres masquées.

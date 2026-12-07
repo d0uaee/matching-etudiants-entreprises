@@ -309,6 +309,61 @@ def candidatures(offer_id):
     return render_template("company/candidatures.html", offer=offer, apps=apps)
 
 
+@bp.route("/candidats/")
+@role_required("entreprise")
+def candidats():
+    keyword = request.args.get("q", "").strip()
+    page    = max(1, request.args.get("page", 1, type=int))
+    per_page = 20
+    offset  = (page - 1) * per_page
+
+    conditions = ["cp.visibility = 'visible'"]
+    params = {}
+    if keyword:
+        conditions.append(
+            "(cp.full_name LIKE :kw OR cp.city LIKE :kw OR cp.summary LIKE :kw)"
+        )
+        params["kw"] = f"%{keyword}%"
+    where = " AND ".join(conditions)
+
+    total_row = query_one(
+        f"SELECT COUNT(*) AS n FROM candidate_profiles cp WHERE {where}", **params
+    )
+    total = total_row["n"] if total_row else 0
+
+    params["limit"]  = per_page
+    params["offset"] = offset
+    profiles = query_all(
+        f"""
+        SELECT cp.id, cp.full_name, cp.city, cp.country, cp.target_type,
+               cp.level_num, cp.summary, cp.visibility
+          FROM candidate_profiles cp
+         WHERE {where}
+         ORDER BY cp.updated_at DESC
+         LIMIT :limit OFFSET :offset
+        """,
+        **params,
+    )
+
+    enriched = []
+    for p in profiles:
+        p_skills = query_all(
+            "SELECT COALESCE(sr.label_fr, sr.label_en) AS label "
+            "FROM profile_skills ps JOIN skills_ref sr ON sr.id = ps.skill_id "
+            "WHERE ps.profile_id = :pid LIMIT 5",
+            pid=p["id"],
+        )
+        enriched.append({**p, "skills": [s["label"] for s in p_skills]})
+    profiles = enriched
+
+    pages = max(1, (total + per_page - 1) // per_page)
+    return render_template(
+        "company/candidats.html",
+        profiles=profiles, keyword=keyword,
+        page=page, pages=pages, total=total,
+    )
+
+
 @bp.route("/candidat/<int:profile_id>")
 @role_required("entreprise")
 def profil_candidat(profile_id):
@@ -316,8 +371,8 @@ def profil_candidat(profile_id):
     if not company:
         abort(403)
 
-    # L'entreprise ne peut voir un profil que si elle a reçu une candidature de ce candidat
-    link = query_one(
+    # Accès autorisé si candidature reçue OU si le profil est visible publiquement
+    has_application = query_one(
         """
         SELECT a.id FROM applications a
           JOIN job_offers jo ON jo.id = a.offer_id
@@ -326,7 +381,11 @@ def profil_candidat(profile_id):
         """,
         pid=profile_id, cid=company["id"],
     )
-    if not link:
+    is_visible = query_one(
+        "SELECT id FROM candidate_profiles WHERE id = :pid AND visibility = 'visible'",
+        pid=profile_id,
+    )
+    if not has_application and not is_visible:
         abort(403)
 
     profile = query_one("SELECT * FROM candidate_profiles WHERE id = :pid", pid=profile_id)
