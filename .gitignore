@@ -5,6 +5,7 @@ uploads/
 data/raw/
 recsys/data/
 models/*.pkl
+recsys/logs/
 
 # Fichiers déposés par les utilisateurs (CV, logos)
 site/storage/cv/*
