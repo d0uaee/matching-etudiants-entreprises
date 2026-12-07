@@ -57,14 +57,14 @@ Douae Ahadji (site B) · Adama Basse (moteur A)
 
 > « Une entreprise publie une offre en quelques clics. »
 
-1. Se déconnecter, se connecter avec le compte **entreprise** (TechCorp)
-2. Aller sur **Mon espace** → **Mes offres** → **Nouvelle offre**
+1. Se déconnecter, se connecter avec le compte **entreprise** (`techcorp@demo-ensam.ma` / `TechCorp2024!`)
+2. Aller sur **Mon espace** → **Mes offres** (le formulaire "Publier une nouvelle offre" est en haut de page)
 3. Remplir : titre, description, compétences requises, contrat, ville
 4. Publier → l'offre apparaît immédiatement dans la liste des offres
 
 > « Elle voit aussi les candidatures reçues. »
 
-5. Cliquer sur l'offre → onglet **Candidatures** → voir le profil d'un candidat
+5. Cliquer sur l'offre « Stage développeur Python / Django » → **Candidatures** → voir Alice et Brahim avec leurs messages
 
 ---
 
