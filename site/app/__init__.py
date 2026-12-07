@@ -70,6 +70,9 @@ def create_app(config_name=None):
     from app.alerts import bp as alerts_bp
     app.register_blueprint(alerts_bp, url_prefix="/alertes")
 
+    from app.competences import bp as competences_bp
+    app.register_blueprint(competences_bp, url_prefix="/competences")
+
     from app.errors import register_error_handlers
     register_error_handlers(app)
 

@@ -38,6 +38,9 @@
             <li class="nav-item">
               <a class="nav-link" href="{{ url_for('reco.index') }}">Recommandations</a>
             </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('competences.index') }}">Mes compétences</a>
+            </li>
           {% elif current_user.role == 'entreprise' %}
             <li class="nav-item">
               <a class="nav-link" href="{{ url_for('company.index') }}">Mon espace</a>
