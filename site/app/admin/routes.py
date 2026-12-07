@@ -104,7 +104,7 @@ def index():
 @role_required("admin")
 def offres():
     status_filter = request.args.get("status", "en_attente")
-    allowed = ("en_attente", "publiee", "fermee", "expiree", "brouillon")
+    allowed = ("en_attente", "publiee", "fermee", "expiree", "brouillon", "doublon")
     if status_filter not in allowed:
         status_filter = "en_attente"
 
@@ -166,6 +166,25 @@ def rejeter_offre(offer_id):
     _audit("rejeter_offre", "job_offer", offer_id)
     flash("Offre rejetée.", "success")
     return redirect(url_for("admin.offres"))
+
+
+@bp.route("/offres/<int:offer_id>/doublon", methods=["POST"])
+@role_required("admin")
+def doublon_offre(offer_id):
+    offer = query_one("SELECT id, status FROM job_offers WHERE id = :id", id=offer_id)
+    if not offer:
+        abort(404)
+    if offer["status"] != "publiee":
+        flash("Seule une offre publiée peut être marquée doublon.", "warning")
+        return redirect(url_for("admin.offres", status="publiee"))
+
+    execute(
+        "UPDATE job_offers SET status='doublon' WHERE id=:id",
+        id=offer_id,
+    )
+    _audit("doublon_offre", "job_offer", offer_id)
+    flash("Offre marquée comme doublon — retirée de la liste publique.", "success")
+    return redirect(url_for("admin.offres", status="publiee"))
 
 
 # -------------------------------------------------------------------------

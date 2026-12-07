@@ -82,7 +82,7 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 |----|---------------|--------|-----------------|-----------------|------|--------|
 | T27 | Tableau de bord admin | 1. Se connecter avec `admin@demo-ensam.ma` / `Admin2024!` · 2. Aller sur `/admin/` | Statistiques affichées : nombre d'utilisateurs, offres, recommandations | Dashboard affiché : 13 utilisateurs, 25 offres publiées, 2 entreprises, 5 candidatures, 5 recommandations | 07/12/2026 | ✅ |
 | T28 | Désactivation d'un compte | 1. Connecté en admin · 2. Aller sur `/admin/comptes` · 3. Désactiver le compte de Brahim | Brahim ne peut plus se connecter (message « Compte désactivé »), entrée dans `audit_log` | `is_active = 0` en base, flash « Compte désactivé. », Brahim bloqué avec message « Ce compte est désactivé. Contactez l'administration. », entrée `toggle_compte` dans `audit_log` | 07/12/2026 | ✅ |
-| T29 | Modération d'une offre | 1. Connecté en admin · 2. Aller sur `/admin/offres` · 3. Passer une offre en statut « doublon » | Offre disparaît de `/offres/` et des recommandations | Offre rejetée via bouton « Rejeter » → statut « fermee » (disparaît de /offres/) ; statut « doublon » non disponible dans l'UI admin, seuls « publiée » et « fermée » sont gérés | 07/12/2026 | ⚠️ |
+| T29 | Modération d'une offre | 1. Connecté en admin · 2. Aller sur `/admin/offres` · 3. Passer une offre en statut « doublon » | Offre disparaît de `/offres/` et des recommandations | Bouton « Doublon » ajouté sur l'onglet Publiées ; offre passe en `status='doublon'`, disparaît de /offres/, entrée `doublon_offre` dans `audit_log`, onglet « Doublons » visible | 07/12/2026 | ✅ |
 
 ---
 
@@ -104,9 +104,9 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | Espace entreprise | T15–T20 | 6 | 0 | 0 |
 | Recommandations | T21–T23 | 3 | 0 | 0 |
 | Alertes | T24–T26 | 3 | 0 | 0 |
-| Administration | T27–T29 | 2 | 0 | 1 |
+| Administration | T27–T29 | 3 | 0 | 0 |
 | Sécurité | T30 | 1 | 0 | 0 |
-| **TOTAL** | **30** | **29** | **0** | **1** |
+| **TOTAL** | **30** | **30** | **0** | **0** |
 
 ---
 
@@ -115,4 +115,4 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 - **T05** : correctif appliqué sur le rate-limiter — `methods=["POST"]` ajouté dans `site/app/auth/routes.py` pour ne compter que les tentatives de connexion POST et non les navigations GET.
 - **T09** : aucune page de liste de candidats n'existe pour les entreprises ; la visibilité « Privé » s'appliquera lors de l'ajout d'une telle page.
 - **T18** : filtre « Remote » ajouté dans `/offres/` — les filtres `contract` et `remote` sont cumulables.
-- **T29** : le statut « doublon » n'est pas accessible via l'interface admin ; seuls les statuts « publiée » et « fermée » sont gérés.
+- **T29** : bouton « Doublon » ajouté dans l'onglet Publiées de `/admin/offres/` ; onglet « Doublons » ajouté pour consulter les offres masquées.
