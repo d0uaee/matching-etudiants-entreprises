@@ -1,5 +1,5 @@
 import json
-from flask import render_template, redirect, url_for, abort
+from flask import render_template, redirect, url_for, abort, flash
 from flask_login import current_user
 
 from app.reco import bp
@@ -82,3 +82,21 @@ def voir(offer_id):
             pid=profile_id, oid=offer_id,
         )
     return redirect(url_for("offers.detail", offer_id=offer_id))
+
+
+@bp.route("/<int:offer_id>/rejeter", methods=["POST"])
+@role_required("candidat")
+def rejeter(offer_id):
+    """Enregistre un rejet — l'offre disparaît des futures recommandations."""
+    profile_id = _get_profile_id(current_user.id)
+    if profile_id:
+        execute(
+            """
+            INSERT IGNORE INTO feedback_events
+                (profile_id, offer_id, event_type)
+            VALUES (:pid, :oid, 'rejet')
+            """,
+            pid=profile_id, oid=offer_id,
+        )
+    flash("Offre masquée de vos recommandations.", "info")
+    return redirect(url_for("reco.index"))
