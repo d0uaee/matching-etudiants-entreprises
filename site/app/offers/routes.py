@@ -18,6 +18,7 @@ def index():
     keyword  = request.args.get("q", "").strip()
     contract = request.args.get("contract", "")
     city     = request.args.get("city", "").strip()
+    remote   = request.args.get("remote", "")
     page     = max(1, request.args.get("page", 1, type=int))
     per_page = 20
     offset   = (page - 1) * per_page
@@ -34,6 +35,9 @@ def index():
     if city:
         conditions.append("jo.city LIKE :city")
         params["city"] = f"%{city}%"
+    if remote in ("oui", "hybride"):
+        conditions.append("jo.remote = :remote")
+        params["remote"] = remote
 
     where = " AND ".join(conditions)
 
@@ -63,6 +67,7 @@ def index():
         keyword=keyword,
         contract=contract,
         city=city,
+        remote=remote,
         page=page,
         pages=pages,
         total=total,
