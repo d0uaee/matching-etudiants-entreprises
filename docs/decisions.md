@@ -81,6 +81,10 @@ Décision : le questionnaire SUS (étape B12) n'est pas passé avant la soutenan
 Raison : une passation bâclée ou des réponses non vérifiables seraient moins défendables qu'une limite déclarée.
 À dire dans le rapport : les fonctions sont vérifiées (30 scénarios manuels, 147 tests automatiques), l'utilisabilité ne l'est pas encore.
 
+## 2026-12-08 · Migration 004 (droits app_site : photo, envoi des alertes) · DÉCIDÉ (A et B)
+Décision : la migration `db/migrations/004_grant_app_site_photo_alertes.sql` est validée par A (Adama), qui l'applique sur sa base. `notifications` (création) et `alerts.last_checked_at` passent de A à B, car c'est le site qui envoie les alertes (`flask send-alerts`) ; `app_reco` n'écrit pas ces colonnes, la règle « un seul auteur par colonne » reste respectée.
+Vérification : parcours complet T31 en `app_site` (`docs/scenarios_test.md`), 16/16.
+
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.

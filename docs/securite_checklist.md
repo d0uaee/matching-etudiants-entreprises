@@ -89,7 +89,7 @@ Vérificatrice : Douae (site B)
 
 | Point de contrôle | Statut | Référence |
 |-------------------|--------|-----------|
-| `app_site` : droits limités aux tables du site, pas d'accès à `skills_ref` en écriture | ✅ OK | `db/accounts.sql` + migrations 003 et 004 |
+| `app_site` : droits limités aux tables du site, pas d’accès à `skills_ref` en écriture | ✅ OK | `db/accounts.sql` + migrations 003 et 004 (004 validée par A le 08/12, `docs/decisions.md`) |
 | Le site se connecte réellement avec `app_site` (et non `root`) | ✅ OK | `site/.env` ; vérifié le 08/12 : les 36 écritures du site passent sans refus de droits, parcours candidat / entreprise / admin sans erreur |
 | `app_reco` : lecture seule sur les tables utilisateur, écriture sur recommendations | ✅ OK | `db/accounts.sql` |
 | Les tests automatiques n'écrivent jamais dans la vraie base | ✅ OK | base séparée `reco_emploi_test`, garde-fou dans `tests/conftest.py` |
@@ -161,7 +161,7 @@ Page 1 de la recherche (ce que l'utilisateur attend réellement, cache 256 Mo) :
 | Vérification email obligatoire avant connexion | Bas | Flux implémenté, non bloquant en démo |
 | Journalisation des connexions échouées | Bas | Flask-Limiter bloque après 20 essais, pas de log dédié |
 | `send-notifications` (B9) : commande stub | Bas | Non critique, alertes email fonctionnelles via `send-alerts` |
-| Migration 004 (droits photo et alertes de `app_site`) | Moyen | Appliquée en local et testée (scénario T31) ; envoyée à A pour relecture le 08/12, réponse attendue |
+
 
 ---
 
