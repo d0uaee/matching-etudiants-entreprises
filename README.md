@@ -49,6 +49,17 @@ Copy-Item db\accounts.sql db\accounts.local.sql
 SOURCE C:/matching-etudiants-entreprises/db/accounts.local.sql;
 ```
 
+Puis appliquer les migrations, dans l'ordre (toujours en root) :
+
+```sql
+SOURCE C:/matching-etudiants-entreprises/db/migrations/001_grant_app_reco_applications.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/002_photo_profil_candidat.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/003_grant_app_site_level_num.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/004_grant_app_site_photo_alertes.sql;
+```
+
+Le site se connecte avec `app_site` (jamais `root`) : c'est ce compte et son mot de passe qui vont dans `DATABASE_URL` (étape 3b).
+
 Charger les données de démonstration (optionnel) :
 
 ```powershell
