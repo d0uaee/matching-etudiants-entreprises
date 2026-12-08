@@ -94,6 +94,35 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 
 ---
 
+## Parcours complet de bout en bout, site connecté en `app_site` (T31)
+
+Rejoué le 08/12/2026 après le passage du site sur le compte MySQL `app_site` (migrations 003 et 004), sur le serveur local (`flask run`), comptes de démonstration. Les requêtes HTTP ont été envoyées par un script, comme le ferait un navigateur, et chaque étape a été vérifiée directement en base. E-mails envoyés vers la boîte de test Mailtrap (aucun envoi réel).
+
+| Étape | Résultat vérifié | Statut |
+|---|---|---|
+| 1. Alice se connecte | redirection vers `/profil/` | ✅ |
+| 2. Alice dépose un CV PDF | ligne dans `cv_files`, fichier présent dans `storage/cv/` | ✅ |
+| 3. Alice génère son CV en PDF | réponse 200, fichier PDF valide (16,8 Ko) | ✅ |
+| 4. Alice ajoute une photo de profil | `photo_path` mis à jour (droit ajouté par la migration 004) | ✅ |
+| 5. Alice crée une alerte « kotlin » | ligne dans `alerts` | ✅ |
+| 6. TechCorp dépose une offre de stage | offre `en_attente`, `level_num = 0` (droit de la migration 003) | ✅ |
+| 7. L'offre en attente est invisible pour les candidats | absente de `/offres/?q=kotlin` | ✅ |
+| 8. L'admin valide l'offre | statut `publiee`, ligne dans `audit_log` | ✅ |
+| 9. Alice trouve l'offre par la recherche | présente dans `/offres/?q=kotlin` (index FULLTEXT) | ✅ |
+| 10. Alice postule | candidature `envoyee` | ✅ |
+| 11. TechCorp ouvre ses candidatures | message visible, statut passé à `vue` | ✅ |
+| 12. TechCorp ouvre le profil d'Alice | réponse 200 | ✅ |
+| 13. TechCorp passe la candidature en entretien | statut `entretien` | ✅ |
+| 14. `flask send-alerts` | code de sortie 0, ligne dans `notifications`, e-mail accepté par Mailtrap (droits de la migration 004) | ✅ |
+
+Connexions entreprise et admin incluses : **16 vérifications sur 16**. Aucune erreur dans les journaux du serveur.
+
+Après le test, les données créées (offre, candidature, alerte, notification, CV) ont été supprimées et la photo d'origine d'Alice remise en place. La ligne du journal d'audit est conservée (`app_site` n'a pas le droit d'effacer ce journal, c'est voulu).
+
+*Remarque :* envoyer une nouvelle photo supprime l'ancienne du disque (`profile/routes.py`, `upload_photo`). C'est le comportement attendu, mais il n'y a pas de demande de confirmation.
+
+---
+
 ## Récapitulatif
 
 | Catégorie | Scénarios | Passés | Échoués | Partiels |
@@ -106,7 +135,8 @@ Environnement : localhost:5000 · MySQL local · données de démo (`seed_demo.p
 | Alertes | T24–T26 | 3 | 0 | 0 |
 | Administration | T27–T29 | 3 | 0 | 0 |
 | Sécurité | T30 | 1 | 0 | 0 |
-| **TOTAL** | **30** | **30** | **0** | **0** |
+| Parcours complet en `app_site` (08/12) | T31 | 1 | 0 | 0 |
+| **TOTAL** | **31** | **31** | **0** | **0** |
 
 ---
 
