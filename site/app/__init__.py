@@ -76,6 +76,34 @@ def create_app(config_name=None):
     from app.errors import register_error_handlers
     register_error_handlers(app)
 
+    @app.after_request
+    def security_headers(response):
+        """En-têtes HTTP de sécurité, ajoutés à chaque réponse (checklist sécurité, section 10).
+
+        - Content-Security-Policy : le navigateur ne charge scripts, styles, images et
+          requêtes que depuis le site lui-même ('self'). 'unsafe-inline' reste nécessaire
+          pour les scripts et styles écrits dans les templates (limite connue).
+        - frame-ancestors 'none' + X-Frame-Options : le site ne peut pas être affiché dans
+          une iframe d'un autre site (protection contre le clickjacking).
+        - X-Content-Type-Options : le navigateur respecte le type déclaré des fichiers.
+        - Referrer-Policy : l'adresse complète des pages n'est pas transmise aux autres sites.
+        """
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'none'",
+        )
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
     from commands import register_commands
     register_commands(app)
 

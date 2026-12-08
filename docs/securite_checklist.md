@@ -26,6 +26,8 @@ Vérificatrice : Douae (site B)
 | Aucun filtre `\|safe` appliqué à des données utilisateur | ✅ OK | vérifié dans tous les templates |
 | Contenu JSON injecté via `data-*` attributes ou `json.dumps` encodé | ✅ OK | `profile/editer.html` (skills_json, etc.) |
 | Pages d'erreur personnalisées (pas de stack trace en production) | ✅ OK | `app/errors.py` + `config.py` DEBUG=False en prod |
+| En-tête `Content-Security-Policy` : scripts, styles, images et requêtes chargés seulement depuis le site (`'self'`), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | ✅ OK (avec limite) | `app/__init__.py` (`security_headers`), testé par `tests/test_security_b11.py::TestEnTetesSecurite` ; vérifié dans le navigateur le 08/12 : aucune page bloquée |
+| Limite de la CSP : `'unsafe-inline'` autorisé pour les scripts et styles, car les templates contiennent du JavaScript dans la page (4 balises `<script>`, des `onclick`) | ⚠️ Limite | Pour l'enlever : déplacer ce JavaScript dans des fichiers `static/js/` |
 
 ---
 
@@ -73,6 +75,8 @@ Vérificatrice : Douae (site B)
 | Point de contrôle | Statut | Référence |
 |-------------------|--------|-----------|
 | `session_protection = "strong"` (invalide la session en cas de changement d'IP/UA) | ✅ OK | `app/__init__.py` |
+| Anti-clickjacking : `X-Frame-Options: DENY` + `frame-ancestors 'none'` (le site ne peut pas être affiché dans une iframe d'un autre site) | ✅ OK | `app/__init__.py`, testé |
+| `X-Content-Type-Options: nosniff` et `Referrer-Policy: strict-origin-when-cross-origin` | ✅ OK | `app/__init__.py`, testé |
 | `SESSION_COOKIE_HTTPONLY = True` (cookie non accessible en JS) | ✅ OK | `site/config.py` |
 | `SESSION_COOKIE_SECURE = True` activé en production | ✅ OK | `site/config.py` ProductionConfig |
 | Mots de passe hachés avec `werkzeug.security.generate_password_hash` (PBKDF2-SHA256) | ✅ OK | `auth/routes.py` |
@@ -153,11 +157,11 @@ Page 1 de la recherche (ce que l'utilisateur attend réellement, cache 256 Mo) :
 
 | Point | Priorité | Note |
 |-------|----------|------|
-| En-têtes HTTP de sécurité (Content-Security-Policy, X-Frame-Options) | Moyen | À ajouter via Flask-Talisman en production |
+| JavaScript écrit dans les templates (empêche une CSP sans `'unsafe-inline'`) | Bas | Déplacer dans `static/js/` ; les autres en-têtes sont en place (section 2) |
 | Vérification email obligatoire avant connexion | Bas | Flux implémenté, non bloquant en démo |
 | Journalisation des connexions échouées | Bas | Flask-Limiter bloque après 20 essais, pas de log dédié |
 | `send-notifications` (B9) : commande stub | Bas | Non critique, alertes email fonctionnelles via `send-alerts` |
-| Migration 004 (droits photo et alertes de `app_site`) | Moyen | Appliquée en local, en attente de relecture par A |
+| Migration 004 (droits photo et alertes de `app_site`) | Moyen | Appliquée en local et testée (scénario T31) ; envoyée à A pour relecture le 08/12, réponse attendue |
 
 ---
 
