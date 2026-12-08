@@ -89,6 +89,12 @@ Ouvrir <http://localhost:5000>.
 
 ### 3d. Tests
 
+Les tests tournent sur une base séparée, `reco_emploi_test` (jamais sur la vraie base : ils refusent de démarrer si le nom ne finit pas par `_test`). Créer ou remettre à zéro cette base une fois :
+
+```powershell
+C:\Users\ahadj\anaconda3\python.exe scripts/create_test_db.py
+```
+
 ```powershell
 C:\Users\ahadj\anaconda3\python.exe -m pytest tests/ -q
 ```

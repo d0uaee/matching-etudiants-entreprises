@@ -304,12 +304,26 @@ class TestProfilCandidatEntreprise:
         assert r.status_code == 200
         assert "Test Candidat" in r.data.decode()
 
-    def test_entreprise_sans_candidature_ne_voit_pas_profil(self, client):
+    # Règle d'accès (docs/decisions.md, 2026-12-08) : une entreprise voit un profil
+    # s'il est « visible » OU si le candidat a postulé à l'une de ses offres.
+
+    def test_entreprise_sans_candidature_ne_voit_pas_profil_prive(self, client):
         uid_ent = _create_user(EMAIL_ENT, "entreprise")
         _create_company(uid_ent)
-        # Candidat sans candidature vers cette entreprise
+        # Candidat au profil privé, sans candidature vers cette entreprise
         uid_cand = _create_user(EMAIL_CAND, "candidat")
         pid = _create_profile(uid_cand)
+        execute("UPDATE candidate_profiles SET visibility = 'prive' WHERE id = :pid", pid=pid)
         _login(client, EMAIL_ENT)
         r = client.get(f"/entreprise/candidat/{pid}")
         assert r.status_code == 403
+
+    def test_entreprise_voit_profil_visible_sans_candidature(self, client):
+        uid_ent = _create_user(EMAIL_ENT, "entreprise")
+        _create_company(uid_ent)
+        uid_cand = _create_user(EMAIL_CAND, "candidat")
+        pid = _create_profile(uid_cand)          # créé « visible »
+        _login(client, EMAIL_ENT)
+        r = client.get(f"/entreprise/candidat/{pid}")
+        assert r.status_code == 200
+        assert "Test Candidat" in r.data.decode()

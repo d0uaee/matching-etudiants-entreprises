@@ -17,4 +17,4 @@ SQLAlchemy==2.1.9
 waitress==3.0.2
 Werkzeug==3.1.9
 WTForms==3.3.2
-xhtml2pdf==0.2.28
+reportlab==5.1.0

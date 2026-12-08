@@ -226,7 +226,13 @@ class TestParcoursEntrepriseAdmin:
         _login(client, EMAIL_ENT)
         r = client.get(f"/entreprise/offres/{offer_id}/candidatures")
         assert r.status_code == 200
-        assert "envoyee" in r.data.decode() or "Envoyée" in r.data.decode()
+        assert "Je suis motivé" in r.data.decode()
+        # Ouvrir la liste marque automatiquement la candidature comme « vue »
+        status = query_one(
+            "SELECT status FROM applications WHERE profile_id = :pid AND offer_id = :oid",
+            pid=pid, oid=offer_id,
+        )["status"]
+        assert status == "vue"
 
 
 # ── Scénario 3 : parcours admin ─────────────────────────────────────────────

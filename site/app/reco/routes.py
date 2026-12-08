@@ -3,7 +3,9 @@ from flask import render_template, redirect, url_for, abort, flash
 from flask_login import current_user
 
 from app.reco import bp
-from app.db import query_all, query_one, execute
+from sqlalchemy import text
+
+from app.db import query_all, query_one, execute, engine
 from app.security import role_required
 
 
@@ -27,6 +29,12 @@ def index():
               JOIN job_offers jo ON jo.id = r.offer_id
              WHERE r.profile_id = :pid
                AND jo.status = 'publiee'
+               AND NOT EXISTS (
+                   SELECT 1 FROM feedback_events fe
+                    WHERE fe.profile_id = r.profile_id
+                      AND fe.offer_id = r.offer_id
+                      AND fe.event_type = 'rejet'
+               )
              ORDER BY r.rank_pos ASC
              LIMIT 20
             """,
@@ -41,16 +49,19 @@ def index():
                     expl = {}
             recos.append({**row, "expl": expl})
 
-        # Enregistre une impression pour chaque reco affichée
-        for r in recos:
-            execute(
-                """
-                INSERT IGNORE INTO feedback_events
-                    (profile_id, offer_id, event_type, position_shown)
-                VALUES (:pid, :oid, 'impression', :pos)
-                """,
-                pid=profile_id, oid=r["offer_id"], pos=r["rank_pos"],
-            )
+        # Enregistre une impression pour chaque reco affichée,
+        # en une seule transaction (une requête groupée au lieu d'une par offre)
+        if recos:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO feedback_events "
+                        "(profile_id, offer_id, event_type, position_shown) "
+                        "VALUES (:pid, :oid, 'impression', :pos)"
+                    ),
+                    [{"pid": profile_id, "oid": r["offer_id"], "pos": r["rank_pos"]}
+                     for r in recos],
+                )
 
     computed_at = recos[0]["computed_at"] if recos else None
 

@@ -26,3 +26,7 @@ __pycache__/
 *.toc
 recsys/models/
 recsys/data/
+
+# Photos de profil déposées par les utilisateurs
+site/storage/photos/*
+!site/storage/photos/.gitkeep

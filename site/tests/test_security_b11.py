@@ -54,7 +54,7 @@ def app_csrf():
     import os
     os.environ.setdefault("SECRET_KEY", "cle-de-test-non-secrete")
     os.environ.setdefault("DATABASE_URL",
-                          "mysql+pymysql://root:@localhost/reco_emploi")
+                          "mysql+pymysql://root:@localhost/reco_emploi_test")
     from app import create_app
     application = create_app("testing")
     application.config["WTF_CSRF_ENABLED"] = True
@@ -72,7 +72,7 @@ def app_rl():
     import os
     os.environ.setdefault("SECRET_KEY", "cle-de-test-non-secrete")
     os.environ.setdefault("DATABASE_URL",
-                          "mysql+pymysql://root:@localhost/reco_emploi")
+                          "mysql+pymysql://root:@localhost/reco_emploi_test")
     from app import create_app
     application = create_app("testing")
     application.config["RATELIMIT_ENABLED"] = True

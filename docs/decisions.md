@@ -68,6 +68,14 @@ Le repli a été testé sur 150 propositions réparties sur toute l'échelle des
 La meilleure règle donnait 79 % de précision sur 14 propositions seulement, ce qui est insuffisant et trop peu pour être sûr.
 Le repli n'est pas activé. Le rappel reste donc limité (environ 42 % sur le jeu de 99 offres), surtout pour les métiers manuels et la vente.
 Piste d'amélioration : n'appliquer le repli qu'aux lignes d'une section « exigences » détectée, ou ajouter une classe « pas une compétence » avant la comparaison.
+## 2026-12-08 · Accès des entreprises aux profils candidats · DÉCIDÉ (B)
+Décision : une entreprise peut ouvrir la fiche d'un candidat si le profil est « visible » (le candidat a donné son consentement dans son profil) OU si le candidat a postulé à l'une de ses offres. Un profil « privé » sans candidature reste inaccessible (403).
+Raison : la page `/entreprise/candidats/` (B10) liste les profils visibles ; il faut pouvoir ouvrir leur fiche. Le candidat garde le contrôle : repasser en « privé » retire l'accès, sauf pour les entreprises où il a postulé.
+Testé par : `site/tests/test_candidatures.py::TestProfilCandidatEntreprise`.
+
+## 2026-12-08 · Offres rejetées · DÉCIDÉ (B), à reprendre par A
+Le bouton « Rejeter » écrit `feedback_events.event_type = 'rejet'`. Le site masque ces offres sur la page des recommandations. Le moteur doit aussi les exclure lors du recalcul (`load_excluded` dans `recsys/src/recommend.py`, partie A).
+
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.

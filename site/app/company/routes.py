@@ -388,7 +388,16 @@ def profil_candidat(profile_id):
     if not has_application and not is_visible:
         abort(403)
 
-    profile = query_one("SELECT * FROM candidate_profiles WHERE id = :pid", pid=profile_id)
+    # Seulement les champs affichés à l'entreprise (pas d'identifiants internes,
+    # ni de colonnes techniques du moteur)
+    profile = query_one(
+        """
+        SELECT id, full_name, target_type, level_num, country, city,
+               remote_pref, availability_date, summary
+          FROM candidate_profiles WHERE id = :pid
+        """,
+        pid=profile_id,
+    )
     if not profile:
         abort(404)
 
