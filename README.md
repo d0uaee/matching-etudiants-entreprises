@@ -60,6 +60,8 @@ SOURCE C:/matching-etudiants-entreprises/db/migrations/004_grant_app_site_photo_
 
 Le site se connecte avec `app_site` (jamais `root`) : c'est ce compte et son mot de passe qui vont dans `DATABASE_URL` (étape 3b).
 
+**Performances (XAMPP) :** le cache MySQL par défaut (16 Mo) est trop petit pour 50 000 offres (recherche de 0,5 à 3 s au lieu de quelques ms). Dans `C:\xampp\mysql\bin\my.ini`, remplacer `innodb_buffer_pool_size=16M` par `innodb_buffer_pool_size=256M`, puis redémarrer MySQL. Mesures dans `docs/securite_checklist.md`, section 9.
+
 Charger les données de démonstration (optionnel) :
 
 ```powershell

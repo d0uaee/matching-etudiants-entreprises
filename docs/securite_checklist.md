@@ -108,41 +108,44 @@ Vérificatrice : Douae (site B)
 
 Temps **mesurés** (et non estimés) avec `site/scripts/mesure_requetes.py`, qui rejoue les requêtes exactes du code : 3 exécutions de chauffe, puis 30 exécutions ; on garde la médiane et le 95e centile.
 
-Environnement : 08/12/2026, MariaDB 10.4.32 (XAMPP, réglages par défaut), Windows 11, poste de développement.
+Environnement : 08/12/2026, MariaDB 10.4.32 (XAMPP), Windows 11, poste de développement (32 Go de RAM).
 Volume : la base locale du site ne contient que les 26 offres de démonstration (les offres Kaggle sont importées par A). Pour mesurer au volume réel, la base de **test** est remplie de **50 000 offres de synthèse** : description de 200 mots tirés d'un vocabulaire de 20 000 mots (loi de Zipf, comme un vrai texte), et des mots-clés placés dans une part connue des offres (0,5 % à 30 %), pour mesurer aussi le pire cas.
 
 ```powershell
 python scripts/mesure_requetes.py --echelle 50000
 ```
 
-### Recherche par mot-clé : ancien code (`LIKE`) contre nouveau code (FULLTEXT)
+### Recherche par mot-clé : deux corrections successives
 
-Jusqu'au 08/12, la recherche utilisait `LIKE '%mot%'`, qui ne peut utiliser aucun index : MySQL relisait toutes les descriptions. Elle utilise maintenant l'index FULLTEXT `ft_offers` (`MATCH … AGAINST`, `site/app/recherche.py`), dans `/offres/` et dans `send-alerts`.
+1. **Code** : jusqu'au 08/12, la recherche utilisait `LIKE '%mot%'`, qui ne peut utiliser aucun index (MySQL relit toutes les descriptions). Elle utilise maintenant l'index FULLTEXT `ft_offers` (`MATCH … AGAINST`, `site/app/recherche.py`), dans `/offres/` et dans `send-alerts`.
+2. **Configuration MySQL** : le cache InnoDB (`innodb_buffer_pool_size`) était à **16 Mo**, valeur par défaut de XAMPP, pour une table `job_offers` de **209 Mo** (données + index) : chaque recherche relisait le disque. Il est passé à **256 Mo** dans `C:\xampp\mysql\bin\my.ini`.
 
-| Mot cherché (part des offres qui le contiennent) | Ancien code `LIKE` | Nouveau code FULLTEXT (médiane / 95e c.) |
-|---|---|---|
-| « kubernetes » (0,5 %) | ≈ 30 s (relit tout) | 0,5 s / 0,9 s |
-| « python » (5 %) | ≈ 30 s | 2,0 s / 2,9 s |
-| « excel » (15 %) | ≈ 30 s | 2,7 s / 3,3 s |
-| « engineer » (30 %) | ≈ 30 s | 2,9 s / 3,1 s |
+Temps du comptage des résultats (médiane / 95e centile) :
 
-L'ancien code relit toutes les descriptions quel que soit le mot : une seule mesure (« python », 3 exécutions : 30 s) vaut pour tous les mots.
+| Mot cherché (part des offres) | `LIKE`, cache 16 Mo (avant) | FULLTEXT, cache 16 Mo | **FULLTEXT, cache 256 Mo (actuel)** |
+|---|---|---|---|
+| « kubernetes » (0,5 %) | ≈ 30 s | 0,5 s / 0,8 s | **1,7 ms / 3,2 ms** |
+| « python » (5 %) | ≈ 30 s | 2,0 s / 2,5 s | **28 ms / 47 ms** |
+| « excel » (15 %) | ≈ 30 s | 2,0 s / 2,8 s | **41 ms / 67 ms** |
+| « engineer » (30 %) | ≈ 30 s | 2,7 s / 3,1 s | **67 ms / 112 ms** |
 
-### Autres requêtes (50 000 offres)
+`LIKE` relit toutes les descriptions quel que soit le mot : une seule mesure (« python », 3 exécutions) vaut pour tous les mots. Pour isoler l'effet de chaque correction : avec le cache de 256 Mo, l'ancien `LIKE` prend encore 840 ms ; c'est l'index FULLTEXT qui le ramène à 28 ms.
+
+Page 1 de la recherche (ce que l'utilisateur attend réellement, cache 256 Mo) : 1,9 ms (« kubernetes ») à 70 ms (« engineer »), 98 ms au pire au 95e centile.
+
+### Autres requêtes (50 000 offres, cache 256 Mo)
 
 | Requête (fichier) | Index utilisé (EXPLAIN) | Médiane | 95e centile |
 |---|---|---|---|
-| Liste des offres, page 1, sans filtre (`offers/routes.py`) | `idx_offers_status` | 3,0 ms | 11,5 ms |
-| Comptage des offres, sans filtre (`offers/routes.py`) | `idx_offers_status` | 219 ms | 449 ms |
-| Détail d'une offre (`offers/routes.py`) | `PRIMARY` | 2,4 ms | 4,7 ms |
-| Recommandations d'un profil (`reco/routes.py`) | `idx_reco_rank`, `PRIMARY`, `idx_fb_profile` | 2,2 ms | 3,5 ms |
-| Profils à recalculer (`needs_recompute = 1`) | `idx_profiles_recompute` | 1,6 ms | 3,7 ms |
-| Alertes actives (`commands.py send-alerts`) | `idx_alerts_active` | 2,4 ms | 3,3 ms |
+| Liste des offres, page 1, sans filtre (`offers/routes.py`) | `idx_offers_status` | 0,8 ms | 2,0 ms |
+| Comptage des offres, sans filtre (`offers/routes.py`) | `idx_offers_status` | 15 ms | 26 ms |
+| Détail d'une offre (`offers/routes.py`) | `PRIMARY` | 0,7 ms | 1,2 ms |
+| Recommandations d'un profil (`reco/routes.py`) | `idx_reco_rank`, `PRIMARY`, `idx_fb_profile` | 4,0 ms | 6,1 ms |
+| Profils à recalculer (`needs_recompute = 1`) | `idx_profiles_recompute` | 0,7 ms | 1,0 ms |
+| Alertes actives (`commands.py send-alerts`) | `idx_alerts_active` | 0,6 ms | 1,0 ms |
 
-Sur la base de démonstration (26 offres), toutes les requêtes prennent moins de 6 ms au 95e centile.
-
-**Constat :** le passage au FULLTEXT divise le temps de recherche par 10 à 60, mais une recherche reste à 0,5 – 3 s à 50 000 offres. Cause identifiée : le cache de MySQL (`innodb_buffer_pool_size`) est à **16 Mo**, valeur par défaut de XAMPP, alors que la table `job_offers` (données + index) pèse **209 Mo** ; chaque recherche relit donc le disque.
-**Action prévue :** passer `innodb_buffer_pool_size` à 256 Mo dans `C:\xampp\mysql\bin\my.ini`, redémarrer MySQL, puis relancer la mesure (non encore fait : les chiffres ci-dessus sont ceux de la configuration par défaut).
+**Conclusion :** à 50 000 offres, toutes les requêtes du site répondent en moins de 115 ms au 95e centile. Sur la base de démonstration (26 offres), toutes prennent moins de 6 ms.
+**À reproduire sur toute nouvelle machine :** régler `innodb_buffer_pool_size=256M` dans `my.ini` (le réglage par défaut de XAMPP, 16 Mo, multiplie les temps de recherche par 30 à 300).
 
 ---
 
@@ -150,7 +153,6 @@ Sur la base de démonstration (26 offres), toutes les requêtes prennent moins d
 
 | Point | Priorité | Note |
 |-------|----------|------|
-| Recherche d'offres : passée au FULLTEXT (≈ 30 s → 0,5 – 3 s à 50 000 offres) ; cache MySQL de 16 Mo | **Haut** | Augmenter `innodb_buffer_pool_size` puis remesurer (section 9) |
 | En-têtes HTTP de sécurité (Content-Security-Policy, X-Frame-Options) | Moyen | À ajouter via Flask-Talisman en production |
 | Vérification email obligatoire avant connexion | Bas | Flux implémenté, non bloquant en démo |
 | Journalisation des connexions échouées | Bas | Flask-Limiter bloque après 20 essais, pas de log dédié |
@@ -167,6 +169,6 @@ Les 9 catégories OWASP Top 10 pertinentes pour ce type d'application sont couve
 injection SQL, XSS, CSRF, contrôle d'accès, mauvaise configuration de sécurité,
 fichiers uploadés, exposition de données sensibles, authentification.
 
-Aucune vulnérabilité critique identifiée. Un problème de performance a été mesuré puis réduit : la recherche
-par mot-clé passe de ≈ 30 s à 0,5 – 3 s à 50 000 offres (index FULLTEXT) ; le réglage du cache MySQL reste à faire (section 9). Les autres points restants
+Aucune vulnérabilité critique identifiée. Un problème de performance a été mesuré puis corrigé : la recherche
+par mot-clé passe de ≈ 30 s à moins de 115 ms à 50 000 offres (index FULLTEXT + cache MySQL, section 9). Les autres points restants
 concernent le durcissement pour un déploiement en production réelle.
