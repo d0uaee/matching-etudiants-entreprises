@@ -2,6 +2,7 @@ import click
 from flask import current_app
 from flask_mail import Message
 from app.db import execute, query_all, query_one
+from app.recherche import condition_mots_cles
 
 
 def register_commands(app):
@@ -64,8 +65,10 @@ def send_alerts(frequency):
             kw_clause = ""
             params = {"alert_id": alert["id"]}
             if alert["keywords"]:
-                kw_clause = "AND (jo.title LIKE :kw OR jo.description LIKE :kw)"
-                params["kw"] = f"%{alert['keywords']}%"
+                # Index FULLTEXT ft_offers (voir app/recherche.py)
+                clause, kw_params = condition_mots_cles(alert["keywords"])
+                kw_clause = "AND " + clause
+                params.update(kw_params)
             if alert["contract"]:
                 params["contract"] = alert["contract"]
             if alert["city"]:

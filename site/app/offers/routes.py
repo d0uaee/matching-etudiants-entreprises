@@ -6,6 +6,7 @@ from wtforms.validators import Optional, Length
 
 from app.offers import bp
 from app.db import query_all, query_one, execute
+from app.recherche import condition_mots_cles
 
 
 class ApplicationForm(FlaskForm):
@@ -27,8 +28,10 @@ def index():
     params = {}
 
     if keyword:
-        conditions.append("(jo.title LIKE :kw OR jo.description LIKE :kw)")
-        params["kw"] = f"%{keyword}%"
+        # Index FULLTEXT ft_offers (voir app/recherche.py)
+        clause, kw_params = condition_mots_cles(keyword)
+        conditions.append(clause)
+        params.update(kw_params)
     if contract:
         conditions.append("jo.contract = :contract")
         params["contract"] = contract

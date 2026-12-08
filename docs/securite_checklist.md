@@ -108,28 +108,41 @@ Vérificatrice : Douae (site B)
 
 Temps **mesurés** (et non estimés) avec `site/scripts/mesure_requetes.py`, qui rejoue les requêtes exactes du code : 3 exécutions de chauffe, puis 30 exécutions ; on garde la médiane et le 95e centile.
 
-Environnement : 08/12/2026, MariaDB 10.4.32 (XAMPP), Windows 11, poste de développement.
-Volume : la base locale du site ne contient que les 26 offres de démonstration (les offres Kaggle sont importées par A). Pour mesurer au volume réel, la base de **test** a été remplie de **50 000 offres de synthèse** (description d'environ 200 mots, graine fixe) :
+Environnement : 08/12/2026, MariaDB 10.4.32 (XAMPP, réglages par défaut), Windows 11, poste de développement.
+Volume : la base locale du site ne contient que les 26 offres de démonstration (les offres Kaggle sont importées par A). Pour mesurer au volume réel, la base de **test** est remplie de **50 000 offres de synthèse** : description de 200 mots tirés d'un vocabulaire de 20 000 mots (loi de Zipf, comme un vrai texte), et des mots-clés placés dans une part connue des offres (0,5 % à 30 %), pour mesurer aussi le pire cas.
 
 ```powershell
 python scripts/mesure_requetes.py --echelle 50000
 ```
 
+### Recherche par mot-clé : ancien code (`LIKE`) contre nouveau code (FULLTEXT)
+
+Jusqu'au 08/12, la recherche utilisait `LIKE '%mot%'`, qui ne peut utiliser aucun index : MySQL relisait toutes les descriptions. Elle utilise maintenant l'index FULLTEXT `ft_offers` (`MATCH … AGAINST`, `site/app/recherche.py`), dans `/offres/` et dans `send-alerts`.
+
+| Mot cherché (part des offres qui le contiennent) | Ancien code `LIKE` | Nouveau code FULLTEXT (médiane / 95e c.) |
+|---|---|---|
+| « kubernetes » (0,5 %) | ≈ 30 s (relit tout) | 0,5 s / 0,9 s |
+| « python » (5 %) | ≈ 30 s | 2,0 s / 2,9 s |
+| « excel » (15 %) | ≈ 30 s | 2,7 s / 3,3 s |
+| « engineer » (30 %) | ≈ 30 s | 2,9 s / 3,1 s |
+
+L'ancien code relit toutes les descriptions quel que soit le mot : une seule mesure (« python », 3 exécutions : 30 s) vaut pour tous les mots.
+
+### Autres requêtes (50 000 offres)
+
 | Requête (fichier) | Index utilisé (EXPLAIN) | Médiane | 95e centile |
 |---|---|---|---|
-| Liste des offres, page 1, sans filtre (`offers/routes.py`) | `idx_offers_status` | 2,6 ms | 3,9 ms |
-| Comptage des offres, sans filtre (`offers/routes.py`) | `idx_offers_status` | 64 ms | 85 ms |
-| Recherche « python », page 1 (`offers/routes.py`) | `idx_offers_status` puis `LIKE` | 5,6 ms | 9,7 ms |
-| **Comptage de la recherche « python »** (`offers/routes.py`) | `idx_offers_status` puis `LIKE` sur toutes les descriptions | **21 s** | **27 s** |
-| Détail d'une offre (`offers/routes.py`) | `PRIMARY` | 1,4 ms | 1,8 ms |
-| Recommandations d'un profil (`reco/routes.py`) | `idx_reco_rank`, `PRIMARY`, `idx_fb_profile` | 1,4 ms | 1,6 ms |
-| Profils à recalculer (`needs_recompute = 1`) | `idx_profiles_recompute` | 0,6 ms | 1,0 ms |
-| Alertes actives (`commands.py send-alerts`) | `idx_alerts_active` | 1,0 ms | 1,3 ms |
+| Liste des offres, page 1, sans filtre (`offers/routes.py`) | `idx_offers_status` | 3,0 ms | 11,5 ms |
+| Comptage des offres, sans filtre (`offers/routes.py`) | `idx_offers_status` | 219 ms | 449 ms |
+| Détail d'une offre (`offers/routes.py`) | `PRIMARY` | 2,4 ms | 4,7 ms |
+| Recommandations d'un profil (`reco/routes.py`) | `idx_reco_rank`, `PRIMARY`, `idx_fb_profile` | 2,2 ms | 3,5 ms |
+| Profils à recalculer (`needs_recompute = 1`) | `idx_profiles_recompute` | 1,6 ms | 3,7 ms |
+| Alertes actives (`commands.py send-alerts`) | `idx_alerts_active` | 2,4 ms | 3,3 ms |
 
 Sur la base de démonstration (26 offres), toutes les requêtes prennent moins de 6 ms au 95e centile.
 
-**Constat :** la recherche par mot-clé utilise `LIKE '%mot%'` sur le titre et la description. Ce motif ne peut pas utiliser d'index : MySQL relit toutes les descriptions. L'index FULLTEXT `ft_offers` existe dans le schéma mais **n'est pas utilisé** par le code. La page 1 reste rapide ici parce que « python » est fréquent dans les offres de synthèse (les 20 premières sont trouvées vite) ; avec un mot rare, la page 1 devient aussi lente que le comptage. Avec les vraies descriptions Kaggle, plus longues, le temps serait encore plus élevé.
-**Correction prévue :** remplacer `LIKE` par `MATCH (title, description) AGAINST (:kw IN BOOLEAN MODE)` dans `offers/routes.py` (et dans `send-alerts`).
+**Constat :** le passage au FULLTEXT divise le temps de recherche par 10 à 60, mais une recherche reste à 0,5 – 3 s à 50 000 offres. Cause identifiée : le cache de MySQL (`innodb_buffer_pool_size`) est à **16 Mo**, valeur par défaut de XAMPP, alors que la table `job_offers` (données + index) pèse **209 Mo** ; chaque recherche relit donc le disque.
+**Action prévue :** passer `innodb_buffer_pool_size` à 256 Mo dans `C:\xampp\mysql\bin\my.ini`, redémarrer MySQL, puis relancer la mesure (non encore fait : les chiffres ci-dessus sont ceux de la configuration par défaut).
 
 ---
 
@@ -137,7 +150,7 @@ Sur la base de démonstration (26 offres), toutes les requêtes prennent moins d
 
 | Point | Priorité | Note |
 |-------|----------|------|
-| Recherche d'offres par mot-clé : 21 s mesurées à 50 000 offres (`LIKE` sans index) | **Haut** | Passer à `MATCH … AGAINST` sur l'index FULLTEXT `ft_offers` (section 9) |
+| Recherche d'offres : passée au FULLTEXT (≈ 30 s → 0,5 – 3 s à 50 000 offres) ; cache MySQL de 16 Mo | **Haut** | Augmenter `innodb_buffer_pool_size` puis remesurer (section 9) |
 | En-têtes HTTP de sécurité (Content-Security-Policy, X-Frame-Options) | Moyen | À ajouter via Flask-Talisman en production |
 | Vérification email obligatoire avant connexion | Bas | Flux implémenté, non bloquant en démo |
 | Journalisation des connexions échouées | Bas | Flask-Limiter bloque après 20 essais, pas de log dédié |
@@ -154,6 +167,6 @@ Les 9 catégories OWASP Top 10 pertinentes pour ce type d'application sont couve
 injection SQL, XSS, CSRF, contrôle d'accès, mauvaise configuration de sécurité,
 fichiers uploadés, exposition de données sensibles, authentification.
 
-Aucune vulnérabilité critique identifiée. Un problème de performance est mesuré : la recherche
-par mot-clé ne passe pas à l'échelle de 50 000 offres (section 9). Les autres points restants
+Aucune vulnérabilité critique identifiée. Un problème de performance a été mesuré puis réduit : la recherche
+par mot-clé passe de ≈ 30 s à 0,5 – 3 s à 50 000 offres (index FULLTEXT) ; le réglage du cache MySQL reste à faire (section 9). Les autres points restants
 concernent le durcissement pour un déploiement en production réelle.
