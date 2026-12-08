@@ -1,7 +1,7 @@
 # Checklist de sécurité — Plateforme matching étudiants-entreprises
 
 Projet 4A n°29, ENSAM Meknès — Pr. Hosni  
-Date de vérification : 06/12/2026  
+Date de vérification : 06/12/2026, mise à jour le 08/12/2026 (mesures réelles, compte `app_site`)  
 Vérificatrice : Douae (site B)
 
 ---
@@ -14,7 +14,7 @@ Vérificatrice : Douae (site B)
 | Aucune concaténation de chaîne dans les requêtes avec données utilisateur | ✅ OK | vérifié manuellement |
 | Clause WHERE dynamique dans `send-alerts` : structure en dur, valeurs paramétrées | ✅ OK | `site/commands.py` |
 
-**Test manuel :** `' OR '1'='1` saisi dans la recherche → requête FULLTEXT, aucune injection possible.
+**Test manuel :** `' OR '1'='1` saisi dans la recherche → la valeur est passée en paramètre lié (`LIKE :kw`), elle est cherchée comme du texte ordinaire : aucune injection possible.
 
 ---
 
@@ -49,7 +49,7 @@ Vérificatrice : Douae (site B)
 | Décorateur `@role_required("admin")` sur toutes les routes admin | ✅ OK | blueprint admin |
 | Vérification propriétaire pour les CV (`_owns_cv`) | ✅ OK | `cv/routes.py` |
 | Vérification propriétaire pour les alertes (`_owns_alert`) | ✅ OK | `alerts/routes.py` |
-| Une entreprise ne peut voir qu'un profil candidat visible (`visibility='visible'`) | ✅ OK | `company/routes.py` |
+| Une entreprise ne voit un profil candidat que s'il est visible (`visibility='visible'`) ou si le candidat a postulé chez elle ; sinon 403 | ✅ OK | `company/routes.py`, testé par `tests/test_candidatures.py` (règle dans `docs/decisions.md`, 08/12) |
 | L'admin ne peut pas se supprimer lui-même | ✅ OK | `admin/routes.py` |
 
 **Test manuel :** Alice (candidat) accède à `/admin/` → 403. Bob (entreprise) accède à `/profil/` → 403.
@@ -85,9 +85,11 @@ Vérificatrice : Douae (site B)
 
 | Point de contrôle | Statut | Référence |
 |-------------------|--------|-----------|
-| `app_site` : droits limités aux tables du site, pas d'accès à `skills_ref` en écriture | ✅ OK | `db/accounts.sql` |
+| `app_site` : droits limités aux tables du site, pas d'accès à `skills_ref` en écriture | ✅ OK | `db/accounts.sql` + migrations 003 et 004 |
+| Le site se connecte réellement avec `app_site` (et non `root`) | ✅ OK | `site/.env` ; vérifié le 08/12 : les 36 écritures du site passent sans refus de droits, parcours candidat / entreprise / admin sans erreur |
 | `app_reco` : lecture seule sur les tables utilisateur, écriture sur recommendations | ✅ OK | `db/accounts.sql` |
-| Mot de passe root MySQL non utilisé par l'application en production | ✅ OK | règle du projet |
+| Les tests automatiques n'écrivent jamais dans la vraie base | ✅ OK | base séparée `reco_emploi_test`, garde-fou dans `tests/conftest.py` |
+| Mot de passe root MySQL | ⚠️ Local seulement | root sans mot de passe sur le poste de développement (XAMPP) ; n'est utilisé ni par le site ni par le moteur. À protéger avant tout déploiement |
 | Mots de passe hors de Git (`accounts.local.sql` dans `.gitignore`) | ✅ OK | `.gitignore` racine |
 
 ---
@@ -104,14 +106,30 @@ Vérificatrice : Douae (site B)
 
 ## 9. Index et performances des requêtes critiques
 
-| Requête | Index utilisé | Temps estimé |
-|---------|--------------|-------------|
-| Recherche d'offres (`MATCH … AGAINST`) | `ft_offers` (FULLTEXT) | < 10 ms |
-| Chargement recommandations d'un profil | `idx_reco_rank (profile_id, rank_pos)` | < 5 ms |
-| Profils à recalculer (`needs_recompute=1`) | `idx_profiles_recompute` | < 5 ms |
-| Alertes actives | `idx_alerts_active` | < 5 ms |
+Temps **mesurés** (et non estimés) avec `site/scripts/mesure_requetes.py`, qui rejoue les requêtes exactes du code : 3 exécutions de chauffe, puis 30 exécutions ; on garde la médiane et le 95e centile.
 
-**EXPLAIN vérifié** sur les deux requêtes principales (recherche + recommandations) : aucun `ALL` scan complet, index utilisés à chaque fois.
+Environnement : 08/12/2026, MariaDB 10.4.32 (XAMPP), Windows 11, poste de développement.
+Volume : la base locale du site ne contient que les 26 offres de démonstration (les offres Kaggle sont importées par A). Pour mesurer au volume réel, la base de **test** a été remplie de **50 000 offres de synthèse** (description d'environ 200 mots, graine fixe) :
+
+```powershell
+python scripts/mesure_requetes.py --echelle 50000
+```
+
+| Requête (fichier) | Index utilisé (EXPLAIN) | Médiane | 95e centile |
+|---|---|---|---|
+| Liste des offres, page 1, sans filtre (`offers/routes.py`) | `idx_offers_status` | 2,6 ms | 3,9 ms |
+| Comptage des offres, sans filtre (`offers/routes.py`) | `idx_offers_status` | 64 ms | 85 ms |
+| Recherche « python », page 1 (`offers/routes.py`) | `idx_offers_status` puis `LIKE` | 5,6 ms | 9,7 ms |
+| **Comptage de la recherche « python »** (`offers/routes.py`) | `idx_offers_status` puis `LIKE` sur toutes les descriptions | **21 s** | **27 s** |
+| Détail d'une offre (`offers/routes.py`) | `PRIMARY` | 1,4 ms | 1,8 ms |
+| Recommandations d'un profil (`reco/routes.py`) | `idx_reco_rank`, `PRIMARY`, `idx_fb_profile` | 1,4 ms | 1,6 ms |
+| Profils à recalculer (`needs_recompute = 1`) | `idx_profiles_recompute` | 0,6 ms | 1,0 ms |
+| Alertes actives (`commands.py send-alerts`) | `idx_alerts_active` | 1,0 ms | 1,3 ms |
+
+Sur la base de démonstration (26 offres), toutes les requêtes prennent moins de 6 ms au 95e centile.
+
+**Constat :** la recherche par mot-clé utilise `LIKE '%mot%'` sur le titre et la description. Ce motif ne peut pas utiliser d'index : MySQL relit toutes les descriptions. L'index FULLTEXT `ft_offers` existe dans le schéma mais **n'est pas utilisé** par le code. La page 1 reste rapide ici parce que « python » est fréquent dans les offres de synthèse (les 20 premières sont trouvées vite) ; avec un mot rare, la page 1 devient aussi lente que le comptage. Avec les vraies descriptions Kaggle, plus longues, le temps serait encore plus élevé.
+**Correction prévue :** remplacer `LIKE` par `MATCH (title, description) AGAINST (:kw IN BOOLEAN MODE)` dans `offers/routes.py` (et dans `send-alerts`).
 
 ---
 
@@ -119,10 +137,12 @@ Vérificatrice : Douae (site B)
 
 | Point | Priorité | Note |
 |-------|----------|------|
+| Recherche d'offres par mot-clé : 21 s mesurées à 50 000 offres (`LIKE` sans index) | **Haut** | Passer à `MATCH … AGAINST` sur l'index FULLTEXT `ft_offers` (section 9) |
 | En-têtes HTTP de sécurité (Content-Security-Policy, X-Frame-Options) | Moyen | À ajouter via Flask-Talisman en production |
 | Vérification email obligatoire avant connexion | Bas | Flux implémenté, non bloquant en démo |
 | Journalisation des connexions échouées | Bas | Flask-Limiter bloque après 20 essais, pas de log dédié |
 | `send-notifications` (B9) : commande stub | Bas | Non critique, alertes email fonctionnelles via `send-alerts` |
+| Migration 004 (droits photo et alertes de `app_site`) | Moyen | Appliquée en local, en attente de relecture par A |
 
 ---
 
@@ -134,5 +154,6 @@ Les 9 catégories OWASP Top 10 pertinentes pour ce type d'application sont couve
 injection SQL, XSS, CSRF, contrôle d'accès, mauvaise configuration de sécurité,
 fichiers uploadés, exposition de données sensibles, authentification.
 
-Aucune vulnérabilité critique identifiée. Les points restants concernent des améliorations
-de durcissement pour un déploiement en production réelle.
+Aucune vulnérabilité critique identifiée. Un problème de performance est mesuré : la recherche
+par mot-clé ne passe pas à l'échelle de 50 000 offres (section 9). Les autres points restants
+concernent le durcissement pour un déploiement en production réelle.
