@@ -76,6 +76,11 @@ Testé par : `site/tests/test_candidatures.py::TestProfilCandidatEntreprise`.
 ## 2026-12-08 · Offres rejetées · DÉCIDÉ (B), à reprendre par A
 Le bouton « Rejeter » écrit `feedback_events.event_type = 'rejet'`. Le site masque ces offres sur la page des recommandations. Le moteur doit aussi les exclure lors du recalcul (`load_excluded` dans `recsys/src/recommend.py`, partie A).
 
+## 2026-12-08 · Questionnaire SUS non passé · DÉCIDÉ (B), limite assumée
+Décision : le questionnaire SUS (étape B12) n'est pas passé avant la soutenance, faute de temps. Aucun score n'est présenté et aucune affirmation sur l'utilisabilité n'est faite. Le protocole reste prêt (`docs/questionnaire_sus.md`).
+Raison : une passation bâclée ou des réponses non vérifiables seraient moins défendables qu'une limite déclarée.
+À dire dans le rapport : les fonctions sont vérifiées (30 scénarios manuels, 147 tests automatiques), l'utilisabilité ne l'est pas encore.
+
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.
