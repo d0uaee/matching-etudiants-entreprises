@@ -3,6 +3,8 @@
 Projet 4A n°29 — ENSAM Meknès, encadrant Pr. Hosni.  
 Douae Ahadji (B — site Flask) · Adama Basse (A — moteur de recommandation)
 
+📖 **Documentation complète :** [matching-etudiants-entreprises.readthedocs.io](https://matching-etudiants-entreprises.readthedocs.io/fr/latest/)
+
 ---
 
 ## Prérequis
