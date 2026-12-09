@@ -241,6 +241,23 @@ def load_companies(corpus, engine):
     return np.array([found.get(int(o)) for o in corpus.ids], dtype=object)
 
 
+EXCLUDING_EVENTS = ("rejet", "candidature")      # événements de feedback_events après lesquels on ne remontre plus l'offre
+
+
+def load_feedback_excluded(engine, profile_id):
+    """offer_id que la personne a rejetés ou déjà candidatés (table feedback_events du site). Table illisible : ensemble vide + message."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        with engine.connect() as conn:
+            rows = conn.execute(text("SELECT DISTINCT offer_id FROM feedback_events WHERE profile_id = :p "
+                                     "AND event_type IN ('rejet', 'candidature')"), {"p": profile_id})
+            return {int(r[0]) for r in rows}
+    except SQLAlchemyError as error:
+        print(f"(table feedback_events ignorée : {str(error.__cause__ or error)[:90]})")
+        return set()
+
+
 def load_excluded(engine, profile_id):
     """offer_id déjà vus / candidatés / refusés par ce profil.
 
@@ -260,7 +277,7 @@ def load_excluded(engine, profile_id):
                                                             {"p": profile_id})}
         except SQLAlchemyError as error:
             print(f"(table {table} ignorée : {str(error.__cause__ or error)[:90]})")
-    return out
+    return out | load_feedback_excluded(engine, profile_id)
 
 
 # --- Commandes ----------------------------------------------------------------------------------------------------------------

@@ -68,6 +68,28 @@ Le repli a été testé sur 150 propositions réparties sur toute l'échelle des
 La meilleure règle donnait 79 % de précision sur 14 propositions seulement, ce qui est insuffisant et trop peu pour être sûr.
 Le repli n'est pas activé. Le rappel reste donc limité (environ 42 % sur le jeu de 99 offres), surtout pour les métiers manuels et la vente.
 Piste d'amélioration : n'appliquer le repli qu'aux lignes d'une section « exigences » détectée, ou ajouter une classe « pas une compétence » avant la comparaison.
+
+
+## 2026-12-09 — Reconstruction de la base d'offres et alertes côté site
+
+Contexte. Une commande SQL mal adaptée (DELETE FROM job_offers sans condition utile) a supprimé les 49 881 offres de la base locale
+de A, avec leurs compétences, embeddings et recommandations (suppressions en cascade).
+
+Décision. La base est reconstruite par le même import (jobs.import_offers, graine 42), puis extraction des compétences, poids IDF,
+rattachement aux métiers (seuil 0,86, écart 0,02) et embeddings. Les numéros d'offres changent (ils reprennent à 54 872) : les
+1 488 offres déjà jugées sont retrouvées par leur texte (jobs.remap_offer_ids), dont 14 appariées parmi des exemplaires de même texte
+(ville ou date possiblement différente). Les fichiers d'origine sont conservés en .avant_remap.
+
+Effets. L'évaluation sur les 20 profils de test est quasi identique (S1 0,843 -> 0,847 ; S1 + MMR 0,851). B2 et la fusion RRF changent
+davantage : leurs égalités de score sont départagées par le numéro de l'offre. Six offres des listes de S1 ont été jugées de nouveau ;
+le kappa passe de 0,629 (115 jugements) à 0,609 (121 jugements). Un dump des offres Kaggle est remis à B, car son ancien dump est périmé.
+
+Mesures de prévention. Sauvegarde mysqldump après chaque étape importante ; toute suppression est précédée d'un SELECT COUNT(*) avec
+la même condition.
+
+Alertes. Les alertes sont envoyées par le site (commande flask send-alerts, migration 004) : A n'écrit pas dans notifications ni dans
+alerts. Cela remplace le detect_alerts prévu côté moteur.
+
 ## 2026-12-08 · Accès des entreprises aux profils candidats · DÉCIDÉ (B)
 Décision : une entreprise peut ouvrir la fiche d'un candidat si le profil est « visible » (le candidat a donné son consentement dans son profil) OU si le candidat a postulé à l'une de ses offres. Un profil « privé » sans candidature reste inaccessible (403).
 Raison : la page `/entreprise/candidats/` (B10) liste les profils visibles ; il faut pouvoir ouvrir leur fiche. Le candidat garde le contrôle : repasser en « privé » retire l'accès, sauf pour les entreprises où il a postulé.
@@ -84,6 +106,7 @@ Raison : une passation bâclée ou des réponses non vérifiables seraient moins
 ## 2026-12-08 · Migration 004 (droits app_site : photo, envoi des alertes) · DÉCIDÉ (A et B)
 Décision : la migration `db/migrations/004_grant_app_site_photo_alertes.sql` est validée par A (Adama), qui l'applique sur sa base. `notifications` (création) et `alerts.last_checked_at` passent de A à B, car c'est le site qui envoie les alertes (`flask send-alerts`) ; `app_reco` n'écrit pas ces colonnes, la règle « un seul auteur par colonne » reste respectée.
 Vérification : parcours complet T31 en `app_site` (`docs/scenarios_test.md`), 16/16.
+
 
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.

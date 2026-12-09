@@ -282,6 +282,17 @@ def load_corpus(engine, log=print):
         for i, o in enumerate(ids):
             if int(o) in row:
                 embeddings[i] = cache[row[int(o)]]
+        # offres plus récentes que le cache (publiées sur le site depuis) : on lit leur vecteur dans la table offer_embeddings
+        missing = [int(o) for o in ids if int(o) not in row]
+        for start in range(0, len(missing), 500):
+            part = missing[start:start + 500]
+            marks = ", ".join(f":i{k}" for k in range(len(part)))
+            with engine.connect() as conn:
+                found = conn.execute(text(f"SELECT offer_id, embedding FROM offer_embeddings WHERE offer_id IN ({marks})"),
+                                     {f"i{k}": o for k, o in enumerate(part)}).all()
+            at = {int(o): i for i, o in enumerate(ids)}
+            for offer_id, blob in found:
+                embeddings[at[int(offer_id)]] = em.from_bytes(blob)
     except FileNotFoundError:
         log("Pas de cache d'embeddings (models/offer_emb.npy) : B3 renverra des listes vides.")
     texts = [f"{o[1]} {o[2] or ''}"[:TEXT_CHARS].lower() for o in offers]
