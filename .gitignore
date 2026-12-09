@@ -30,3 +30,6 @@ recsys/data/
 # Photos de profil déposées par les utilisateurs
 site/storage/photos/*
 !site/storage/photos/.gitkeep
+
+# MkDocs
+_site/
