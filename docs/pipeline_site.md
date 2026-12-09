@@ -10,7 +10,7 @@
 | B4 | Dépôt de CV PDF, génération PDF | `/cv/` |
 | B5 | Espace entreprise, création d'offres | `/entreprise/` |
 | B6 | Recherche d'offres (mots-clés, contrat, remote) | `/offres/` |
-| B7 | Page recommandations, feedback (clics/rejets) | `/recommandations/` |
+| B7 | Page recommandations, feedback (impressions/clics/rejets) | `/recommandations/` |
 | B8 | Écarts de compétences | `/competences` |
 | B9 | Alertes email (CLI `flask send-alerts`) | `/alertes/` |
 | B10 | Liste de candidats pour les entreprises | `/entreprise/candidats/` |
@@ -51,3 +51,7 @@ Comptes de démo (après `python db/seed_demo.py`) :
 - Journalisation des actions admin dans `audit_log`
 
 Voir la [checklist de sécurité complète](securite_checklist.md).
+
+## Feedback et recalcul (B7)
+
+Chaque affichage de la page `/recommandations/` insère un événement `impression` dans `feedback_events` pour chaque offre listée, avec sa position (`position_shown`). Un clic sur « Voir » insère un événement `vue`. Un clic sur « Rejeter » insère un événement `rejet` **et** met `needs_recompute = 1` sur le profil dans la même transaction, ce qui signale au moteur A12 qu'un recalcul est nécessaire.
