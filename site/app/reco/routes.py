@@ -101,13 +101,18 @@ def rejeter(offer_id):
     """Enregistre un rejet — l'offre disparaît des futures recommandations."""
     profile_id = _get_profile_id(current_user.id)
     if profile_id:
-        execute(
-            """
-            INSERT IGNORE INTO feedback_events
-                (profile_id, offer_id, event_type)
-            VALUES (:pid, :oid, 'rejet')
-            """,
-            pid=profile_id, oid=offer_id,
-        )
+        with engine.begin() as conn:
+            conn.execute(
+                text("""
+                INSERT IGNORE INTO feedback_events
+                    (profile_id, offer_id, event_type)
+                VALUES (:pid, :oid, 'rejet')
+                """),
+                {"pid": profile_id, "oid": offer_id},
+            )
+            conn.execute(
+                text("UPDATE candidate_profiles SET needs_recompute = 1 WHERE id = :pid"),
+                {"pid": profile_id},
+            )
     flash("Offre masquée de vos recommandations.", "info")
     return redirect(url_for("reco.index"))

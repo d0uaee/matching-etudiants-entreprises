@@ -117,6 +117,12 @@ class TestRecommandations:
         # L'offre rejetée n'apparaît plus dans la liste
         r = client.get("/recommandations/")
         assert "Offre Reco B6" not in r.data.decode()
+        # Le rejet déclenche un recalcul du profil (demande Adama A12)
+        row = query_one(
+            "SELECT needs_recompute FROM candidate_profiles WHERE id = :pid",
+            pid=pid,
+        )
+        assert row is not None and row["needs_recompute"] == 1
 
     def test_impressions_enregistrees(self, client):
         uid, pid = _create_and_login(client)
