@@ -69,6 +69,7 @@ La meilleure règle donnait 79 % de précision sur 14 propositions seulement, ce
 Le repli n'est pas activé. Le rappel reste donc limité (environ 42 % sur le jeu de 99 offres), surtout pour les métiers manuels et la vente.
 Piste d'amélioration : n'appliquer le repli qu'aux lignes d'une section « exigences » détectée, ou ajouter une classe « pas une compétence » avant la comparaison.
 
+
 ## 2026-12-09 — Reconstruction de la base d'offres et alertes côté site
 
 Contexte. Une commande SQL mal adaptée (DELETE FROM job_offers sans condition utile) a supprimé les 49 881 offres de la base locale
@@ -88,6 +89,25 @@ la même condition.
 
 Alertes. Les alertes sont envoyées par le site (commande flask send-alerts, migration 004) : A n'écrit pas dans notifications ni dans
 alerts. Cela remplace le detect_alerts prévu côté moteur.
+
+## 2026-12-08 · Accès des entreprises aux profils candidats · DÉCIDÉ (B)
+Décision : une entreprise peut ouvrir la fiche d'un candidat si le profil est « visible » (le candidat a donné son consentement dans son profil) OU si le candidat a postulé à l'une de ses offres. Un profil « privé » sans candidature reste inaccessible (403).
+Raison : la page `/entreprise/candidats/` (B10) liste les profils visibles ; il faut pouvoir ouvrir leur fiche. Le candidat garde le contrôle : repasser en « privé » retire l'accès, sauf pour les entreprises où il a postulé.
+Testé par : `site/tests/test_candidatures.py::TestProfilCandidatEntreprise`.
+
+## 2026-12-08 · Offres rejetées · DÉCIDÉ (B), à reprendre par A
+Le bouton « Rejeter » écrit `feedback_events.event_type = 'rejet'`. Le site masque ces offres sur la page des recommandations. Le moteur doit aussi les exclure lors du recalcul (`load_excluded` dans `recsys/src/recommend.py`, partie A).
+
+## 2026-12-08 · Questionnaire SUS non passé · DÉCIDÉ (B), limite assumée
+Décision : le questionnaire SUS (étape B12) n'est pas passé avant la soutenance, faute de temps. Aucun score n'est présenté et aucune affirmation sur l'utilisabilité n'est faite. Le protocole reste prêt (`docs/questionnaire_sus.md`).
+Raison : une passation bâclée ou des réponses non vérifiables seraient moins défendables qu'une limite déclarée.
+À dire dans le rapport : les fonctions sont vérifiées (30 scénarios manuels, 147 tests automatiques), l'utilisabilité ne l'est pas encore.
+
+## 2026-12-08 · Migration 004 (droits app_site : photo, envoi des alertes) · DÉCIDÉ (A et B)
+Décision : la migration `db/migrations/004_grant_app_site_photo_alertes.sql` est validée par A (Adama), qui l'applique sur sa base. `notifications` (création) et `alerts.last_checked_at` passent de A à B, car c'est le site qui envoie les alertes (`flask send-alerts`) ; `app_reco` n'écrit pas ces colonnes, la règle « un seul auteur par colonne » reste respectée.
+Vérification : parcours complet T31 en `app_site` (`docs/scenarios_test.md`), 16/16.
+
+
 ## À faire (non datés)
 - Ajouter au plan une tâche « charger `cities` (GeoNames) et renseigner `city_id` des offres », avant A9.
 - Collecte complémentaire d'au moins 300 offres en français : source et validation à définir avec l'encadrant.

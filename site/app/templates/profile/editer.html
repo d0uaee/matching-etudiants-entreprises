@@ -19,7 +19,8 @@
       </div>
     {% endif %}
     <div class="d-flex flex-column gap-2">
-      <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data">
+      <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data"
+            {% if profile.photo_path %}onsubmit="return confirm('Remplacer la photo actuelle ? L\'ancienne sera supprimée.');"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="input-group input-group-sm" style="max-width:320px">
           <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control form-control-sm">

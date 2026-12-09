@@ -3,6 +3,12 @@
 
 Projet 4A n°29, ENSAM Meknès — Pr. Hosni
 
+> **Statut (08/12/2026) : protocole prêt, passation non réalisée.**
+> Faute de temps avant la soutenance, le questionnaire n'a été rempli par aucun participant. Il n'existe donc **aucun score SUS** pour cette plateforme, et l'utilisabilité **n'a pas été validée par des utilisateurs**.
+> Ce qui a été vérifié à la place, sans le remplacer : 30 scénarios de test manuels (`docs/scenarios_test.md`) et 147 tests automatiques. Ils montrent que les fonctions marchent, pas qu'elles sont faciles à utiliser.
+> Suite prévue : faire passer ce protocole à au moins 5 étudiant(e)s de l'ENSAM, puis remplir le tableau de dépouillement ci-dessous.
+> Le message du commit `aeaf970` (« 5 participants ») désigne la taille prévue du tableau, pas des participants réels.
+
 ---
 
 ## Instructions pour l'animateur
@@ -156,6 +162,8 @@ _______________________________________________
 | < 25 | F | Inacceptable |
 
 ### Résultat global
+
+*Non réalisé à ce jour (voir le statut en tête du document) : le tableau ci-dessus est vide, aucun score n'est disponible.*
 
 **Score SUS moyen :** _______ / 100  
 **Niveau :** _______  

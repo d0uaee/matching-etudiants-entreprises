@@ -3,6 +3,8 @@
 Projet 4A n°29 — ENSAM Meknès, encadrant Pr. Hosni.  
 Douae Ahadji (B — site Flask) · Adama Basse (A — moteur de recommandation)
 
+📖 **Documentation complète :** [matching-etudiants-entreprises.readthedocs.io](https://matching-etudiants-entreprises.readthedocs.io/fr/latest/)
+
 ---
 
 ## Prérequis
@@ -49,6 +51,19 @@ Copy-Item db\accounts.sql db\accounts.local.sql
 SOURCE C:/matching-etudiants-entreprises/db/accounts.local.sql;
 ```
 
+Puis appliquer les migrations, dans l'ordre (toujours en root) :
+
+```sql
+SOURCE C:/matching-etudiants-entreprises/db/migrations/001_grant_app_reco_applications.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/002_photo_profil_candidat.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/003_grant_app_site_level_num.sql;
+SOURCE C:/matching-etudiants-entreprises/db/migrations/004_grant_app_site_photo_alertes.sql;
+```
+
+Le site se connecte avec `app_site` (jamais `root`) : c'est ce compte et son mot de passe qui vont dans `DATABASE_URL` (étape 3b).
+
+**Performances (XAMPP) :** le cache MySQL par défaut (16 Mo) est trop petit pour 50 000 offres (recherche de 0,5 à 3 s au lieu de quelques ms). Dans `C:\xampp\mysql\bin\my.ini`, remplacer `innodb_buffer_pool_size=16M` par `innodb_buffer_pool_size=256M`, puis redémarrer MySQL. Mesures dans `docs/securite_checklist.md`, section 9.
+
 Charger les données de démonstration (optionnel) :
 
 ```powershell
@@ -88,6 +103,12 @@ C:\Users\ahadj\anaconda3\python.exe -m flask run
 Ouvrir <http://localhost:5000>.
 
 ### 3d. Tests
+
+Les tests tournent sur une base séparée, `reco_emploi_test` (jamais sur la vraie base : ils refusent de démarrer si le nom ne finit pas par `_test`). Créer ou remettre à zéro cette base une fois :
+
+```powershell
+C:\Users\ahadj\anaconda3\python.exe scripts/create_test_db.py
+```
 
 ```powershell
 C:\Users\ahadj\anaconda3\python.exe -m pytest tests/ -q

@@ -6,6 +6,7 @@ from wtforms.validators import Optional, Length
 
 from app.offers import bp
 from app.db import query_all, query_one, execute
+from app.recherche import condition_mots_cles
 
 
 class ApplicationForm(FlaskForm):
@@ -18,6 +19,7 @@ def index():
     keyword  = request.args.get("q", "").strip()
     contract = request.args.get("contract", "")
     city     = request.args.get("city", "").strip()
+    remote   = request.args.get("remote", "")
     page     = max(1, request.args.get("page", 1, type=int))
     per_page = 20
     offset   = (page - 1) * per_page
@@ -26,14 +28,19 @@ def index():
     params = {}
 
     if keyword:
-        conditions.append("(jo.title LIKE :kw OR jo.description LIKE :kw)")
-        params["kw"] = f"%{keyword}%"
+        # Index FULLTEXT ft_offers (voir app/recherche.py)
+        clause, kw_params = condition_mots_cles(keyword)
+        conditions.append(clause)
+        params.update(kw_params)
     if contract:
         conditions.append("jo.contract = :contract")
         params["contract"] = contract
     if city:
         conditions.append("jo.city LIKE :city")
         params["city"] = f"%{city}%"
+    if remote in ("oui", "hybride"):
+        conditions.append("jo.remote = :remote")
+        params["remote"] = remote
 
     where = " AND ".join(conditions)
 
@@ -63,6 +70,7 @@ def index():
         keyword=keyword,
         contract=contract,
         city=city,
+        remote=remote,
         page=page,
         pages=pages,
         total=total,

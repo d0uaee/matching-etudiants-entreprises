@@ -10,7 +10,8 @@
 {# Onglets par statut #}
 <ul class="nav nav-tabs mb-3">
   {% for s, label in [('en_attente','En attente'),('publiee','Publiées'),
-                       ('fermee','Fermées'),('expiree','Expirées'),('brouillon','Brouillons')] %}
+                       ('fermee','Fermées'),('expiree','Expirées'),('brouillon','Brouillons'),
+                       ('doublon','Doublons')] %}
   <li class="nav-item">
     <a class="nav-link {{ 'active' if status_filter == s }}"
        href="{{ url_for('admin.offres', status=s) }}">
@@ -35,7 +36,7 @@
           <th>Ville</th>
           <th>Source</th>
           <th>Date</th>
-          {% if status_filter == 'en_attente' %}<th>Actions</th>{% endif %}
+          {% if status_filter in ('en_attente', 'publiee') %}<th>Actions</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -47,8 +48,9 @@
           <td class="small text-muted">{{ o.city or '—' }}</td>
           <td><span class="badge bg-light text-dark">{{ o.source }}</span></td>
           <td class="small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
-          {% if status_filter == 'en_attente' %}
+          {% if status_filter in ('en_attente', 'publiee') %}
           <td class="text-nowrap">
+            {% if status_filter == 'en_attente' %}
             <form method="post"
                   action="{{ url_for('admin.publier_offre', offer_id=o.id) }}"
                   class="d-inline">
@@ -62,6 +64,16 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="btn btn-danger btn-sm ms-1">Rejeter</button>
             </form>
+            {% endif %}
+            {% if status_filter == 'publiee' %}
+            <form method="post"
+                  action="{{ url_for('admin.doublon_offre', offer_id=o.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Marquer cette offre comme doublon ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-warning btn-sm">Doublon</button>
+            </form>
+            {% endif %}
           </td>
           {% endif %}
         </tr>

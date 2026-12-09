@@ -41,8 +41,9 @@ def _create_offer_and_reco(pid):
     )
     oid = query_one("SELECT id FROM job_offers WHERE external_id = 'TEST_B6'")["id"]
     expl = json.dumps({
-        "competences_communes": ["Python", "SQL"],
-        "competences_manquantes": ["Docker"],
+        # Clés écrites par le moteur A (commit a52938c) : common_skills / missing_skills
+        "common_skills": ["Python", "SQL"],
+        "missing_skills": ["Docker"],
     })
     execute(
         """
@@ -102,3 +103,34 @@ class TestRecommandations:
             pid=pid, oid=oid,
         )
         assert row is not None
+
+    def test_rejet_masque_offre(self, client):
+        uid, pid = _create_and_login(client)
+        oid = _create_offer_and_reco(pid)
+        r = client.post(f"/recommandations/{oid}/rejeter", follow_redirects=True)
+        assert r.status_code == 200
+        row = query_one(
+            "SELECT id FROM feedback_events WHERE profile_id=:pid AND offer_id=:oid AND event_type='rejet'",
+            pid=pid, oid=oid,
+        )
+        assert row is not None
+        # L'offre rejetée n'apparaît plus dans la liste
+        r = client.get("/recommandations/")
+        assert "Offre Reco B6" not in r.data.decode()
+        # Le rejet déclenche un recalcul du profil (demande Adama A12)
+        row = query_one(
+            "SELECT needs_recompute FROM candidate_profiles WHERE id = :pid",
+            pid=pid,
+        )
+        assert row is not None and row["needs_recompute"] == 1
+
+    def test_impressions_enregistrees(self, client):
+        uid, pid = _create_and_login(client)
+        oid = _create_offer_and_reco(pid)
+        client.get("/recommandations/")
+        row = query_one(
+            "SELECT position_shown FROM feedback_events "
+            "WHERE profile_id=:pid AND offer_id=:oid AND event_type='impression'",
+            pid=pid, oid=oid,
+        )
+        assert row is not None and row["position_shown"] == 1

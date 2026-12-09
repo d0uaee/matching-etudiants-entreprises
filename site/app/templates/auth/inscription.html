@@ -13,7 +13,14 @@
         {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
                       placeholder="vous@exemple.com") }}
         {% for e in form.email.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
+          <div class="invalid-feedback">
+            {% if "déjà utilisée" in e %}
+              Cette adresse est déjà utilisée.
+              <a href="{{ url_for('auth.login') }}" class="fw-semibold" style="color:inherit;text-decoration:underline;">Se connecter ?</a>
+            {% else %}
+              {{ e }}
+            {% endif %}
+          </div>
         {% endfor %}
       </div>
 

@@ -1,0 +1,68 @@
+site_name: Plateforme Matching Étudiants-Entreprises
+site_description: Système de recommandation et site web de mise en relation étudiants-entreprises — Projet 4A ENSAM Meknès
+site_author: Douae Ahadji & Adama Basse
+repo_url: https://github.com/d0uaee/matching-etudiants-entreprises
+repo_name: d0uaee/matching-etudiants-entreprises
+docs_dir: docs
+site_dir: _site
+
+theme:
+  name: material
+  language: fr
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Passer en mode sombre
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Passer en mode clair
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+  icon:
+    repo: fontawesome/brands/github
+
+nav:
+  - Accueil: index.md
+  - Architecture:
+      - Vue d'ensemble: architecture.md
+      - Base de données: donnees.md
+      - Décisions techniques: decisions.md
+  - Moteur de recommandation:
+      - Pipeline A: pipeline_recsys.md
+      - Évaluation (P@5, nDCG): evaluation.md
+  - Site web:
+      - Pipeline B: pipeline_site.md
+      - Guide de déploiement: deploiement.md
+      - Sécurité: securite_checklist.md
+  - Tests & Qualité:
+      - Scénarios de test (30/30): scenarios_test.md
+      - Guide d'annotation: guide_annotation.md
+      - Questionnaire SUS: questionnaire_sus.md
+  - Démonstration: demo_scenario.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - attr_list
+  - md_in_html
+
+plugins:
+  - search:
+      lang: fr

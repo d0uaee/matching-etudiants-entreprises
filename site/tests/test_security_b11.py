@@ -54,7 +54,7 @@ def app_csrf():
     import os
     os.environ.setdefault("SECRET_KEY", "cle-de-test-non-secrete")
     os.environ.setdefault("DATABASE_URL",
-                          "mysql+pymysql://root:@localhost/reco_emploi")
+                          "mysql+pymysql://root:@localhost/reco_emploi_test")
     from app import create_app
     application = create_app("testing")
     application.config["WTF_CSRF_ENABLED"] = True
@@ -72,7 +72,7 @@ def app_rl():
     import os
     os.environ.setdefault("SECRET_KEY", "cle-de-test-non-secrete")
     os.environ.setdefault("DATABASE_URL",
-                          "mysql+pymysql://root:@localhost/reco_emploi")
+                          "mysql+pymysql://root:@localhost/reco_emploi_test")
     from app import create_app
     application = create_app("testing")
     application.config["RATELIMIT_ENABLED"] = True
@@ -268,3 +268,24 @@ class TestEntreesMalveillantes:
     def test_id_negatif_ne_casse_pas_lapp(self, client):
         r = client.get("/offres/-1")
         assert r.status_code in (404, 400)
+
+
+# ---------------------------------------------------------------------------
+# En-têtes HTTP de sécurité (ajoutés le 08/12, app/__init__.py)
+# ---------------------------------------------------------------------------
+
+class TestEnTetesSecurite:
+    def test_en_tetes_presents(self, client):
+        for path in ("/", "/auth/connexion", "/offres/", "/page-qui-n-existe-pas"):
+            r = client.get(path)
+            csp = r.headers.get("Content-Security-Policy", "")
+            assert "default-src 'self'" in csp, path
+            assert "frame-ancestors 'none'" in csp, path
+            assert "object-src 'none'" in csp, path
+            assert r.headers.get("X-Frame-Options") == "DENY", path
+            assert r.headers.get("X-Content-Type-Options") == "nosniff", path
+            assert r.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin", path
+
+    def test_aucune_source_externe_autorisee(self, client):
+        csp = client.get("/").headers["Content-Security-Policy"]
+        assert "http:" not in csp and "https:" not in csp and "*" not in csp
