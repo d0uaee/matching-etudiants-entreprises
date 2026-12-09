@@ -104,14 +104,14 @@ def mark_done(engine, profile_id, version):
         conn.execute(text(sql), params)
 
 
-def take_lock(conn):
+def take_lock(conn, name=LOCK_NAME):
     from sqlalchemy import text
-    return conn.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": LOCK_NAME}).scalar() == 1
+    return conn.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": name}).scalar() == 1
 
 
-def release_lock(conn):
+def release_lock(conn, name=LOCK_NAME):
     from sqlalchemy import text
-    conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK_NAME})
+    conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": name})
 
 
 # --- Programme ----------------------------------------------------------------------------------------------------------
