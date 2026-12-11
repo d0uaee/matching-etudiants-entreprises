@@ -43,6 +43,19 @@ Les vrais mots de passe vont aussi dans le `.env` de chacun, jamais dans GitHub.
 
 J'ai chargé les deux fichiers sur MariaDB 10.11 (il n'y avait pas MySQL 8 sur la machine de test) et lancé 54 vérifications : les droits des deux comptes, les clés uniques, les contraintes CHECK, les suppressions en cascade, la mise à jour conditionnelle de `needs_recompute`, la recherche FULLTEXT. Tout passe. Ça n'a **pas** été essayé sur MySQL 8 : à la première installation, si une erreur apparaît, il faut la signaler.
 
+## Documentation d'API
+
+Ce projet n'expose pas d'API REST externe. Il n'y a pas d'endpoints JSON à documenter au sens d'une API publique ou inter-services — pas de Swagger ni de fichier OpenAPI.
+
+**Pourquoi ?** L'architecture sépare deux processus indépendants :
+
+- Le **moteur de recommandation** (`recsys/`) est un ensemble de scripts batch planifiés. Il lit les profils et les offres, calcule les scores, et écrit ses résultats dans les tables MySQL (`recommendations`, `skill_gaps`). Il ne répond à aucune requête HTTP.
+- Le **site Flask** (`site/`) lit ces tables et les présente aux utilisateurs via des pages HTML rendues côté serveur. Les quelques routes qui retournent du JSON (ex. `/profil/api/skills` pour l'autocomplétion) sont des endpoints internes, utilisés uniquement par le JavaScript de la même page.
+
+**La "frontière d'API" entre A et B, c'est la base MySQL.** Le contrat entre les deux chaînes est entièrement décrit par `schema.sql` et ce fichier README : quelles tables, quelles colonnes, qui écrit, qui lit.
+
+Si le projet devait exposer une vraie API REST (pour une application mobile, par exemple), les routes concernées seraient documentées dans `docs/openapi.yaml`. Ce fichier n'existe pas car ce besoin n'a pas été identifié dans le cahier des charges.
+
 ## Points à décider ensemble
 
 - Les profils de test pour l'évaluation (étape A8) : `app_reco` n'a pas le droit d'écrire dans `candidate_profiles`. Le plus simple est de les charger avec le compte root en local, depuis un fichier SQL.
