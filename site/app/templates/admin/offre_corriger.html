@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Corriger l'offre — {{ offer.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Corriger une offre</h2>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.corrections') }}" class="btn btn-outline-secondary btn-sm">
+      Toutes les corrections
+    </a>
+    <a href="{{ url_for('admin.offres') }}" class="btn btn-outline-secondary btn-sm">← Offres</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="mb-1">{{ offer.title }}</h5>
+    <div class="text-muted small">
+      {{ offer.company_name or '—' }}
+      {% if offer.occupation_label %}
+        · Métier détecté : <strong>{{ offer.occupation_label }}</strong>
+      {% else %}
+        · Aucun métier détecté
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  {# --- Compétences actuelles --- #}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Compétences actuelles</div>
+      <div class="card-body p-0">
+        {% if skills_actuelles %}
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Compétence</th><th>Importance</th><th>Source</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for s in skills_actuelles %}
+            <tr>
+              <td class="small">{{ s.label_fr or s.label_en or s.skill_id }}</td>
+              <td class="small">
+                <span class="badge {{ 'bg-danger' if s.importance == 'requise' else 'bg-secondary' }}">
+                  {{ s.importance }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ s.source }}</td>
+              <td>
+                <form method="POST"
+                      action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="retirer_skill">
+                  <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
+                  <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-1"
+                          title="Proposer le retrait">−</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+          <p class="text-muted text-center py-4 mb-0">Aucune compétence extraite.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# --- Ajouter une compétence --- #}
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header fw-semibold">Proposer l'ajout d'une compétence</div>
+      <div class="card-body">
+        <form method="POST"
+              action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="ajouter_skill">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Compétence à ajouter</label>
+            <select name="skill_id" class="form-select form-select-sm" required>
+              <option value="">— Choisir —</option>
+              {% for sk in skills_dispo %}
+              <option value="{{ sk.id }}">
+                {{ sk.label_fr or sk.label_en }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-success btn-sm">+ Proposer l'ajout</button>
+        </form>
+      </div>
+    </div>
+
+    {# --- Corriger le métier --- #}
+    <div class="card">
+      <div class="card-header fw-semibold">Corriger le métier détecté</div>
+      <div class="card-body">
+        <form method="POST"
+              action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="remplacer_metier">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Nouveau métier</label>
+            <select name="new_occupation_id" class="form-select form-select-sm" required>
+              <option value="">— Choisir —</option>
+              {% for occ in occupations_dispo %}
+              <option value="{{ occ.id }}"
+                      {{ 'selected' if occ.id == offer.occupation_id }}>
+                {{ occ.label_fr }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-warning btn-sm">Proposer la correction</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# --- Historique des corrections pour cette offre --- #}
+{% if corrections_en_cours %}
+<div class="card mt-4">
+  <div class="card-header fw-semibold">Corrections récentes sur cette offre</div>
+  <div class="card-body p-0">
+    <table class="table table-sm mb-0">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Type</th><th>Action</th><th>Détail</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        {% for c in corrections_en_cours %}
+        <tr>
+          <td class="small text-muted">
+            {{ c.created_at.strftime('%d/%m/%Y') if c.created_at }}
+          </td>
+          <td class="small">{{ c.kind }}</td>
+          <td class="small">{{ c.action }}</td>
+          <td class="small text-muted">
+            {{ c.skill_label or (c.old_value ~ ' → ' ~ c.new_value if c.old_value) or '—' }}
+          </td>
+          <td class="small">
+            <span class="badge {{ 'bg-warning text-dark' if c.status == 'en_attente'
+                                   else ('bg-success' if c.status == 'validee'
+                                   else 'bg-secondary') }}">
+              {{ c.status }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

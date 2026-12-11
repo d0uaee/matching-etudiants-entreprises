@@ -61,7 +61,7 @@
 </div>
 
 {# Actions rapides #}
-<div class="d-flex gap-2 mb-4">
+<div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{{ url_for('admin.offres') }}" class="btn btn-warning btn-sm">
     Modérer les offres
     {% if stats.nb_en_attente > 0 %}
@@ -69,6 +69,12 @@
     {% endif %}
   </a>
   <a href="{{ url_for('admin.comptes') }}" class="btn btn-outline-primary btn-sm">Gérer les comptes</a>
+  <a href="{{ url_for('admin.corrections') }}" class="btn btn-outline-info btn-sm">
+    Corrections humaines
+    {% if stats.nb_corrections_attente > 0 %}
+      <span class="badge bg-info ms-1">{{ stats.nb_corrections_attente }}</span>
+    {% endif %}
+  </a>
 </div>
 
 {# Journal d'audit #}

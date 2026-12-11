@@ -82,6 +82,13 @@
           <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}"
              class="btn btn-primary btn-sm mt-2">Voir</a>
           <form method="POST"
+                action="{{ url_for('reco.pertinent', offer_id=r.offer_id) }}"
+                class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-success btn-sm mt-2"
+                    title="Cette offre correspond à mon profil">✓ Pertinent</button>
+          </form>
+          <form method="POST"
                 action="{{ url_for('reco.rejeter', offer_id=r.offer_id) }}"
                 class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

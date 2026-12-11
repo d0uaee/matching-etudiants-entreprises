@@ -95,10 +95,28 @@ def voir(offer_id):
     return redirect(url_for("offers.detail", offer_id=offer_id))
 
 
+@bp.route("/<int:offer_id>/pertinent", methods=["POST"])
+@role_required("candidat")
+def pertinent(offer_id):
+    """Enregistre un retour positif dans le registre des corrections."""
+    profile_id = _get_profile_id(current_user.id)
+    if profile_id:
+        execute(
+            """
+            INSERT INTO corrections
+                (kind, offer_id, profile_id, action, corrected_by)
+            VALUES ('pertinence', :oid, :pid, 'pertinent', :uid)
+            """,
+            oid=offer_id, pid=profile_id, uid=current_user.id,
+        )
+    flash("Merci pour votre retour !", "success")
+    return redirect(url_for("reco.index"))
+
+
 @bp.route("/<int:offer_id>/rejeter", methods=["POST"])
 @role_required("candidat")
 def rejeter(offer_id):
-    """Enregistre un rejet — l'offre disparaît des futures recommandations."""
+    """Rejet : masque l'offre, marque needs_recompute, enregistre une correction."""
     profile_id = _get_profile_id(current_user.id)
     if profile_id:
         with engine.begin() as conn:
@@ -113,6 +131,14 @@ def rejeter(offer_id):
             conn.execute(
                 text("UPDATE candidate_profiles SET needs_recompute = 1 WHERE id = :pid"),
                 {"pid": profile_id},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO corrections
+                    (kind, offer_id, profile_id, action, corrected_by)
+                VALUES ('pertinence', :oid, :pid, 'non_pertinent', :uid)
+                """),
+                {"oid": offer_id, "pid": profile_id, "uid": current_user.id},
             )
     flash("Offre masquée de vos recommandations.", "info")
     return redirect(url_for("reco.index"))
