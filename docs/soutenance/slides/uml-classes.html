@@ -1,0 +1,107 @@
+<section id="uml-classes">
+  <p class="eyebrow">Modélisation UML</p>
+  <h2>Diagramme de classes</h2>
+  <svg width="1664" height="540" viewBox="0 0 1664 540" aria-label="Diagramme de classes : User parent de CandidateProfile et Company, relations Application et Recommendation vers JobOffer, Alert liée à CandidateProfile">
+    <defs>
+      <marker id="generalize" markerWidth="14" markerHeight="11" refX="13" refY="5.5" orient="auto">
+        <polygon points="0,0 13,5.5 0,11" fill="#F5F7FA" stroke="#374151" stroke-width="1.5"/>
+      </marker>
+      <marker id="navag" markerWidth="11" markerHeight="8" refX="10" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+      </marker>
+    </defs>
+    <!-- Inheritance lines -->
+    <line x1="210" y1="190" x2="720" y2="110" stroke="#374151" stroke-width="1.5" marker-end="url(#generalize)"/>
+    <line x1="1370" y1="190" x2="830" y2="110" stroke="#374151" stroke-width="1.5" marker-end="url(#generalize)"/>
+    <!-- CandidateProfile → Alert -->
+    <line x1="160" y1="360" x2="160" y2="430" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#navag)"/>
+    <text x="168" y="398" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <text x="168" y="425" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <!-- CandidateProfile → Recommendation -->
+    <line x1="220" y1="360" x2="450" y2="430" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#navag)"/>
+    <text x="230" y="390" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <text x="400" y="428" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <!-- CandidateProfile → Application -->
+    <line x1="380" y1="360" x2="790" y2="430" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#navag)"/>
+    <text x="430" y="386" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <text x="745" y="428" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <!-- Company → JobOffer -->
+    <line x1="1370" y1="320" x2="1200" y2="430" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#navag)"/>
+    <text x="1326" y="358" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <text x="1198" y="425" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <!-- Application → JobOffer -->
+    <line x1="940" y1="478" x2="1030" y2="478" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#navag)"/>
+    <text x="944" y="470" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <text x="994" y="470" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <!-- Recommendation → JobOffer (curved) -->
+    <path d="M610,488 C750,530 920,530 1030,500" stroke="#94A3B8" stroke-width="1.5" fill="none" marker-end="url(#navag)"/>
+    <text x="590" y="480" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">0..*</text>
+    <text x="1032" y="528" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">1</text>
+    <!-- === CLASS BOXES === -->
+    <!-- USER -->
+    <rect x="620" y="10" width="310" height="26" rx="4" fill="#2563EB"/>
+    <rect x="620" y="36" width="310" height="74" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <rect x="620" y="10" width="310" height="100" rx="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="775" y="29" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="18" font-weight="700" fill="white">User</text>
+    <text x="634" y="56" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">- id : int {PK}</text>
+    <text x="634" y="76" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">- email : string</text>
+    <text x="634" y="96" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">- role : {candidat | entreprise | admin}</text>
+    <!-- CANDIDATEPROFILE -->
+    <rect x="40" y="190" width="340" height="26" rx="4" fill="#1D4ED8"/>
+    <rect x="40" y="216" width="340" height="144" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <rect x="40" y="190" width="340" height="170" rx="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="210" y="209" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="17" font-weight="700" fill="white">CandidateProfile</text>
+    <text x="54" y="236" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- user_id : int {FK}</text>
+    <text x="54" y="256" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- full_name : string</text>
+    <text x="54" y="276" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- skills : text</text>
+    <text x="54" y="296" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- cv_path : string</text>
+    <line x1="40" y1="308" x2="380" y2="308" stroke="#BFDBFE" stroke-width="1"/>
+    <text x="54" y="326" font-family="Inter,Arial,sans-serif" font-size="16" fill="#2563EB">+ generate_pdf() : PDF</text>
+    <text x="54" y="346" font-family="Inter,Arial,sans-serif" font-size="16" fill="#2563EB">+ edit_profile() : void</text>
+    <!-- COMPANY -->
+    <rect x="1200" y="190" width="340" height="26" rx="4" fill="#1D4ED8"/>
+    <rect x="1200" y="216" width="340" height="104" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <rect x="1200" y="190" width="340" height="130" rx="4" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="1370" y="209" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="18" font-weight="700" fill="white">Company</text>
+    <text x="1214" y="236" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- user_id : int {FK}</text>
+    <text x="1214" y="256" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- company_name : string</text>
+    <text x="1214" y="276" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- sector : string</text>
+    <line x1="1200" y1="288" x2="1540" y2="288" stroke="#BFDBFE" stroke-width="1"/>
+    <text x="1214" y="308" font-family="Inter,Arial,sans-serif" font-size="16" fill="#2563EB">+ publish_offer() : void</text>
+    <!-- ALERT -->
+    <rect x="40" y="430" width="240" height="26" rx="4" fill="#047857"/>
+    <rect x="40" y="456" width="240" height="64" fill="white" stroke="#047857" stroke-width="1.5"/>
+    <rect x="40" y="430" width="240" height="90" rx="4" fill="none" stroke="#047857" stroke-width="1.5"/>
+    <text x="160" y="449" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="17" font-weight="700" fill="white">Alert</text>
+    <text x="54" y="474" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- keywords : string</text>
+    <text x="54" y="494" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- frequency : enum</text>
+    <text x="54" y="514" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- active : bool</text>
+    <!-- RECOMMENDATION -->
+    <rect x="310" y="430" width="300" height="26" rx="4" fill="#6D28D9"/>
+    <rect x="310" y="456" width="300" height="84" fill="white" stroke="#6D28D9" stroke-width="1.5"/>
+    <rect x="310" y="430" width="300" height="110" rx="4" fill="none" stroke="#6D28D9" stroke-width="1.5"/>
+    <text x="460" y="449" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="17" font-weight="700" fill="white">Recommendation</text>
+    <text x="324" y="474" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- score : float <tspan fill="#6D28D9">[A]</tspan></text>
+    <text x="324" y="494" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- explanation : text <tspan fill="#6D28D9">[A]</tspan></text>
+    <text x="324" y="514" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- confidence : float <tspan fill="#6D28D9">[A]</tspan></text>
+    <!-- APPLICATION -->
+    <rect x="650" y="430" width="290" height="26" rx="4" fill="#0369A1"/>
+    <rect x="650" y="456" width="290" height="84" fill="white" stroke="#0369A1" stroke-width="1.5"/>
+    <rect x="650" y="430" width="290" height="110" rx="4" fill="none" stroke="#0369A1" stroke-width="1.5"/>
+    <text x="795" y="449" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="17" font-weight="700" fill="white">Application</text>
+    <text x="664" y="474" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- user_id : int {FK}</text>
+    <text x="664" y="494" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- offer_id : int {FK}</text>
+    <text x="664" y="514" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- status : string</text>
+    <!-- JOBOFFER -->
+    <rect x="1030" y="430" width="320" height="26" rx="4" fill="#047857"/>
+    <rect x="1030" y="456" width="320" height="84" fill="white" stroke="#047857" stroke-width="1.5"/>
+    <rect x="1030" y="430" width="320" height="110" rx="4" fill="none" stroke="#047857" stroke-width="1.5"/>
+    <text x="1190" y="449" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="17" font-weight="700" fill="white">JobOffer</text>
+    <text x="1044" y="474" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- title : string</text>
+    <text x="1044" y="494" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- contract_type : string</text>
+    <text x="1044" y="514" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151">- lang : string <tspan fill="#6D28D9">[A]</tspan></text>
+    <!-- Legend note -->
+    <text x="1370" y="520" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="16" fill="#6D28D9" font-style="italic">[A] = écrit par la chaîne A uniquement</text>
+  </svg>
+  <aside>Diagramme de classes UML. User est parent (généralisation) de CandidateProfile et Company. Application et Recommendation créent des associations entre CandidateProfile et JobOffer. Les attributs marqués [A] sont en écriture exclusive pour le moteur de recommandation (chaîne A, utilisateur app_reco).</aside>
+</section>

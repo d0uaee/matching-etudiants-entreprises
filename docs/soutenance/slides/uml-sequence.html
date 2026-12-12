@@ -1,0 +1,73 @@
+<section id="uml-sequence">
+  <p class="eyebrow">Modélisation UML</p>
+  <h2>Diagramme de séquence — Connexion et recommandations</h2>
+  <svg width="1664" height="480" viewBox="0 0 1664 480" aria-label="Diagramme de séquence : flux de connexion puis consultation des recommandations entre le Candidat, Flask App et MySQL">
+    <!-- Participant positions: cx = 200, 580, 980, 1380 -->
+    <!-- Lifelines -->
+    <line x1="200" y1="70" x2="200" y2="470" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="600" y1="70" x2="600" y2="470" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="1000" y1="70" x2="1000" y2="470" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5,4"/>
+    <line x1="1400" y1="70" x2="1400" y2="470" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5,4"/>
+    <!-- Participant boxes -->
+    <rect x="90" y="10" width="220" height="50" rx="6" fill="white" stroke="#2563EB" stroke-width="2"/>
+    <text x="200" y="40" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="20" font-weight="700" fill="#2563EB">:Candidat</text>
+    <rect x="490" y="10" width="220" height="50" rx="6" fill="white" stroke="#2563EB" stroke-width="2"/>
+    <text x="600" y="40" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="20" font-weight="700" fill="#2563EB">:FlaskApp</text>
+    <rect x="890" y="10" width="220" height="50" rx="6" fill="white" stroke="#B45309" stroke-width="2"/>
+    <text x="1000" y="40" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="20" font-weight="700" fill="#B45309">:MySQL</text>
+    <rect x="1290" y="10" width="220" height="50" rx="6" fill="#EFF6FF" stroke="#6D28D9" stroke-width="2"/>
+    <text x="1400" y="40" text-anchor="middle" font-family="Space Grotesk,Arial,sans-serif" font-size="20" font-weight="700" fill="#6D28D9">:MoteurA</text>
+    <!-- Defs for arrows -->
+    <defs>
+      <marker id="seq-arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <polygon points="0,2 9,4 0,6" fill="#374151"/>
+      </marker>
+      <marker id="seq-ret" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto">
+        <polygon points="10,2 1,4 10,6" fill="#94A3B8"/>
+      </marker>
+    </defs>
+    <!-- === Message 1: Candidat → Flask: POST /connexion -->
+    <line x1="200" y1="90" x2="590" y2="90" stroke="#374151" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="395" y="82" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">POST /connexion {email, mdp}</text>
+    <!-- === Message 2: Flask → MySQL: SELECT user -->
+    <line x1="600" y1="116" x2="990" y2="116" stroke="#374151" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="795" y="108" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">SELECT * FROM users WHERE email=?</text>
+    <!-- === Message 3: MySQL → Flask: User record (dashed return) -->
+    <line x1="1000" y1="140" x2="610" y2="140" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seq-ret)"/>
+    <text x="795" y="132" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#94A3B8" font-style="italic">user record</text>
+    <!-- === Self-call: Flask: bcrypt.check_password_hash() -->
+    <path d="M600,160 L640,160 L640,186 L610,186" stroke="#374151" stroke-width="1.5" fill="none" marker-end="url(#seq-arr)"/>
+    <text x="680" y="176" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">bcrypt.check() → OK</text>
+    <!-- === Message 4: Flask → Candidat: 302 Redirect, Set cookie -->
+    <line x1="600" y1="204" x2="210" y2="204" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seq-ret)"/>
+    <text x="400" y="196" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#94A3B8" font-style="italic">302 Redirect, Set session cookie</text>
+    <!-- === Message 5: Candidat → Flask: GET /recommandations -->
+    <line x1="200" y1="236" x2="590" y2="236" stroke="#374151" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="395" y="228" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">GET /recommandations</text>
+    <!-- === Message 6: Flask → MySQL: SELECT recommendations -->
+    <line x1="600" y1="262" x2="990" y2="262" stroke="#374151" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="795" y="254" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">SELECT * FROM recommendations WHERE user_id=X</text>
+    <!-- === ALT frame === -->
+    <rect x="440" y="278" width="750" height="140" rx="4" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="8,3"/>
+    <rect x="440" y="278" width="100" height="22" rx="3" fill="#E2E8F0"/>
+    <text x="444" y="294" font-family="Space Grotesk,Arial,sans-serif" font-size="16" fill="#374151">alt</text>
+    <line x1="440" y1="348" x2="1190" y2="348" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- Alt branch 1: calculées -->
+    <text x="450" y="314" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151" font-style="italic">[recommandations disponibles]</text>
+    <line x1="1000" y1="324" x2="610" y2="324" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seq-ret)"/>
+    <text x="795" y="316" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#94A3B8" font-style="italic">[ {score, offer_id, explanation} × 5 ]</text>
+    <!-- Alt branch 2: non calculées -->
+    <text x="450" y="368" font-family="Inter,Arial,sans-serif" font-size="16" fill="#374151" font-style="italic">[liste vide]</text>
+    <line x1="1000" y1="388" x2="610" y2="388" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seq-ret)"/>
+    <text x="795" y="380" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#94A3B8" font-style="italic">[ ]</text>
+    <!-- Flask → Candidat response -->
+    <line x1="600" y1="430" x2="210" y2="430" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seq-ret)"/>
+    <text x="395" y="422" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#94A3B8" font-style="italic">200 OK — page recommandations</text>
+    <!-- Note: Moteur calcule en tâche de fond -->
+    <rect x="1210" y="278" width="400" height="52" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1"/>
+    <text x="1410" y="298" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#6D28D9">Moteur A calcule</text>
+    <text x="1410" y="318" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#6D28D9">en tâche de fond</text>
+    <line x1="1210" y1="304" x2="1200" y2="304" stroke="#6D28D9" stroke-width="1" stroke-dasharray="4,3"/>
+  </svg>
+  <aside>Diagramme de séquence : connexion puis consultation des recommandations. Flask vérifie le mot de passe avec bcrypt, pose un cookie de session, puis interroge la table recommendations. Le cadre alt montre les deux cas : recommandations disponibles (top-5 renvoyé) ou pas encore calculées (liste vide → message d'attente). Le Moteur A calcule en tâche de fond.</aside>
+</section>

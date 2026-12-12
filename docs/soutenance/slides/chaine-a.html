@@ -1,0 +1,46 @@
+<section id="chaine-a">
+  <p class="eyebrow">Chaîne A · Adama Basse</p>
+  <h2>Moteur de recommandation</h2>
+  <div class="pipeline">
+    <div class="step">
+      <span class="step-num">A1</span>
+      Import<br>Kaggle
+      <span class="step-sub">49 885 offres</span>
+    </div>
+    <span class="pipe-arrow">→</span>
+    <div class="step">
+      <span class="step-num">A2–4</span>
+      Extraction<br>NLP
+      <span class="step-sub">compétences, titres</span>
+    </div>
+    <span class="pipe-arrow">→</span>
+    <div class="step">
+      <span class="step-num">A5–7</span>
+      Représen­tations
+      <span class="step-sub">TF-IDF · Word2Vec</span>
+    </div>
+    <span class="pipe-arrow">→</span>
+    <div class="step">
+      <span class="step-num">A8–10</span>
+      Scoring
+      <span class="step-sub">cosine similarity</span>
+    </div>
+    <span class="pipe-arrow">→</span>
+    <div class="step">
+      <span class="step-num">A11–13</span>
+      Évaluation
+      <span class="step-sub">P@5 · NDCG@5</span>
+    </div>
+  </div>
+  <div style="margin-top:48px;display:flex;gap:40px;">
+    <div class="card" style="flex:1;">
+      <h3>Corrections humaines (B7)</h3>
+      <p>L'encadrant ou l'admin valide ou rejette les recommandations via l'interface. Ces retours alimentent la table <code>corrections</code> que le moteur intègre pour améliorer le classement.</p>
+    </div>
+    <div class="card teal" style="flex:1;">
+      <h3>Contrat MySQL</h3>
+      <p>Le moteur écrit uniquement dans les colonnes qui lui appartiennent : <code>recommendations</code>, <code>lang</code> (job_offers), <code>skills</code>. Le site ne touche pas à ces colonnes.</p>
+    </div>
+  </div>
+  <aside>Pipeline en 13 étapes : import Kaggle, nettoyage, extraction de compétences par NLP, vectorisation, scoring, explications et évaluation sur jeu de test. Les corrections humaines saisies dans le site rebouclent sur le moteur.</aside>
+</section>

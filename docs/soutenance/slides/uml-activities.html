@@ -1,0 +1,90 @@
+<section id="uml-activities">
+  <p class="eyebrow">Modélisation UML</p>
+  <h2>Diagramme d'activités — Processus de recommandation</h2>
+  <svg width="1664" height="480" viewBox="0 0 1664 480" aria-label="Diagramme d'activités : processus de consultation des recommandations, du début à la fin en passant par les décisions et feedback">
+    <defs>
+      <marker id="act-arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <polygon points="0,2 9,4 0,6" fill="#374151"/>
+      </marker>
+    </defs>
+    <!-- === NODES positioned in a 2-column layout === -->
+    <!-- Left flow: main happy path -->
+    <!-- Start node -->
+    <circle cx="300" cy="30" r="16" fill="#1E293B"/>
+    <line x1="300" y1="46" x2="300" y2="78" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <!-- Action: Candidat ouvre la page /recommandations -->
+    <rect x="150" y="80" width="300" height="52" rx="26" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="300" y="108" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="18" fill="#374151">Ouvrir /recommandations</text>
+    <line x1="300" y1="132" x2="300" y2="164" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <!-- Action: Flask vérifie la session -->
+    <rect x="150" y="166" width="300" height="52" rx="26" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="300" y="194" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="18" fill="#374151">Flask vérifie la session</text>
+    <line x1="300" y1="218" x2="300" y2="250" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <!-- Decision: Connecté? -->
+    <polygon points="300,252 390,296 300,340 210,296" fill="white" stroke="#374151" stroke-width="1.5"/>
+    <text x="300" y="302" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">Connecté ?</text>
+    <!-- Non → redirect connexion (right branch) -->
+    <line x1="390" y1="296" x2="560" y2="296" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <text x="470" y="286" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#E11D48">Non</text>
+    <rect x="562" y="270" width="260" height="52" rx="26" fill="white" stroke="#E11D48" stroke-width="1.5"/>
+    <text x="692" y="298" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">Redirect /connexion</text>
+    <!-- End path (non) -->
+    <line x1="692" y1="322" x2="692" y2="354" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <circle cx="692" cy="362" r="12" fill="white" stroke="#1E293B" stroke-width="3"/>
+    <circle cx="692" cy="362" r="7" fill="#1E293B"/>
+    <!-- Oui → continue -->
+    <line x1="300" y1="340" x2="300" y2="372" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <text x="316" y="362" font-family="Inter,Arial,sans-serif" font-size="17" fill="#16A34A">Oui</text>
+    <!-- Action: Requête BDD -->
+    <rect x="150" y="374" width="300" height="52" rx="26" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="300" y="402" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="18" fill="#374151">SELECT recommendations</text>
+    <!-- Decision: Résultats? (column 2 start) -->
+    <line x1="450" y1="400" x2="680" y2="400" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <polygon points="800,400 920,440 800,480 680,440" fill="white" stroke="#374151" stroke-width="1.5"/>
+    <text x="800" y="446" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">Calculées ?</text>
+    <!-- Non → Afficher message attente -->
+    <line x1="800" y1="400" x2="800" y2="370" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <text x="816" y="390" font-family="Inter,Arial,sans-serif" font-size="17" fill="#E11D48">Non</text>
+    <rect x="650" y="308" width="300" height="52" rx="26" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1.5"/>
+    <text x="800" y="336" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">Afficher « en cours de calcul »</text>
+    <!-- End path (non-calculées) -->
+    <line x1="800" y1="308" x2="800" y2="260" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <circle cx="800" cy="248" r="12" fill="white" stroke="#1E293B" stroke-width="3"/>
+    <circle cx="800" cy="248" r="7" fill="#1E293B"/>
+    <!-- Oui → Afficher top-5 -->
+    <line x1="920" y1="440" x2="1070" y2="440" stroke="#374151" stroke-width="2" marker-end="url(#act-arr)"/>
+    <text x="1000" y="430" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#16A34A">Oui</text>
+    <rect x="1072" y="414" width="280" height="52" rx="26" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="1212" y="442" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="18" fill="#374151">Afficher top-5 avec scores</text>
+    <!-- Action: Candidat donne feedback -->
+    <line x1="1212" y1="414" x2="1212" y2="362" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <rect x="1062" y="310" width="300" height="52" rx="26" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="1212" y="338" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="18" fill="#374151">Candidat donne feedback</text>
+    <!-- Decision: Pertinent? -->
+    <line x1="1212" y1="310" x2="1212" y2="276" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <polygon points="1212,210 1310,254 1212,298 1114,254" fill="white" stroke="#374151" stroke-width="1.5"/>
+    <text x="1212" y="260" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">Pertinent ?</text>
+    <!-- Oui → enregistrer accepted -->
+    <line x1="1310" y1="254" x2="1420" y2="254" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <text x="1370" y="244" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#16A34A">Oui</text>
+    <rect x="1422" y="228" width="220" height="52" rx="26" fill="white" stroke="#16A34A" stroke-width="1.5"/>
+    <text x="1532" y="256" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">verdict = accepted</text>
+    <!-- Non → enregistrer rejected -->
+    <line x1="1212" y1="210" x2="1212" y2="168" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <text x="1228" y="192" font-family="Inter,Arial,sans-serif" font-size="17" fill="#E11D48">Non</text>
+    <rect x="1062" y="116" width="300" height="52" rx="26" fill="white" stroke="#E11D48" stroke-width="1.5"/>
+    <text x="1212" y="144" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">verdict = rejected</text>
+    <!-- Both → INSERT corrections -->
+    <line x1="1532" y1="228" x2="1532" y2="150" stroke="#374151" stroke-width="1.5"/>
+    <line x1="1532" y1="150" x2="1442" y2="150" stroke="#374151" stroke-width="1.5"/>
+    <line x1="1362" y1="150" x2="1212" y2="142" stroke="#374151" stroke-width="1.5"/>
+    <rect x="1062" y="52" width="300" height="52" rx="26" fill="white" stroke="#6D28D9" stroke-width="1.5"/>
+    <line x1="1212" y1="116" x2="1212" y2="104" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <text x="1212" y="80" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" fill="#374151">INSERT INTO corrections</text>
+    <!-- End -->
+    <line x1="1212" y1="52" x2="1212" y2="30" stroke="#374151" stroke-width="1.5" marker-end="url(#act-arr)"/>
+    <circle cx="1212" cy="18" r="12" fill="white" stroke="#1E293B" stroke-width="3"/>
+    <circle cx="1212" cy="18" r="7" fill="#1E293B"/>
+  </svg>
+  <aside>Diagramme d'activités : le candidat ouvre la page des recommandations. Flask vérifie la session. Si non connecté → redirect connexion. Si connecté, Flask interroge la table recommendations : si vide → message « en cours de calcul » ; si présentes → affiche top-5. Le candidat donne un feedback qui est enregistré dans la table corrections.</aside>
+</section>
