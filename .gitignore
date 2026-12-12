@@ -2,6 +2,11 @@
 .claude/
 pour_adama/
 
+# Dumps de base de données (générés localement, jamais dans Git)
+dump_data.sql
+dump_clean.sql
+*.dump.sql
+
 # secrets et fichiers locaux : jamais dans GitHub
 .env
 db/accounts.local.sql
