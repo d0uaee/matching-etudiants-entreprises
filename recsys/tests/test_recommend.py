@@ -158,6 +158,7 @@ def test_write_replaces_then_inserts_with_json(monkeypatch):
     fake = types.ModuleType("sqlalchemy")
     fake.text = lambda s: s                                             # sans la vraie bibliothèque : on teste seulement la logique
     monkeypatch.setitem(sys.modules, "sqlalchemy", fake)
+    monkeypatch.setattr(rc, "has_confidence_column", lambda engine: False)
     eng = FakeEngine()
     recs = [{"offer_id": 7, "rank": 1, "score": 0.5, "explanation": {"summary": "é"}}]
     rc.write_recommendations(eng, 12, recs)
@@ -183,3 +184,21 @@ def test_fill_demo_writes_skills_and_occupations(monkeypatch):
     assert eng.log[2][1] == [{"p": 1, "s": 10, "l": 3}, {"p": 1, "s": 11, "l": 3}]
     assert eng.log[3][1] == [{"p": 1, "o": 5, "r": 1}, {"p": 1, "o": 6, "r": 2}]
     assert set(rc.DEMO_PERSONAS) == {"alice", "brahim", "celine"}
+
+
+
+def test_confidence_written_only_when_column_exists(monkeypatch):
+    import sys
+    import types
+    fake = types.ModuleType("sqlalchemy")
+    fake.text = lambda s: s
+    monkeypatch.setitem(sys.modules, "sqlalchemy", fake)
+    recs = [{"offer_id": 7, "rank": 1, "score": 0.5, "confidence": 0.61, "explanation": {"summary": "x"}}]
+    monkeypatch.setattr(rc, "has_confidence_column", lambda engine: True)
+    with_col = FakeEngine()
+    rc.write_recommendations(with_col, 1, recs)
+    assert ", confidence)" in with_col.log[1][0] and with_col.log[1][1][0]["c"] == 0.61
+    monkeypatch.setattr(rc, "has_confidence_column", lambda engine: False)
+    without = FakeEngine()
+    rc.write_recommendations(without, 1, recs)
+    assert "confidence" not in without.log[1][0] and "c" not in without.log[1][1][0]

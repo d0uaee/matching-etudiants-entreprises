@@ -1,0 +1,56 @@
+# Moteur de recommandation + sa base MySQL dédiée (directive 4 : conteneurs isolés, une base par microservice).
+#
+# En simple : deux « boîtes » reliées par un réseau privé.
+#   db     : MySQL 8, sa base vit dans le volume « dbdata » (elle survit aux redémarrages).
+#   engine : le moteur (Dockerfile) ; il lance toutes les 2 min / 10 min / chaque semaine ses scripts et parle à « db ».
+#
+# Premier lancement (depuis recsys/) :
+#   1. copier docker.env.example en docker.env et y choisir les trois mots de passe (lettres et chiffres seulement) ;
+#   2. docker compose --env-file docker.env up -d --build
+#   3. charger les données une fois (voir README) ; ensuite le moteur travaille tout seul.
+# Arrêter : docker compose --env-file docker.env down   (ajouter -v SUPPRIME la base : à éviter).
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?définir DB_ROOT_PASSWORD dans docker.env}
+      MYSQL_DATABASE: reco_emploi
+      DB_RECO_PASSWORD: ${DB_RECO_PASSWORD:?définir DB_RECO_PASSWORD dans docker.env}
+      DB_SITE_PASSWORD: ${DB_SITE_PASSWORD:?définir DB_SITE_PASSWORD dans docker.env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ../db:/db:ro                                              # schéma, comptes, migrations
+      - ../db/docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    ports:
+      - "127.0.0.1:3307:3306"                                     # accès depuis ton PC : port 3307 (3306 est pris par ton MySQL local)
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  engine:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: reco_emploi
+      DB_USER: app_reco
+      DB_PASS: ${DB_RECO_PASSWORD}
+    volumes:
+      - ./models:/app/models                                      # embeddings en cache, index BM25
+      - ./data:/app/data
+      - ./resources:/app/resources
+      - ./logs:/app/logs
+      - hfcache:/root/.cache/huggingface                          # modèle de phrases téléchargé une seule fois
+
+volumes:
+  dbdata:
+  hfcache:

@@ -28,6 +28,7 @@ import numpy as np
 
 import config
 from src import features as ft
+from src.confidence import confidence_for
 from src import retrieve as rt
 
 ENGINE_VERSION = "s1-mmr-v1"     # écrit dans recommendations.engine_version : permet de savoir quelle version a calculé la ligne
@@ -203,6 +204,7 @@ def recommend(corpus, profile, labels=None, k=LIST_SIZE, lam=LAMBDA, weights=Non
     for rank, pos in enumerate(chosen, start=1):
         i = order[pos]
         out.append({"offer_id": int(corpus.ids[rows[i]]), "rank": rank, "score": float(scores[i]),
+                    "confidence": confidence_for(float(scores[i])),      # None tant que `python -m src.confidence fit` n'a pas été lancé
                     "explanation": explanation(corpus, rows[i], profile, feats[i], weights, labels, baseline=baseline)})
     return out
 
@@ -217,16 +219,35 @@ def list_diversity(corpus, offer_ids):
 
 
 # --- 5. Base de données ------------------------------------------------------------------------------------------------
+_COLUMN_CACHE = {}
+
+
+def has_confidence_column(engine):
+    """True si la table recommendations a la colonne `confidence` (migration 006). Évite de casser les tâches planifiées
+    tant que la migration n'a pas été appliquée."""
+    key = id(engine)
+    if key not in _COLUMN_CACHE:
+        from sqlalchemy import inspect
+        _COLUMN_CACHE[key] = any(c["name"] == "confidence" for c in inspect(engine).get_columns("recommendations"))
+    return _COLUMN_CACHE[key]
+
+
 def write_recommendations(engine, profile_id, recs, version=ENGINE_VERSION):
     """Remplace TOUTES les lignes du profil par la nouvelle liste, en une seule transaction (tout ou rien)."""
     from sqlalchemy import text
+    with_confidence = has_confidence_column(engine)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM recommendations WHERE profile_id = :p"), {"p": profile_id})
         if recs:
-            conn.execute(text("INSERT INTO recommendations (profile_id, offer_id, rank_pos, score, explanation, engine_version) "
-                              "VALUES (:p, :o, :r, :s, :e, :v)"),
+            columns = "profile_id, offer_id, rank_pos, score, explanation, engine_version"
+            values = ":p, :o, :r, :s, :e, :v"
+            if with_confidence:
+                columns += ", confidence"
+                values += ", :c"
+            conn.execute(text(f"INSERT INTO recommendations ({columns}) VALUES ({values})"),
                          [{"p": profile_id, "o": r["offer_id"], "r": r["rank"], "s": r["score"],
-                           "e": json.dumps(r["explanation"], ensure_ascii=False), "v": version} for r in recs])
+                           "e": json.dumps(r["explanation"], ensure_ascii=False), "v": version,
+                           **({"c": r.get("confidence")} if with_confidence else {})} for r in recs])
 
 
 def load_companies(corpus, engine):

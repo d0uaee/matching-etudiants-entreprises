@@ -1,0 +1,10 @@
+{
+  "a": 12.1914,
+  "b": -4.5333,
+  "relevant_from": 1.0,
+  "dev_pairs": 858,
+  "test_pairs": 731,
+  "brier_test": 0.1089,
+  "brier_test_raw": 0.188,
+  "ece_test": 0.041
+}
