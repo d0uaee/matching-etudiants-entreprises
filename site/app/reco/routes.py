@@ -22,7 +22,7 @@ def index():
     if profile_id:
         rows = query_all(
             """
-            SELECT r.rank_pos, r.score, r.explanation, r.computed_at,
+            SELECT r.rank_pos, r.score, r.confidence, r.explanation, r.computed_at,
                    jo.id AS offer_id, jo.title, jo.company_name, jo.city,
                    jo.country, jo.contract, jo.remote, jo.deadline, jo.source_url
               FROM recommendations r
@@ -101,13 +101,18 @@ def pertinent(offer_id):
     """Enregistre un retour positif dans le registre des corrections."""
     profile_id = _get_profile_id(current_user.id)
     if profile_id:
+        conf_row = query_one(
+            "SELECT confidence FROM recommendations WHERE profile_id = :pid AND offer_id = :oid",
+            pid=profile_id, oid=offer_id,
+        )
+        confidence_shown = conf_row["confidence"] if conf_row else None
         execute(
             """
             INSERT INTO corrections
-                (kind, offer_id, profile_id, action, corrected_by)
-            VALUES ('pertinence', :oid, :pid, 'pertinent', :uid)
+                (kind, offer_id, profile_id, action, confidence_shown, corrected_by)
+            VALUES ('pertinence', :oid, :pid, 'pertinent', :conf, :uid)
             """,
-            oid=offer_id, pid=profile_id, uid=current_user.id,
+            oid=offer_id, pid=profile_id, conf=confidence_shown, uid=current_user.id,
         )
     flash("Merci pour votre retour !", "success")
     return redirect(url_for("reco.index"))
@@ -119,6 +124,11 @@ def rejeter(offer_id):
     """Rejet : masque l'offre, marque needs_recompute, enregistre une correction."""
     profile_id = _get_profile_id(current_user.id)
     if profile_id:
+        conf_row = query_one(
+            "SELECT confidence FROM recommendations WHERE profile_id = :pid AND offer_id = :oid",
+            pid=profile_id, oid=offer_id,
+        )
+        confidence_shown = conf_row["confidence"] if conf_row else None
         with engine.begin() as conn:
             conn.execute(
                 text("""
@@ -135,10 +145,10 @@ def rejeter(offer_id):
             conn.execute(
                 text("""
                 INSERT INTO corrections
-                    (kind, offer_id, profile_id, action, corrected_by)
-                VALUES ('pertinence', :oid, :pid, 'non_pertinent', :uid)
+                    (kind, offer_id, profile_id, action, confidence_shown, corrected_by)
+                VALUES ('pertinence', :oid, :pid, 'non_pertinent', :conf, :uid)
                 """),
-                {"oid": offer_id, "pid": profile_id, "uid": current_user.id},
+                {"oid": offer_id, "pid": profile_id, "conf": confidence_shown, "uid": current_user.id},
             )
     flash("Offre masquée de vos recommandations.", "info")
     return redirect(url_for("reco.index"))

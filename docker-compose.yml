@@ -65,18 +65,24 @@ services:
         condition: service_healthy
 
   # -------------------------------------------------------------------
-  # Moteur de recommandation (Adama — tâche 3)
-  # Décommenter une fois recsys/Dockerfile créé.
+  # Moteur de recommandation (Adama — recsys/Dockerfile)
+  # Avant de lancer : cp recsys/docker.env.example recsys/docker.env  (remplir les mots de passe)
   # -------------------------------------------------------------------
-  # recsys:
-  #   build:
-  #     context: ./recsys
-  #   restart: unless-stopped
-  #   environment:
-  #     DATABASE_URL: "mysql+pymysql://app_reco:${APP_RECO_PASSWORD}@db/reco_emploi"
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
+  recsys:
+    build:
+      context: ./recsys
+    restart: unless-stopped
+    env_file:
+      - ./recsys/docker.env
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: reco_emploi
+      DB_USER: app_reco
+      DB_PASS: ${APP_RECO_PASSWORD:?Définir APP_RECO_PASSWORD dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db_data:
