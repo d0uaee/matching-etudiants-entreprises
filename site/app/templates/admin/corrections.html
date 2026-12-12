@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Corrections humaines{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Corrections humaines</h2>
+  <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">← Admin</a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  {% for s, label, badge in [
+      ('en_attente', 'En attente', 'warning'),
+      ('validee',    'Validées',   'success'),
+      ('rejetee',    'Rejetées',   'secondary'),
+  ] %}
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if status_filter == s }}"
+       href="{{ url_for('admin.corrections', status=s) }}">
+      {{ label }}
+      <span class="badge bg-{{ badge }} text-{{ 'dark' if badge == 'warning' else 'white' }} ms-1">
+        {{ counts[s] }}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if items %}
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Action</th>
+          <th>Offre</th>
+          <th>Détail</th>
+          <th>Par</th>
+          {% if status_filter == 'en_attente' %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in items %}
+        <tr>
+          <td class="small text-muted text-nowrap">
+            {{ c.created_at.strftime('%d/%m/%Y %H:%M') if c.created_at }}
+          </td>
+          <td class="small">
+            {% if c.kind == 'pertinence' %}
+              <span class="badge bg-primary bg-opacity-10 text-primary">Pertinence</span>
+            {% elif c.kind == 'skill_offre' %}
+              <span class="badge bg-info bg-opacity-10 text-info">Compétence</span>
+            {% else %}
+              <span class="badge bg-secondary bg-opacity-10 text-secondary">Métier</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if c.action == 'pertinent' %}
+              <span class="text-success">✓ Pertinent</span>
+            {% elif c.action == 'non_pertinent' %}
+              <span class="text-danger">✕ Non pertinent</span>
+            {% elif c.action == 'ajouter' %}
+              <span class="text-success">+ Ajouter</span>
+            {% elif c.action == 'retirer' %}
+              <span class="text-warning">− Retirer</span>
+            {% else %}
+              <span>Remplacer</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            <a href="{{ url_for('admin.corriger_offre', offer_id=c.offer_id) }}">
+              {{ c.offer_title[:50] }}{% if c.offer_title|length > 50 %}…{% endif %}
+            </a>
+          </td>
+          <td class="small text-muted">
+            {% if c.kind == 'skill_offre' %}
+              {{ c.skill_label or '—' }}
+            {% elif c.kind == 'metier_offre' %}
+              {{ c.old_value or '—' }} → {{ c.new_value or '—' }}
+            {% elif c.confidence_shown %}
+              Confiance : {{ (c.confidence_shown * 100) | round | int }}%
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ c.corrector_email }}</td>
+          {% if status_filter == 'en_attente' %}
+          <td class="text-nowrap">
+            <form method="POST"
+                  action="{{ url_for('admin.valider_correction', corr_id=c.id) }}"
+                  class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-success btn-sm">✓ Valider</button>
+            </form>
+            <form method="POST"
+                  action="{{ url_for('admin.rejeter_correction', corr_id=c.id) }}"
+                  class="d-inline ms-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm">✕</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body text-center py-5 text-muted">
+    Aucune correction {{ status_filter.replace('_', ' ') }}.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -73,6 +73,8 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="btn btn-warning btn-sm">Doublon</button>
             </form>
+            <a href="{{ url_for('admin.corriger_offre', offer_id=o.id) }}"
+               class="btn btn-outline-info btn-sm ms-1">Corriger</a>
             {% endif %}
           </td>
           {% endif %}

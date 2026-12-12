@@ -79,6 +79,8 @@ def index():
          "SELECT COUNT(*) AS n FROM applications WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"),
         ("nb_recos",        "SELECT COUNT(*) AS n FROM recommendations"),
         ("nb_recompute",    "SELECT COUNT(*) AS n FROM candidate_profiles WHERE needs_recompute = 1"),
+        ("nb_corrections_attente",
+         "SELECT COUNT(*) AS n FROM corrections WHERE status = 'en_attente'"),
     ]:
         row = query_one(sql)
         stats[key] = row["n"] if row else 0
@@ -254,3 +256,203 @@ def verifier_entreprise(company_id):
     _audit("verifier_entreprise", "company", company_id)
     flash(f"Entreprise {'vérifiée' if new_state else 'non vérifiée'}.", "success")
     return redirect(url_for("admin.comptes", role="entreprise"))
+
+
+# -------------------------------------------------------------------------
+# Corrections humaines (tâche 7 & 8)
+# -------------------------------------------------------------------------
+
+@bp.route("/corrections/")
+@role_required("admin")
+def corrections():
+    status_filter = request.args.get("status", "en_attente")
+    allowed = ("en_attente", "validee", "rejetee")
+    if status_filter not in allowed:
+        status_filter = "en_attente"
+
+    items = query_all(
+        """
+        SELECT c.id, c.kind, c.action, c.status, c.created_at,
+               c.old_value, c.new_value, c.confidence_shown,
+               jo.title AS offer_title, jo.id AS offer_id,
+               u.email AS corrector_email,
+               r.email AS reviewer_email,
+               sr.label_fr AS skill_label,
+               cp.id AS profile_id
+          FROM corrections c
+          JOIN job_offers jo ON jo.id = c.offer_id
+          JOIN users u ON u.id = c.corrected_by
+          LEFT JOIN users r ON r.id = c.reviewed_by
+          LEFT JOIN skills_ref sr ON sr.id = c.skill_id
+          LEFT JOIN candidate_profiles cp ON cp.id = c.profile_id
+         WHERE c.status = :status
+         ORDER BY c.created_at DESC
+         LIMIT 200
+        """,
+        status=status_filter,
+    )
+    counts = {}
+    for s in allowed:
+        row = query_one("SELECT COUNT(*) AS n FROM corrections WHERE status = :s", s=s)
+        counts[s] = row["n"] if row else 0
+
+    return render_template("admin/corrections.html",
+                           items=items, status_filter=status_filter, counts=counts)
+
+
+@bp.route("/corrections/<int:corr_id>/valider", methods=["POST"])
+@role_required("admin")
+def valider_correction(corr_id):
+    corr = query_one("SELECT id, status FROM corrections WHERE id = :id", id=corr_id)
+    if not corr:
+        abort(404)
+    if corr["status"] != "en_attente":
+        flash("Cette correction n'est pas en attente.", "warning")
+        return redirect(url_for("admin.corrections"))
+
+    execute(
+        """
+        UPDATE corrections
+           SET status='validee', reviewed_by=:uid, reviewed_at=NOW()
+         WHERE id=:id
+        """,
+        uid=current_user.id, id=corr_id,
+    )
+    _audit("valider_correction", "correction", corr_id)
+    flash("Correction validée.", "success")
+    return redirect(url_for("admin.corrections"))
+
+
+@bp.route("/corrections/<int:corr_id>/rejeter", methods=["POST"])
+@role_required("admin")
+def rejeter_correction(corr_id):
+    corr = query_one("SELECT id, status FROM corrections WHERE id = :id", id=corr_id)
+    if not corr:
+        abort(404)
+    if corr["status"] != "en_attente":
+        flash("Cette correction n'est pas en attente.", "warning")
+        return redirect(url_for("admin.corrections"))
+
+    execute(
+        """
+        UPDATE corrections
+           SET status='rejetee', reviewed_by=:uid, reviewed_at=NOW()
+         WHERE id=:id
+        """,
+        uid=current_user.id, id=corr_id,
+    )
+    _audit("rejeter_correction", "correction", corr_id)
+    flash("Correction rejetée.", "info")
+    return redirect(url_for("admin.corrections"))
+
+
+@bp.route("/offres/<int:offer_id>/corriger", methods=["GET", "POST"])
+@role_required("admin")
+def corriger_offre(offer_id):
+    offer = query_one(
+        """
+        SELECT jo.id, jo.title, jo.company_name, jo.occupation_id,
+               occ.label_fr AS occupation_label
+          FROM job_offers jo
+          LEFT JOIN occupations_ref occ ON occ.id = jo.occupation_id
+         WHERE jo.id = :id
+        """,
+        id=offer_id,
+    )
+    if not offer:
+        abort(404)
+
+    if request.method == "POST":
+        action = request.form.get("action")
+
+        if action in ("ajouter_skill", "retirer_skill"):
+            skill_id = request.form.get("skill_id", type=int)
+            if not skill_id:
+                flash("Compétence non sélectionnée.", "warning")
+                return redirect(url_for("admin.corriger_offre", offer_id=offer_id))
+            corr_action = "ajouter" if action == "ajouter_skill" else "retirer"
+            execute(
+                """
+                INSERT INTO corrections
+                    (kind, offer_id, skill_id, action, corrected_by)
+                VALUES ('skill_offre', :oid, :sid, :act, :uid)
+                """,
+                oid=offer_id, sid=skill_id, act=corr_action, uid=current_user.id,
+            )
+            _audit(f"correction_skill_{corr_action}", "job_offer", offer_id)
+            flash(f"Correction de compétence ({corr_action}) enregistrée — en attente de validation.", "success")
+
+        elif action == "remplacer_metier":
+            new_occ_id = request.form.get("new_occupation_id", type=int)
+            if not new_occ_id:
+                flash("Métier non sélectionné.", "warning")
+                return redirect(url_for("admin.corriger_offre", offer_id=offer_id))
+            new_occ = query_one(
+                "SELECT label_fr FROM occupations_ref WHERE id = :id", id=new_occ_id
+            )
+            execute(
+                """
+                INSERT INTO corrections
+                    (kind, offer_id, action, old_value, new_value, corrected_by)
+                VALUES ('metier_offre', :oid, 'remplacer', :old, :new, :uid)
+                """,
+                oid=offer_id,
+                old=offer["occupation_label"] or "",
+                new=new_occ["label_fr"] if new_occ else str(new_occ_id),
+                uid=current_user.id,
+            )
+            _audit("correction_metier", "job_offer", offer_id)
+            flash("Correction de métier enregistrée — en attente de validation.", "success")
+
+        return redirect(url_for("admin.corriger_offre", offer_id=offer_id))
+
+    skills_actuelles = query_all(
+        """
+        SELECT os.skill_id, os.importance, os.source,
+               sr.label_fr, sr.label_en
+          FROM offer_skills os
+          JOIN skills_ref sr ON sr.id = os.skill_id
+         WHERE os.offer_id = :oid
+         ORDER BY sr.label_fr
+        """,
+        oid=offer_id,
+    )
+    skills_dispo = query_all(
+        """
+        SELECT id, label_fr, label_en
+          FROM skills_ref
+         ORDER BY label_fr
+         LIMIT 500
+        """
+    )
+    occupations_dispo = query_all(
+        """
+        SELECT id, label_fr
+          FROM occupations_ref
+         WHERE label_fr IS NOT NULL
+         ORDER BY label_fr
+         LIMIT 300
+        """
+    )
+    corrections_en_cours = query_all(
+        """
+        SELECT c.id, c.kind, c.action, c.status, c.created_at,
+               sr.label_fr AS skill_label,
+               c.old_value, c.new_value
+          FROM corrections c
+          LEFT JOIN skills_ref sr ON sr.id = c.skill_id
+         WHERE c.offer_id = :oid
+         ORDER BY c.created_at DESC
+         LIMIT 20
+        """,
+        oid=offer_id,
+    )
+
+    return render_template(
+        "admin/offre_corriger.html",
+        offer=offer,
+        skills_actuelles=skills_actuelles,
+        skills_dispo=skills_dispo,
+        occupations_dispo=occupations_dispo,
+        corrections_en_cours=corrections_en_cours,
+    )

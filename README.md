@@ -68,7 +68,7 @@ Charger les données de démonstration (optionnel) :
 
 ```powershell
 cd site
-C:\Users\ahadj\anaconda3\python.exe scripts/seed_demo.py
+python scripts/seed_demo.py
 cd ..
 ```
 
@@ -80,8 +80,10 @@ cd ..
 
 ```powershell
 cd site
-C:\Users\ahadj\anaconda3\python.exe -m pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
+
+> Sur Windows avec Anaconda, remplacer `python` par le chemin complet si nécessaire, par exemple `C:\Users\<vous>\anaconda3\python.exe`.
 
 ### 3b. Variables d'environnement
 
@@ -97,7 +99,7 @@ Copy-Item .env.example .env
 ### 3c. Lancer le serveur
 
 ```powershell
-C:\Users\ahadj\anaconda3\python.exe -m flask run
+python -m flask run
 ```
 
 Ouvrir <http://localhost:5000>.
@@ -107,11 +109,11 @@ Ouvrir <http://localhost:5000>.
 Les tests tournent sur une base séparée, `reco_emploi_test` (jamais sur la vraie base : ils refusent de démarrer si le nom ne finit pas par `_test`). Créer ou remettre à zéro cette base une fois :
 
 ```powershell
-C:\Users\ahadj\anaconda3\python.exe scripts/create_test_db.py
+python scripts/create_test_db.py
 ```
 
 ```powershell
-C:\Users\ahadj\anaconda3\python.exe -m pytest tests/ -q
+python -m pytest tests/ -q
 ```
 
 ---
@@ -122,8 +124,8 @@ C:\Users\ahadj\anaconda3\python.exe -m pytest tests/ -q
 
 ```powershell
 cd recsys
-C:\Users\ahadj\anaconda3\python.exe -m pip install -r requirements.txt
-C:\Users\ahadj\anaconda3\python.exe -m spacy download fr_core_web_sm
+python -m pip install -r requirements.txt
+python -m spacy download fr_core_web_sm
 ```
 
 ### 4b. Variables d'environnement
@@ -182,7 +184,8 @@ matching-etudiants-entreprises/
 |---|---|---|
 | Admin | admin@demo-ensam.ma | Admin2024! |
 | Candidat | alice@demo-ensam.ma | Alice2024! |
-| Candidat | bob@demo-ensam.ma | Bob2024! |
+| Candidat | brahim@demo-ensam.ma | Brahim2024! |
+| Candidat | celine@demo-ensam.ma | Celine2024! |
 | Entreprise | techcorp@demo-ensam.ma | TechCorp2024! |
 | Entreprise | datastudio@demo-ensam.ma | DataStudio2024! |
 

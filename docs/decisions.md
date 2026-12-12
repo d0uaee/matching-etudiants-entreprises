@@ -95,8 +95,8 @@ Décision : une entreprise peut ouvrir la fiche d'un candidat si le profil est �
 Raison : la page `/entreprise/candidats/` (B10) liste les profils visibles ; il faut pouvoir ouvrir leur fiche. Le candidat garde le contrôle : repasser en « privé » retire l'accès, sauf pour les entreprises où il a postulé.
 Testé par : `site/tests/test_candidatures.py::TestProfilCandidatEntreprise`.
 
-## 2026-12-08 · Offres rejetées · DÉCIDÉ (B), à reprendre par A
-Le bouton « Rejeter » écrit `feedback_events.event_type = 'rejet'`. Le site masque ces offres sur la page des recommandations. Le moteur doit aussi les exclure lors du recalcul (`load_excluded` dans `recsys/src/recommend.py`, partie A).
+## 2026-12-09 · Offres rejetées · DÉCIDÉ (B + A)
+Le bouton « Rejeter » écrit `feedback_events.event_type = 'rejet'` et met `needs_recompute = 1` sur le profil dans la même transaction (côté B, `site/app/reco/routes.py`). Le site masque ces offres sur la page des recommandations. Le moteur (A12) exclut les offres rejetées lors du recalcul via `load_excluded` dans `recsys/src/recommend.py`.
 
 ## 2026-12-08 · Questionnaire SUS non passé · DÉCIDÉ (B), limite assumée
 Décision : le questionnaire SUS (étape B12) n'est pas passé avant la soutenance, faute de temps. Aucun score n'est présenté et aucune affirmation sur l'utilisabilité n'est faite. Le protocole reste prêt (`docs/questionnaire_sus.md`).
