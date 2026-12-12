@@ -134,3 +134,26 @@ class TestRecommandations:
             pid=pid, oid=oid,
         )
         assert row is not None and row["position_shown"] == 1
+
+    def test_pertinent_enregistre_correction(self, client):
+        uid, pid = _create_and_login(client)
+        oid = _create_offer_and_reco(pid)
+        r = client.post(f"/recommandations/{oid}/pertinent", follow_redirects=True)
+        assert r.status_code == 200
+        row = query_one(
+            "SELECT id FROM corrections "
+            "WHERE offer_id=:oid AND profile_id=:pid AND action='pertinent'",
+            oid=oid, pid=pid,
+        )
+        assert row is not None
+
+    def test_rejet_enregistre_correction(self, client):
+        uid, pid = _create_and_login(client)
+        oid = _create_offer_and_reco(pid)
+        client.post(f"/recommandations/{oid}/rejeter", follow_redirects=True)
+        row = query_one(
+            "SELECT id FROM corrections "
+            "WHERE offer_id=:oid AND profile_id=:pid AND action='non_pertinent'",
+            oid=oid, pid=pid,
+        )
+        assert row is not None

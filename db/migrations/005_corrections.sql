@@ -12,6 +12,7 @@
 --
 -- À exécuter UNE fois, avec un compte administrateur (pas app_reco) :
 --   mysql -u <admin> -p reco_emploi < db/migrations/005_corrections.sql
+--   cmd /c "C:\xampp\mysql\bin\mysql.exe" -u root reco_emploi < db/migrations/005_corrections.sql
 
 CREATE TABLE IF NOT EXISTS corrections (
   id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -45,3 +46,9 @@ CREATE TABLE IF NOT EXISTS corrections (
 GRANT SELECT, INSERT ON corrections TO 'app_site'@'localhost';
 GRANT UPDATE (status, reviewed_by, reviewed_at, comment) ON corrections TO 'app_site'@'localhost';
 GRANT SELECT ON corrections TO 'app_reco'@'localhost';
+-- Droits (préfixe reco_emploi. requis pour MariaDB 10.4+)
+GRANT SELECT, INSERT ON reco_emploi.corrections TO 'app_site'@'localhost';
+GRANT UPDATE (status, reviewed_by, reviewed_at, comment) ON reco_emploi.corrections TO 'app_site'@'localhost';
+GRANT SELECT ON reco_emploi.corrections TO 'app_reco'@'localhost';
+
+FLUSH PRIVILEGES;
