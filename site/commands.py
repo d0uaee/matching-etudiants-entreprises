@@ -9,6 +9,7 @@ def register_commands(app):
     app.cli.add_command(expire_offers)
     app.cli.add_command(send_notifications)
     app.cli.add_command(send_alerts)
+    app.cli.add_command(seed_demo)
 
 
 @click.command("expire-offers")
@@ -139,3 +140,85 @@ def send_alerts(frequency):
                 click.echo(f"  Erreur envoi à {alert['user_email']} : {exc}", err=True)
 
         click.echo(f"Terminé : {total_sent} email(s) envoyé(s) sur {len(alerts)} alerte(s) active(s).")
+
+
+@click.command("seed-demo")
+def seed_demo():
+    """Insère les comptes et données de démonstration (alice, techcorp, admin + 3 offres)."""
+    from werkzeug.security import generate_password_hash
+
+    # --- Utilisateurs (créés seulement s'ils n'existent pas) ---
+    if not query_one("SELECT id FROM users WHERE email='alice@demo-ensam.ma'"):
+        execute(
+            """INSERT INTO users (email, password_hash, role, email_verified, is_active)
+               VALUES
+                 ('alice@demo-ensam.ma',   :h_alice,   'candidat',   1, 1),
+                 ('techcorp@demo-ensam.ma',:h_tech,    'entreprise', 1, 1),
+                 ('admin@demo-ensam.ma',   :h_admin,   'admin',      1, 1)""",
+            h_alice=generate_password_hash("Alice2024!"),
+            h_tech=generate_password_hash("TechCorp2024!"),
+            h_admin=generate_password_hash("Admin2024!"),
+        )
+        click.echo("  ✓ Comptes créés.")
+    else:
+        click.echo("  · Comptes déjà présents, ignorés.")
+
+    alice_id = query_one("SELECT id FROM users WHERE email='alice@demo-ensam.ma'")["id"]
+    tech_id  = query_one("SELECT id FROM users WHERE email='techcorp@demo-ensam.ma'")["id"]
+
+    # --- Profil candidat Alice ---
+    if not query_one("SELECT id FROM candidate_profiles WHERE user_id=:uid", uid=alice_id):
+        execute(
+            """INSERT INTO candidate_profiles
+                 (user_id, full_name, target_type, level_num, city, country,
+                  remote_pref, summary, visibility, needs_recompute)
+               VALUES (:uid, 'Alice Dupont', 'stage', 1, 'Meknès', 'Maroc',
+                       'hybride', 'Étudiante en 4A ENSAM passionnée par la data.', 'visible', 1)""",
+            uid=alice_id,
+        )
+        click.echo("  ✓ Profil Alice créé.")
+
+    # --- Entreprise TechCorp ---
+    if not query_one("SELECT id FROM companies WHERE user_id=:uid", uid=tech_id):
+        execute(
+            """INSERT INTO companies (user_id, name, sector, city, country, verified)
+               VALUES (:uid, 'TechCorp', 'Informatique', 'Casablanca', 'Maroc', 1)""",
+            uid=tech_id,
+        )
+        click.echo("  ✓ Entreprise TechCorp créée.")
+
+    comp_id = query_one("SELECT id FROM companies WHERE user_id=:uid", uid=tech_id)["id"]
+
+    # --- Offres publiées ---
+    nb_offres = query_one("SELECT COUNT(*) AS n FROM job_offers WHERE company_id=:cid", cid=comp_id)["n"]
+    if nb_offres > 0:
+        click.echo(f"  · {nb_offres} offre(s) déjà présente(s), ignorées.")
+        click.echo("Seed terminé.")
+        return
+    offres = [
+        ("Stage Data Scientist",
+         "Rejoignez notre équipe data pour développer des modèles de recommandation "
+         "avec Python, scikit-learn et SQL. Profil recherché : étudiant bac+4/5, "
+         "maîtrise de pandas et matplotlib.",
+         "stage", "hybride"),
+        ("Développeur Back-end Python",
+         "Développement d'APIs REST avec Flask et SQLAlchemy. Travail en équipe "
+         "agile, CI/CD GitLab. Expérience avec MySQL appréciée.",
+         "CDI", "non"),
+        ("Alternance Machine Learning Engineer",
+         "Participation à la conception et au déploiement de modèles NLP en production. "
+         "Stack : Python, HuggingFace, Docker, MariaDB.",
+         "alternance", "oui"),
+    ]
+    for title, desc, contract, remote in offres:
+        execute(
+            """INSERT INTO job_offers
+                 (source, company_id, company_name, title, description,
+                  contract, remote, country, city, status, needs_extraction)
+               VALUES ('plateforme', :cid, 'TechCorp', :title, :desc,
+                       :contract, :remote, 'Maroc', 'Casablanca', 'publiee', 0)""",
+            cid=comp_id, title=title, desc=desc, contract=contract, remote=remote,
+        )
+
+    click.echo("  ✓ 3 offres publiées créées.")
+    click.echo("Seed terminé.")
