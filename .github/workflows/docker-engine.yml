@@ -1,0 +1,74 @@
+# Vérifie automatiquement, sur un serveur GitHub (Linux avec Docker), que les conteneurs du moteur se construisent et démarrent.
+#
+# En simple : chaque fois que tu envoies du code qui touche recsys/ ou db/, GitHub fait à ta place ce que Docker Desktop ferait
+# sur ton PC : il construit l'image du moteur, démarre la base MySQL dédiée, vérifie que les tables, les comptes et les
+# migrations (dont 005 corrections et 006 confidence) sont bien créés, puis vérifie que le moteur peut se connecter à la base.
+# Le résultat (coche verte ou croix rouge) apparaît sur la Pull Request. Les mots de passe sont inventés à chaque exécution.
+name: docker-engine
+
+on:
+  push:
+    paths: ["recsys/**", "db/**", ".github/workflows/docker-engine.yml"]
+  pull_request:
+    paths: ["recsys/**", "db/**", ".github/workflows/docker-engine.yml"]
+
+jobs:
+  moteur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: recsys
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mots de passe jetables
+        run: |
+          {
+            echo "DB_ROOT_PASSWORD=$(openssl rand -hex 12)"
+            echo "DB_RECO_PASSWORD=$(openssl rand -hex 12)"
+            echo "DB_SITE_PASSWORD=$(openssl rand -hex 12)"
+          } > docker.env
+
+      - name: Démarrer la base
+        run: docker compose --env-file docker.env up -d db
+
+      - name: Attendre que la base soit prête
+        run: |
+          for i in $(seq 1 60); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose --env-file docker.env ps -q db)")
+            echo "base : $state"
+            [ "$state" = "healthy" ] && exit 0
+            sleep 5
+          done
+          docker compose --env-file docker.env logs db
+          exit 1
+
+      - name: Journal d'initialisation de la base
+        run: docker compose --env-file docker.env logs db | grep "\[init\]"
+
+      - name: Vérifier tables et migrations
+        run: |
+          . ./docker.env
+          q() { docker compose --env-file docker.env exec -T db mysql -uroot -p"$DB_ROOT_PASSWORD" reco_emploi -N -e "$1"; }
+          test "$(q "SHOW TABLES LIKE 'corrections'" | wc -l)" = "1"
+          test "$(q "SHOW COLUMNS FROM recommendations LIKE 'confidence'" | wc -l)" = "1"
+          test "$(q "SHOW TABLES LIKE 'feedback_events'" | wc -l)" = "1"
+          echo "tables et colonnes attendues présentes"
+
+      - name: Construire l'image du moteur
+        run: docker compose --env-file docker.env build engine
+
+      - name: Le moteur se connecte à sa base avec le compte app_reco
+        run: |
+          docker compose --env-file docker.env run --rm --no-deps -e DB_HOST=db engine python -c "
+          from sqlalchemy import text
+          from src.db import get_engine
+          with get_engine().connect() as c:
+              print('recommandations en base :', c.execute(text('SELECT COUNT(*) FROM recommendations')).scalar())
+              print('corrections lisibles    :', c.execute(text('SELECT COUNT(*) FROM corrections')).scalar())
+          "
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose --env-file docker.env logs

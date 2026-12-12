@@ -1,0 +1,13 @@
+# Ce qui ne doit JAMAIS entrer dans l'image (secrets, données lourdes, fichiers de travail).
+.env
+.venv/
+__pycache__/
+*.pyc
+.git/
+data/
+models/
+logs/
+reports/
+*.avant_remap
+*.avant_ajout
+.pytest_cache/
