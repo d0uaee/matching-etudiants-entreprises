@@ -29,6 +29,17 @@ class ScannedCvError(ValueError):
 
 
 def read_pdf_text(path):
+    """Lit le texte d'un CV en PDF.
+
+    Args:
+        path: chemin du fichier PDF.
+
+    Returns:
+        Le texte, espaces nettoyés.
+
+    Raises:
+        ScannedCvError: si le PDF n'a presque pas de texte (CV scanné : non pris en charge).
+    """
     from pypdf import PdfReader
     reader = PdfReader(str(path))
     text = "\n".join((page.extract_text() or "") for page in reader.pages)
@@ -39,6 +50,11 @@ def read_pdf_text(path):
 
 
 def guess_language(text):
+    """Devine la langue d'un texte (« fr » ou « en ») en comptant les mots courants de chaque langue.
+
+    Args:
+        text: texte du CV.
+    """
     words = re.findall(r"[a-zàâçéèêëîïôûùüÿœ]+", text.lower())
     fr = sum(w in FRENCH_WORDS for w in words)
     en = sum(w in ENGLISH_WORDS for w in words)
@@ -70,6 +86,15 @@ def save_suggestions(engine, cv_file_id, profile_id, skills):
 
 
 def run_pending(engine, uploads_dir, log=print):
+    """Traite tous les CV en attente (cv_files.needs_extraction = 1) : extrait leurs compétences et écrit des suggestions.
+
+    Un CV scanné est marqué traité (le site affiche le message) pour ne pas être relu sans cesse ; un fichier absent est signalé.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        uploads_dir: dossier où le site range les CV déposés.
+        log: fonction d'affichage des messages.
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         files = conn.execute(text("SELECT id, profile_id, stored_name FROM cv_files WHERE needs_extraction = 1")).all()
@@ -90,6 +115,10 @@ def run_pending(engine, uploads_dir, log=print):
 
 
 def main(argv=None):
+    """Point d'entrée : montre les compétences d'un PDF, les écrit pour un CV (`--cv-file-id`) ou traite tous les CV en attente (`--pending`).
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Compétences détectées dans un CV")
     p.add_argument("pdf", nargs="?")
     p.add_argument("--cv-file-id", type=int)

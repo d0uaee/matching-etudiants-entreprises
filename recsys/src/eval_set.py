@@ -43,6 +43,11 @@ LABELS = (0, 1, 2)
 
 # --- Profils ----------------------------------------------------------------------------------------------------------
 def read_profiles(path=PROFILES_CSV):
+    """Lit les 50 profils d'évaluation (resources/eval_profiles.csv).
+
+    Args:
+        path: fichier CSV des profils.
+    """
     return pd.read_csv(path, keep_default_na=False)
 
 
@@ -123,6 +128,13 @@ def kappa_between(first, second):
 
 
 def disagreements(first, second, min_gap=2):
+    """Jugements sur lesquels deux juges s'écartent d'au moins `min_gap` points (par défaut 2 : 0 contre 2).
+
+    Args:
+        first: jugements du premier juge (colonnes profile_id, offer_id, label).
+        second: jugements du second juge (mêmes colonnes).
+        min_gap: écart minimal pour être listé.
+    """
     both = first.merge(second, on=["profile_id", "offer_id"], suffixes=("_a", "_b"))
     return both[(both["label_a"] - both["label_b"]).abs() >= min_gap]
 
@@ -142,6 +154,7 @@ def split_profiles(profiles, test_per_segment=TEST_PER_SEGMENT, seed=config.SEED
 
 # --- Commandes ------------------------------------------------------------------------------------------------------------------
 def cmd_profiles(args):
+    """Commande `profiles` : affiche, pour chaque profil d'évaluation, les compétences que le dictionnaire y trouve (et signale ceux qui en ont moins de 3)."""
     from src.db import get_engine
     engine = get_engine()
     indexes, nlps, labels = ex.load_indexes(), ex.load_models(), ex.skill_labels(engine)
@@ -153,6 +166,7 @@ def cmd_profiles(args):
 
 
 def cmd_pool(args):
+    """Commande `pool` : pour chaque profil, rassemble en une liste mélangée, sans nom de système, les offres de B1, B2, B3 et de la fusion à faire juger."""
     from src import embeddings as em
     from src.db import get_engine
     engine = get_engine()
@@ -172,6 +186,7 @@ def cmd_pool(args):
 
 
 def cmd_split(args):
+    """Commande `split` : sépare les profils en développement (réglages) et test (gelé), et écrit eval_split.csv."""
     split = split_profiles(read_profiles())
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     split.to_csv(SPLIT_CSV, index=False, encoding="utf-8-sig")
@@ -180,6 +195,7 @@ def cmd_split(args):
 
 
 def cmd_kappa(args):
+    """Commande `kappa` : mesure l'accord entre deux juges (kappa pondéré quadratique) et liste les désaccords de 2 points."""
     first, second = read_judgments(EVAL_DIR / f"annotations_{args.a}.csv"), read_judgments(EVAL_DIR / f"annotations_{args.b}.csv")
     value, n = kappa_between(first, second)
     print(f"{n} jugements communs : kappa pondéré = {value:.3f}" + ("  (< 0,6 : relire les désaccords et corriger le guide)" if value < 0.6 else ""))
@@ -190,6 +206,7 @@ def cmd_kappa(args):
 
 
 def cmd_merge(args):
+    """Commande `merge` : regroupe les fichiers de jugements de tous les juges en un seul (annotations.csv)."""
     frames = []
     for path in sorted(EVAL_DIR.glob("annotations_*.csv")):
         table = read_judgments(path)
@@ -202,6 +219,10 @@ def cmd_merge(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `profiles`, `pool`, `split`, `kappa` et `merge`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Jeu de test annoté (A8)")
     sub = p.add_subparsers(dest="command", required=True)
     for name, func in [("profiles", cmd_profiles), ("pool", cmd_pool), ("split", cmd_split), ("merge", cmd_merge)]:

@@ -18,7 +18,7 @@ compté à part (`sans_impression`).
 Ces chiffres suivent la vie du système ; ils ne servent pas à réentraîner le modèle (version 1). Avec peu d'utilisateurs ils
 restent des ordres de grandeur, pas des preuves.
 
-Commande (depuis recsys/, DATABASE_URL défini ; le compte app_reco doit avoir SELECT sur feedback_events) :
+Commande (depuis recsys/, fichier .env présent ; le compte app_reco doit avoir SELECT sur feedback_events) :
     python -m src.online_metrics          # affiche le tableau et écrit reports/online_metrics.csv
 """
 import pandas as pd
@@ -64,6 +64,10 @@ def online_metrics(events):
 
 
 def main(argv=None):
+    """Point d'entrée : lit feedback_events, affiche le tableau des mesures par version du moteur et l'écrit dans reports/online_metrics.csv.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     from sqlalchemy import text
     from src.db import get_engine
     with get_engine().connect() as conn:

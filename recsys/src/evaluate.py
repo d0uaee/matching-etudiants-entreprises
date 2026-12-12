@@ -59,11 +59,30 @@ def precision_at_k(ranked_ids, judged, k, min_label=1.0):
 
 
 def coverage_at_k(ranked_ids, judged, k):
+    """Part des k premières offres qui ont un jugement (une offre non jugée compte 0 ailleurs, donc une couverture basse pénalise à tort).
+
+    Args:
+        ranked_ids: identifiants d'offres dans l'ordre de la liste.
+        judged: {offer_id: note moyenne des juges} pour ce profil.
+        k: nombre d'offres regardées.
+
+    Returns:
+        Un nombre entre 0 et 1 (0 si la liste est vide).
+    """
     top = ranked_ids[:k]
     return sum(1 for o in top if o in judged) / len(top) if top else 0.0
 
 
 def profile_metrics(ranked_ids, judged):
+    """Toutes les mesures d'une liste pour un profil : P@5, P@5 strict, nDCG@5, nDCG@10, couverture@10 et nombre d'offres.
+
+    Args:
+        ranked_ids: identifiants d'offres dans l'ordre de la liste.
+        judged: {offer_id: note moyenne des juges} pour ce profil.
+
+    Returns:
+        Un dictionnaire de mesures (clés p5, p5_strict, ndcg5, ndcg10, couverture10, offres).
+    """
     return {"p5": precision_at_k(ranked_ids, judged, 5), "p5_strict": precision_at_k(ranked_ids, judged, 5, 2.0),
             "ndcg5": ndcg_at_k(ranked_ids, judged, 5), "ndcg10": ndcg_at_k(ranked_ids, judged, 10),
             "couverture10": coverage_at_k(ranked_ids, judged, 10), "offres": len(ranked_ids[:10])}
@@ -159,6 +178,7 @@ def worst_profiles(per_profile, system="S1+MMR", n=10):
 
 # --- Commande ------------------------------------------------------------------------------------------------------------
 def cmd_run(args):
+    """Commande `run` : évalue les 6 systèmes sur les profils de TEST, affiche et écrit les moyennes, comparaisons, segments et pires profils dans reports/, et la liste des offres sans jugement (a_annoter_s1.csv)."""
     from src import embeddings as em
     from src import eval_set as ev
     from src import extract_skills as ex
@@ -211,6 +231,10 @@ def cmd_run(args):
 
 
 def main(argv=None):
+    """Point d'entrée de la commande `run`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="A11 : évaluation finale sur les profils de test")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("run").set_defaults(func=cmd_run)

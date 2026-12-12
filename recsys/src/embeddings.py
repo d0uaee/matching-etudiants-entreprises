@@ -30,6 +30,12 @@ DIM = 384
 
 # --- Poids IDF ----------------------------------------------------------------------------------------------
 def idf_weight(n_offers, df):
+    """Poids IDF d'une compétence : ln((N+1)/(df+1)) + 1. Une compétence rare pèse plus qu'une banale.
+
+    Args:
+        n_offers: nombre d'offres (N).
+        df: nombre d'offres qui citent la compétence.
+    """
     return math.log((n_offers + 1) / (df + 1)) + 1
 
 
@@ -39,6 +45,14 @@ def idf_weights(n_offers, df_by_skill, all_skill_ids):
 
 
 def store_idf(engine):
+    """Recalcule les poids IDF de toutes les compétences et les écrit dans skills_ref.idf.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+
+    Returns:
+        (nombre d'offres comptées, nombre de compétences utilisées, {id de compétence: poids}).
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         n_offers = conn.execute(text("SELECT COUNT(*) FROM job_offers WHERE status <> 'doublon'")).scalar()
@@ -81,15 +95,26 @@ def profile_text(occupation_labels, skill_labels, experience_titles):
 
 
 def to_bytes(vector):
+    """Convertit un vecteur en octets (float32) pour le stocker dans la base.
+
+    Args:
+        vector: le vecteur d'embedding.
+    """
     return np.asarray(vector, dtype=np.float32).tobytes()
 
 
 def from_bytes(blob):
+    """Opération inverse de `to_bytes` : relit un vecteur float32 depuis les octets stockés.
+
+    Args:
+        blob: octets lus dans la base.
+    """
     return np.frombuffer(blob, dtype=np.float32)
 
 
 # --- Modèle ------------------------------------------------------------------------------------------------------
 def load_model():
+    """Charge le modèle d'embeddings (le même pour le français et l'anglais), avec la longueur de texte maximale choisie."""
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(MODEL_NAME)
     model.max_seq_length = MAX_SEQ_LENGTH
@@ -97,11 +122,29 @@ def load_model():
 
 
 def encode(model, texts):
+    """Transforme des textes en embeddings normalisés (le produit scalaire de deux vecteurs est alors leur cosinus).
+
+    Args:
+        model: modèle chargé par `load_model`.
+        texts: liste de textes.
+
+    Returns:
+        Un tableau (nombre de textes, taille du vecteur) en float32.
+    """
     return np.asarray(model.encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False), dtype=np.float32)
 
 
 # --- Base de données -------------------------------------------------------------------------------------------------
 def pending_offers(engine, limit=None):
+    """Offres qui n'ont pas encore d'embedding (doublons exclus), dans l'ordre des identifiants.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        limit: nombre maximum d'offres ; None = toutes.
+
+    Returns:
+        Liste de lignes (id, titre, description).
+    """
     from sqlalchemy import text
     sql = ("SELECT o.id, o.title, o.description FROM job_offers o LEFT JOIN offer_embeddings e ON e.offer_id = o.id "
            "WHERE e.offer_id IS NULL AND o.status <> 'doublon' ORDER BY o.id")
@@ -112,6 +155,13 @@ def pending_offers(engine, limit=None):
 
 
 def save_embeddings(engine, ids, vectors):
+    """Écrit des embeddings dans offer_embeddings ; un embedding déjà présent est remplacé.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        ids: identifiants des offres.
+        vectors: un vecteur par offre, dans le même ordre.
+    """
     from sqlalchemy import text
     rows = [{"o": int(i), "m": MODEL_NAME, "d": int(v.shape[0]), "e": to_bytes(v)} for i, v in zip(ids, vectors)]
     with engine.begin() as conn:
@@ -120,6 +170,14 @@ def save_embeddings(engine, ids, vectors):
 
 
 def encode_all_offers(engine, limit=None, chunk=512, log=print):
+    """Encode toutes les offres sans embedding, par blocs, en écrivant chaque bloc dans la base (reprise possible si on interrompt).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        limit: nombre maximum d'offres ; None = toutes.
+        chunk: taille d'un bloc écrit d'un coup.
+        log: fonction d'affichage de l'avancement.
+    """
     rows = pending_offers(engine, limit)
     log(f"{len(rows)} offres à encoder")
     if not rows:
@@ -152,6 +210,11 @@ def write_cache(engine, log=print):
 
 
 def load_cache():
+    """Relit le cache des embeddings écrit par `cache` (models/offer_ids.npy et models/offer_emb.npy).
+
+    Returns:
+        (identifiants des offres, matrice des embeddings).
+    """
     return np.load(MODELS_DIR / "offer_ids.npy"), np.load(MODELS_DIR / "offer_emb.npy")
 
 
@@ -184,6 +247,10 @@ def search(query, k=5):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `idf`, `encode`, `cache` et `search`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Représentations : poids IDF et embeddings")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("idf")

@@ -14,7 +14,7 @@ Sécurité :
     `<nom>.avant_remap` ;
   * les doublons (statut « doublon ») sont ignorés : le moteur ne les montre jamais.
 
-Depuis recsys/ (environnement virtuel activé, DATABASE_URL défini), APRÈS la réimportation, l'extraction et le rattachement :
+Depuis recsys/ (environnement virtuel activé, fichier .env présent), APRÈS la réimportation, l'extraction et le rattachement :
     python -m jobs.remap_offer_ids            # vérification
     python -m jobs.remap_offer_ids --apply    # écriture
 """
@@ -37,6 +37,14 @@ def text_key(title, description):
 
 
 def group_by_text(db_rows):
+    """Regroupe les offres de la base par texte : plusieurs offres au même texte ont la même clé.
+
+    Args:
+        db_rows: liste de (id, titre, description).
+
+    Returns:
+        {clé de texte: [identifiants des offres qui ont ce texte]}.
+    """
     by_text = {}
     for offer_id, title, description in db_rows:
         by_text.setdefault(text_key(title, description), []).append(int(offer_id))
@@ -177,17 +185,32 @@ def diagnose(old_rows, db_rows, all_rows, ambiguous, missing, limit=15):
 
 
 def remap_column(table, mapping):
+    """Copie d'une table de jugements où chaque `offer_id` est remplacé par son nouveau numéro.
+
+    Args:
+        table: DataFrame avec une colonne `offer_id` (anciens numéros).
+        mapping: {ancien numéro: nouveau numéro}.
+    """
     out = table.copy()
     out["offer_id"] = out["offer_id"].map(lambda value: mapping[int(value)])
     return out
 
 
 def files_to_fix():
+    """Fichiers de jugements à réécrire : tous les CSV du dossier d'évaluation et le fichier des annotations (s'ils existent)."""
     files = sorted(ev.EVAL_DIR.glob("*.csv")) + [ev.ANNOTATIONS_CSV]
     return [path for path in files if path.exists()]
 
 
 def collect_old_rows(paths):
+    """Lit les fichiers et rassemble (ancien numéro, extrait de texte de l'offre) sans doublon.
+
+    Args:
+        paths: fichiers CSV ayant les colonnes `offer_id` et `offre_extrait`.
+
+    Returns:
+        Liste triée de (ancien numéro, extrait).
+    """
     rows = {}
     for path in paths:
         table = pd.read_csv(path, keep_default_na=False, dtype=str, encoding="utf-8-sig")
@@ -199,6 +222,15 @@ def collect_old_rows(paths):
 
 
 def main(argv=None):
+    """Point d'entrée : affiche le diagnostic du remplacement des numéros, et l'applique avec `--apply`.
+
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`) ; `--apply` écrit (après copie `.avant_remap`),
+            `--details` liste les cas difficiles, `--accept-approx` accepte les rapprochements approchés.
+
+    Returns:
+        0 si tout est retrouvé (ou appliqué), 1 sinon.
+    """
     parser = argparse.ArgumentParser(description="Remet à jour les numéros d'offre des jugements après réimportation")
     parser.add_argument("--apply", action="store_true", help="écrire les fichiers (sinon : vérification seulement)")
     parser.add_argument("--accept-approx", action="store_true",

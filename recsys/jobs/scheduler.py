@@ -57,6 +57,14 @@ def run_job(module):
 
 
 def main(argv=None):
+    """Lance le planificateur (boucle sans fin) ou, avec `--once`, un seul tour.
+
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+
+    Returns:
+        Avec `--once`, le plus grand code de sortie des scripts lancés ; sinon la boucle ne s'arrête pas.
+    """
     parser = argparse.ArgumentParser(description="Planificateur des tâches du moteur (conteneur)")
     parser.add_argument("--once", action="store_true", help="un seul tour : tout lancer une fois puis s'arrêter")
     args = parser.parse_args(argv)

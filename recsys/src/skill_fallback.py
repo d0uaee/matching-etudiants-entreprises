@@ -70,6 +70,16 @@ def skill_texts(rows, lang):
 
 
 def cached_embeddings(model, texts, name):
+    """Embeddings d'une liste de textes, relus depuis un cache si les textes n'ont pas changé.
+
+    Args:
+        model: modèle d'embeddings.
+        texts: liste de textes.
+        name: nom du cache (fichier skill_embeddings_<name>.npz).
+
+    Returns:
+        Un tableau d'embeddings, un par texte.
+    """
     key = hashlib.sha1("\n".join(texts).encode("utf-8")).hexdigest()
     path = PROCESSED / f"skill_embeddings_{name}.npz"
     if path.exists():
@@ -152,6 +162,7 @@ def best_rule(rules, min_precision=0.8, min_rows=15):
 
 # --- Commandes --------------------------------------------------------------------------------------------------
 def cmd_review(args):
+    """Commande `review` : écrit des propositions de compétences à vérifier à la main (colonne « ok » à remplir) ; refuse d'écraser un fichier existant sans `--force`."""
     from src.db import get_engine
     if REVIEW_CSV.exists() and not args.force:
         raise SystemExit(f"{REVIEW_CSV} existe déjà (tes annotations !). Ajoute --force pour l'écraser.")
@@ -172,6 +183,7 @@ def cmd_review(args):
 
 
 def cmd_evaluate(args):
+    """Commande `evaluate` : calcule la précision de chaque règle (seuil, écart) sur les propositions vérifiées et conseille la meilleure."""
     table = pd.read_csv(REVIEW_CSV, keep_default_na=False)
     table["ok"] = pd.to_numeric(table["ok"], errors="coerce")
     print(f"{int(table['ok'].isin([0, 1]).sum())} lignes vérifiées sur {len(table)}")
@@ -189,6 +201,7 @@ def cmd_evaluate(args):
 
 
 def cmd_run(args):
+    """Commande `run` : applique la règle choisie (`--threshold`, `--margin`) aux offres et écrit les compétences trouvées dans offer_skills (confidence < 1) ; `--dry-run` n'écrit rien."""
     from sqlalchemy import text
     from src.db import get_engine
     engine = get_engine()
@@ -226,6 +239,10 @@ def cmd_run(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `review`, `evaluate` et `run`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Repli par embeddings pour les compétences")
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("review", help="écrit des propositions à vérifier à la main")
