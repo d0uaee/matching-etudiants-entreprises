@@ -75,6 +75,7 @@ def ablate(groups, weights, k=5):
 
 
 def cmd_run(args):
+    """Commande `run` : pour chaque groupe de critères, retire-le et compare le nDCG@5 profil par profil avec S1 complet (profils de développement puis de test), avec intervalle à 95 %."""
     from src import embeddings as em
     from src import eval_set as ev
     from src import extract_skills as ex
@@ -124,6 +125,10 @@ def cmd_failures(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `run` et `failures`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Ablations et analyse des échecs")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run").set_defaults(func=cmd_run)

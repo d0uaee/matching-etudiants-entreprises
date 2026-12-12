@@ -104,6 +104,7 @@ def write_skill_gaps(engine, profile_id, gaps):
 
 
 def cmd_run(args):
+    """Commande `run` : calcule et écrit les écarts de compétences d'un profil de la base (`--profile`) ou de tous (`--all`)."""
     from sqlalchemy import text
     from src import recommend as rc
     engine, corpus, model, labels, _ = rc._setup()
@@ -122,6 +123,7 @@ def cmd_run(args):
 
 
 def cmd_show(args):
+    """Commande `show` : affiche les écarts d'un profil (de la base ou d'évaluation) sans rien écrire."""
     from src import recommend as rc
     engine, corpus, model, labels, _ = rc._setup()
     profile, _ = rc._profile_for(engine, model, args.profile)
@@ -136,6 +138,10 @@ def cmd_show(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `show` et `run`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="A11 : écarts de compétences")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("show")

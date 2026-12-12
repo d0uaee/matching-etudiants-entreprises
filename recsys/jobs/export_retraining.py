@@ -70,6 +70,13 @@ def build_datasets(rows):
 
 
 def write_csv(path, columns, records):
+    """Écrit un fichier CSV (UTF-8) avec une ligne d'en-tête, même si `records` est vide.
+
+    Args:
+        path: chemin du fichier à écrire.
+        columns: noms des colonnes, dans l'ordre.
+        records: liste de dictionnaires dont les clés sont `columns`.
+    """
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
@@ -90,6 +97,14 @@ def fetch_validated(engine, since=None):
 
 
 def main(argv=None):
+    """Point d'entrée : lit les corrections validées et écrit les trois CSV.
+
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+
+    Returns:
+        0 si les fichiers sont écrits, 1 en cas d'erreur.
+    """
     parser = argparse.ArgumentParser(description="Exporte les corrections humaines validées en CSV de réentraînement")
     parser.add_argument("--since", help="date AAAA-MM-JJ : seulement les corrections créées à partir de ce jour")
     args = parser.parse_args(argv)

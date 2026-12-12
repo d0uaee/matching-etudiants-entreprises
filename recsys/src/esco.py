@@ -31,6 +31,11 @@ CHUNK = 2000
 
 # --- Petits outils -----------------------------------------------------------
 def read_csv(path):
+    """Lit un fichier CSV en gardant tout en texte (pour ne pas perdre les zéros ni transformer les vides en NaN).
+
+    Args:
+        path: chemin du fichier.
+    """
     return pd.read_csv(path, dtype=str, keep_default_na=False)
 
 
@@ -55,10 +60,20 @@ def split_labels(*texts):
 
 
 def is_released(status):
+    """Dit si une fiche ESCO est « publiée » (statut vide ou « released ») et donc à garder.
+
+    Args:
+        status: valeur de la colonne `status`.
+    """
     return status.strip().lower() in ("", "released")
 
 
 def to_json(labels):
+    """Convertit des libellés en texte JSON (accents conservés) pour les stocker dans une colonne.
+
+    Args:
+        labels: liste ou dictionnaire de libellés.
+    """
     return json.dumps(labels, ensure_ascii=False)
 
 
@@ -92,6 +107,15 @@ def read_skills(directory, label_en=None):
 
 
 def read_occupations(directory, label_en=None):
+    """Lit les métiers ESCO et ignore ceux qui ne sont pas publiés ou n'ont ni identifiant ni libellé.
+
+    Args:
+        directory: dossier des CSV ESCO.
+        label_en: {adresse ESCO: libellé anglais}, pour compléter les métiers.
+
+    Returns:
+        (liste de métiers prête à écrire, nombre de lignes ignorées).
+    """
     label_en = label_en or {}
     df = read_csv(find_file(directory, "occupations"))
     records, dropped = [], 0
@@ -121,6 +145,14 @@ def english_labels(relations):
 
 
 def read_skill_skill(directory):
+    """Lit les liens entre compétences (essentielle, optionnelle, etc.).
+
+    Args:
+        directory: dossier des CSV ESCO.
+
+    Returns:
+        Liste de (compétence d'origine, compétence liée, type de lien en minuscules).
+    """
     df = read_csv(find_file(directory, "skillSkillRelations"))
     return [(r["originalSkillUri"], r["relatedSkillUri"], r["relationType"].strip().lower())
             for r in df.to_dict("records")]
@@ -142,6 +174,12 @@ def read_maison(csv_path):
 
 # --- Écriture dans MySQL ----------------------------------------------------
 def chunks(items, size=CHUNK):
+    """Découpe une liste en blocs de taille fixe (pour écrire dans la base par paquets).
+
+    Args:
+        items: la liste à découper.
+        size: taille d'un bloc.
+    """
     for i in range(0, len(items), size):
         yield items[i:i + size]
 
@@ -163,6 +201,13 @@ SKILL_REL_INSERT = "INSERT IGNORE INTO skill_relations (skill_id, related_skill_
 
 
 def run_many(engine, sql, rows):
+    """Exécute une requête d'écriture pour toutes les lignes, par blocs ; chaque bloc est une transaction (tout ou rien).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        sql: requête avec paramètres nommés.
+        rows: liste de dictionnaires de paramètres.
+    """
     from sqlalchemy import text
     for block in chunks(rows):
         with engine.begin() as conn:  # un bloc = une transaction : tout ou rien
@@ -183,12 +228,27 @@ def id_map(engine, table):
 
 
 def count(engine, table):
+    """Nombre de lignes d'une table.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        table: nom de la table (doit venir du code, jamais d'une saisie).
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         return conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
 
 
 def load_esco(engine, directory, log=print):
+    """Lit les CSV ESCO et les écrit dans skills_ref, occupations_ref, occupation_skill et skill_relations.
+
+    Relançable sans risque : rien n'est dupliqué (la clé est l'adresse ESCO).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        directory: dossier des CSV ESCO.
+        log: fonction d'affichage des comptes.
+    """
     relations = read_skill_relations_with_labels(directory)
     skill_en, occ_en = english_labels(relations)
     skills, sk_dropped = read_skills(directory, skill_en)
@@ -331,6 +391,10 @@ def load_maison(engine, csv_path, merges_path=None, log=print):
 
 # --- Programme principal ----------------------------------------------------
 def main(argv=None):
+    """Point d'entrée : charge ESCO (et, avec `--maison`, la liste maison) ; `--dry-run` lit et compte sans écrire.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Charge ESCO (et la liste maison) dans MySQL")
     p.add_argument("--dir", type=Path, default=config.RAW_DIR / "esco" / "fr", help="dossier des CSV ESCO")
     p.add_argument("--maison", type=Path, default=None, help="chemin de skills_maison.csv à charger aussi")

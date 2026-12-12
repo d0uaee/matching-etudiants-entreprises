@@ -91,11 +91,21 @@ def build_occupation_texts(rows, with_alts=False):
 
 
 def load_model():
+    """Charge le modèle d'embeddings multilingue utilisé pour comparer titres d'offres et métiers ESCO."""
     from sentence_transformers import SentenceTransformer
     return SentenceTransformer(MODEL_NAME)
 
 
 def embed(model, texts):
+    """Transforme des textes en embeddings normalisés (avec le préfixe attendu par ce modèle).
+
+    Args:
+        model: modèle chargé par `load_model`.
+        texts: liste de textes.
+
+    Returns:
+        Un tableau (nombre de textes, taille du vecteur) en float32.
+    """
     vectors = model.encode([PREFIX + t for t in texts], batch_size=64, normalize_embeddings=True,
                            show_progress_bar=True)
     return np.asarray(vectors, dtype=np.float32)
@@ -275,6 +285,14 @@ def suggest_threshold(table, target=0.80, min_kept=10):
 
 # --- Base de données -------------------------------------------------------------
 def read_occupations(engine):
+    """Lit les métiers ESCO de la base (occupations_ref).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+
+    Returns:
+        Liste de dictionnaires (id, label_fr, label_en, alt_labels).
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         rows = conn.execute(text("SELECT id, label_fr, label_en, alt_labels FROM occupations_ref ORDER BY id")).fetchall()
@@ -282,6 +300,14 @@ def read_occupations(engine):
 
 
 def read_titles(engine):
+    """Lit le titre de chaque offre.
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+
+    Returns:
+        Liste de (id de l'offre, titre).
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         return [(r[0], r[1]) for r in conn.execute(text("SELECT id, title FROM job_offers"))]
@@ -301,6 +327,7 @@ def read_table(path):
 
 # --- Commandes -----------------------------------------------------------------------
 def cmd_map(args):
+    """Commande `map` : calcule pour chaque titre distinct les métiers ESCO les plus proches et écrit le tableau (CSV), sans toucher à MySQL."""
     from src.db import get_engine
     engine = get_engine()
     occupations = read_occupations(engine)
@@ -325,6 +352,7 @@ def cmd_map(args):
 
 
 def cmd_review(args):
+    """Commande `review` : tire des titres à vérifier à la main (colonne « ok » à remplir) ; refuse d'écraser un fichier existant sans `--force`."""
     if REVIEW_CSV.exists() and not args.force:
         raise SystemExit(f"{REVIEW_CSV} existe déjà (ta vérification est peut-être dedans). "
                          "Ajoute --force pour le remplacer.")
@@ -335,6 +363,7 @@ def cmd_review(args):
 
 
 def cmd_holdout(args):
+    """Commande `holdout` : tire des titres NEUFS (jamais vérifiés) parmi ceux qui passent la règle, pour mesurer la précision sans biais."""
     if HOLDOUT_CSV.exists() and not args.force:
         raise SystemExit(f"{HOLDOUT_CSV} existe déjà (ta vérification est peut-être dedans). Ajoute --force pour le remplacer.")
     mapping = read_table(MAPPING_CSV)
@@ -347,6 +376,7 @@ def cmd_holdout(args):
 
 
 def cmd_check_holdout(args):
+    """Commande `check-holdout` : calcule la précision (avec intervalle à 95 %) sur les titres neufs vérifiés à la main."""
     result = holdout_result(read_table(HOLDOUT_CSV))
     print(f"Titres vérifiés : {result['titres_verifies']} (bons : {result['bons']})")
     print(f"Précision : {result['precision']}   intervalle à 95 % : {result['intervalle_95%']}")
@@ -354,6 +384,7 @@ def cmd_check_holdout(args):
 
 
 def cmd_evaluate(args):
+    """Commande `evaluate` : calcule la précision de chaque seuil sur les titres vérifiés et signale ceux dont le métier proposé a changé depuis la vérification."""
     mapping = read_table(MAPPING_CSV)
     reviewed = read_table(REVIEW_CSV)
     done = pd.to_numeric(reviewed["ok"], errors="coerce").isin([0, 1]).sum()
@@ -382,6 +413,7 @@ def cmd_evaluate(args):
 
 
 def cmd_apply(args):
+    """Commande `apply` : rattache chaque offre à son métier si le score atteint `--threshold` avec l'écart `--margin` sur le 2e candidat, et écrit job_offers.occupation_id et occupation_conf."""
     from src.db import get_engine
     engine = get_engine()
     mapping = read_table(MAPPING_CSV)
@@ -400,6 +432,10 @@ def cmd_apply(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `map`, `review`, `holdout`, `check-holdout`, `evaluate` et `apply`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Relie les titres d'offres aux métiers ESCO")
     sub = p.add_subparsers(dest="command", required=True)
     m = sub.add_parser("map", help="calcule les rapprochements titre -> métier")

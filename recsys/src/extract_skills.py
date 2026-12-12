@@ -94,6 +94,14 @@ class AliasIndex:
 
 
 def load_indexes(path=ALIASES_CSV):
+    """Charge le dictionnaire d'alias, un index par langue.
+
+    Args:
+        path: fichier aliases.csv écrit par `python -m src.aliases`.
+
+    Returns:
+        {"en": index anglais, "fr": index français}.
+    """
     table = pd.read_csv(path, keep_default_na=False, dtype={"alias": str})
     return {lang: AliasIndex(table[table["lang"] == lang]) for lang in ("en", "fr")}
 
@@ -163,6 +171,17 @@ def extract_offer(text, index, nlp):
 
 # --- Base de données --------------------------------------------------------------------------
 def read_offers(engine, limit=None, only_pending=True, random_seed=None):
+    """Lit les offres à traiter (doublons exclus).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        limit: nombre maximum d'offres ; None = toutes.
+        only_pending: True = seulement celles qui ont needs_extraction = 1.
+        random_seed: si donné, ordre aléatoire reproductible (pour tirer un échantillon) ; sinon ordre des identifiants.
+
+    Returns:
+        Liste de lignes (id, description, lang, updated_at).
+    """
     from sqlalchemy import text
     sql = "SELECT id, description, lang, updated_at FROM job_offers WHERE status <> 'doublon'"
     if only_pending:
@@ -175,6 +194,14 @@ def read_offers(engine, limit=None, only_pending=True, random_seed=None):
 
 
 def skill_labels(engine):
+    """Libellé de chaque compétence (anglais d'abord, sinon français).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+
+    Returns:
+        {id de compétence: libellé}.
+    """
     from sqlalchemy import text
     with engine.connect() as conn:
         return {i: (en or fr) for i, fr, en in conn.execute(text("SELECT id, label_fr, label_en FROM skills_ref"))}
@@ -200,11 +227,17 @@ def write_extraction(engine, results):
 
 
 def load_models():
+    """Charge les modèles spaCy anglais et français (voir `src.aliases.load_models`)."""
     from src.aliases import load_models as load
     return load()
 
 
 def pick_language(offer):
+    """Langue à utiliser pour une offre : « fr » si la colonne `lang` le dit, « en » dans tous les autres cas.
+
+    Args:
+        offer: ligne ou dictionnaire d'offre avec la clé `lang`.
+    """
     return "fr" if (offer["lang"] or "").lower() == "fr" else "en"
 
 
@@ -293,6 +326,7 @@ def extraction_report(table, fallback=None):
 
 # --- Commandes ------------------------------------------------------------------------------------
 def cmd_preview(args):
+    """Commande `preview` : montre ce qui est extrait sur quelques offres tirées au hasard, sans rien écrire."""
     from src.db import get_engine
     engine = get_engine()
     indexes, nlps, labels = load_indexes(), load_models(), skill_labels(engine)
@@ -314,6 +348,7 @@ def cmd_preview(args):
 
 
 def cmd_run(args):
+    """Commande `run` : extrait les compétences des offres en attente (ou de toutes avec `--all`) et les écrit dans offer_skills."""
     from src.db import get_engine
     engine = get_engine()
     indexes, nlps = load_indexes(), load_models()
@@ -336,6 +371,7 @@ def cmd_run(args):
 
 
 def cmd_annotate(args):
+    """Commande `annotate` : écrit un fichier de vérification à remplir à la main (refuse d'écraser un fichier existant sans `--force`)."""
     from src.db import get_engine
     engine = get_engine()
     if ANNOTATION_CSV.exists() and not args.force:
@@ -354,6 +390,7 @@ def cmd_annotate(args):
 
 
 def cmd_evaluate(args):
+    """Commande `evaluate` : après vérification manuelle, calcule précision, rappel et F1 de l'extraction et liste les erreurs les plus fréquentes."""
     table = pd.read_csv(ANNOTATION_CSV, keep_default_na=False)
     result = score_annotations(table)
     print(f"{result['offres']} offres : {result['trouvees']} compétences trouvées, {result['bonnes']} bonnes, "
@@ -372,6 +409,7 @@ def cmd_evaluate(args):
 
 
 def cmd_report(args):
+    """Commande `report` : écrit reports/extraction.csv (précision, rappel et F1 par variante d'extraction, avec le repli par embeddings si sa vérification existe)."""
     table = pd.read_csv(ANNOTATION_CSV, keep_default_na=False)
     fallback = None
     review = ANNOTATION_CSV.parent / "fallback_review.csv"
@@ -391,6 +429,10 @@ def cmd_report(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `preview`, `run`, `annotate`, `evaluate` et `report`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Extraction des compétences des offres")
     sub = p.add_subparsers(dest="command", required=True)
     v = sub.add_parser("preview", help="montre l'extraction sur quelques offres tirées au hasard")

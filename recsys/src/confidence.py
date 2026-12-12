@@ -136,6 +136,7 @@ def _pairs(groups, weights):
 
 
 def cmd_fit(args):
+    """Commande `fit` : ajuste la courbe de confiance sur les profils de développement, la mesure sur ceux de test, et écrit resources/confidence.json et reports/confidence_fiabilite.csv."""
     import pandas as pd
     from src import embeddings as em
     from src import eval_set as ev
@@ -175,12 +176,17 @@ def cmd_fit(args):
 
 
 def cmd_show(args):
+    """Commande `show` : affiche la confiance (et son niveau d'affichage) associée à une note S1 donnée."""
     value = confidence_for(args.score)
     print("Aucune calibration : lance d'abord `python -m src.confidence fit`." if value is None
           else f"Note S1 {args.score:.2f} -> confiance {value:.3f} ({band(value)})")
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `fit` et `show`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     parser = argparse.ArgumentParser(description="Score de confiance calibré")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("fit").set_defaults(func=cmd_fit)

@@ -350,6 +350,7 @@ def describe_profile(corpus, profile):
 
 
 def cmd_show(args):
+    """Commande `show` : affiche la liste d'un profil (base ou profil d'évaluation P01...P50) avec sa diversité, sans rien écrire dans la base."""
     engine, corpus, model, labels, companies = _setup()
     if companies is None:
         print("(la table job_offers n'a pas de colonne entreprise : la règle « 2 offres par entreprise » n'est pas appliquée)")
@@ -371,6 +372,7 @@ def cmd_show(args):
 
 
 def cmd_run(args):
+    """Commande `run` : calcule la liste d'un profil (`--profile`) ou de tous (`--all`) et l'écrit dans `recommendations`, une transaction par profil."""
     from sqlalchemy import text
     engine, corpus, model, labels, companies = _setup()
     if args.all:
@@ -427,6 +429,7 @@ def find_occupation_ids(engine, targets):
 
 
 def cmd_fill_demo(args):
+    """Commande `fill-demo` : remplit compétences et métiers des profils de démonstration (Alice, Brahim, Céline). Utilise `DATABASE_URL` (compte du site) s'il est défini, sinon le compte du moteur."""
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError
     from src import extract_skills as ex
@@ -459,12 +462,17 @@ def cmd_fill_demo(args):
 
 
 def cmd_dedup(args):
+    """Commande `dedup-report` : compte les offres qui ont au moins une copie (même titre, cosinus d'embeddings très élevé). Ne modifie rien."""
     engine, corpus, _, _, _ = _setup()
     n, copies = dedup_report(corpus, sample=args.sample)
     print(f"{copies} offres sur {n} ont au moins une copie (même titre, cosinus >= {DUP_COSINE}) parmi {args.sample or 'toutes'} offres par titre")
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `show`, `run`, `fill-demo` et `dedup-report`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="A10 : déduplication, MMR, règles métier, explications, écriture")
     sub = p.add_subparsers(dest="command", required=True)
     for name, func in (("show", cmd_show), ("run", cmd_run)):

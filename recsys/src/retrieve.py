@@ -73,6 +73,14 @@ class Bm25:
         self.vocab = vocab
 
     def scores(self, query_tokens):
+        """Note BM25 de chaque offre pour une requête.
+
+            Args:
+                query_tokens: mots de la requête (déjà découpés et normalisés).
+
+            Returns:
+                Un tableau avec une note par offre (des zéros si aucun mot n'est connu).
+        """
         cols = [self.vocab[t] for t in set(query_tokens) if t in self.vocab]
         if not cols:
             return np.zeros(self.matrix.shape[0], dtype=np.float32)
@@ -82,6 +90,7 @@ class Bm25:
 # --- Le corpus : tout ce qu'il faut en mémoire pour répondre vite ----------------------------------------------
 @dataclass
 class Corpus:
+    """Tout ce qu'il faut garder en mémoire pour répondre vite : offres (identifiants, titres, textes, contrat, pays, langue, statut), matrice offres x compétences, index BM25 et embeddings. Les lignes de toutes les matrices suivent l'ordre de `ids`."""
     ids: np.ndarray                      # identifiants des offres (ordre = lignes de toutes les matrices)
     titles: list
     texts: list                          # titre + description en minuscules (pour B0)
@@ -167,6 +176,11 @@ def filter_report(corpus, profile, today=None, statuses=("publiee",)):
 
 # --- 2. Les moteurs ---------------------------------------------------------------------------------------------
 def query_text(profile):
+    """Texte de recherche d'un profil : ses métiers visés, ses compétences et les titres de ses expériences.
+
+    Args:
+        profile: dictionnaire de profil (voir `load_profile`).
+    """
     return " ".join(profile.get("occupation_labels", []) + profile.get("skill_labels", []) + profile.get("experience_titles", []))
 
 
@@ -177,10 +191,28 @@ def scores_b0(corpus, profile):
 
 
 def scores_b1(corpus, profile):
+    """Système B1 : note BM25 (recherche de texte) de chaque offre pour ce profil.
+
+    Args:
+        corpus: le corpus en mémoire.
+        profile: dictionnaire de profil.
+
+    Returns:
+        Un tableau avec une note par offre, dans l'ordre du corpus.
+    """
     return corpus.bm25.scores(tokenize(query_text(profile)))
 
 
 def scores_b2(corpus, profile):
+    """Système B2 : somme, pour chaque offre, des poids IDF des compétences qu'elle demande et que le profil a.
+
+    Args:
+        corpus: le corpus en mémoire.
+        profile: dictionnaire de profil.
+
+    Returns:
+        Un tableau avec une note par offre (des zéros si le profil n'a aucune compétence connue).
+    """
     from scipy import sparse
     rows = [corpus.col_of[s] for s in profile.get("skills", {}) if s in corpus.col_of]
     if not rows:
@@ -191,6 +223,15 @@ def scores_b2(corpus, profile):
 
 
 def scores_b3(corpus, profile):
+    """Système B3 : cosinus entre l'embedding du profil et celui de chaque offre.
+
+    Args:
+        corpus: le corpus en mémoire.
+        profile: dictionnaire de profil.
+
+    Returns:
+        Un tableau avec une note par offre (des zéros s'il manque les embeddings ou celui du profil).
+    """
     vec = profile.get("embedding")
     if corpus.embeddings is None or vec is None:
         return np.zeros(len(corpus.ids), dtype=np.float32)
@@ -218,6 +259,12 @@ def run_engine(corpus, profile, name, k=10, mask=None):
 
 
 def make_recommender(corpus, name):
+    """Fabrique une fonction `recommender(profile, k=10)` qui renvoie les k meilleures offres du système demandé.
+
+    Args:
+        corpus: le corpus en mémoire.
+        name: nom du système (B0, B1, B2 ou B3).
+    """
     return lambda profile, k=10: run_engine(corpus, profile, name, k)
 
 
@@ -247,6 +294,7 @@ class _Bm25Unpickler(pickle.Unpickler):
     On redirige donc toujours vers la classe Bm25 de ce fichier."""
 
     def find_class(self, module, name):
+        """Redirige la classe `Bm25` vers celle de ce fichier, pour relire le cache quel que soit le programme qui l'a écrit ; les autres classes sont traitées normalement."""
         if name == "Bm25":
             return Bm25
         return super().find_class(module, name)
@@ -261,6 +309,15 @@ def _load_bm25_file(path):
 
 
 def load_corpus(engine, log=print):
+    """Charge en mémoire les offres, leurs compétences pondérées, l'index BM25 et les embeddings (doublons exclus).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        log: fonction d'affichage des messages.
+
+    Returns:
+        Un objet `Corpus`.
+    """
     from sqlalchemy import text
     from src import embeddings as em
     from src.embeddings import build_offer_matrix
@@ -360,6 +417,10 @@ def measure_latency(corpus, rows, label_of=None):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `latency` et `demo`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Étage 1 et systèmes de base B0 à B3")
     sub = p.add_subparsers(dest="command", required=True)
     lt = sub.add_parser("latency"); lt.add_argument("--profiles", type=int, default=100)

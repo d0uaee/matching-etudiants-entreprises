@@ -37,6 +37,11 @@ PARENTHESES = re.compile(r"\s*\([^)]*\)")
 
 # --- Normalisation ----------------------------------------------------------
 def strip_accents(text):
+    """Retire les accents d'un texte (« é » devient « e »).
+
+    Args:
+        text: le texte à transformer.
+    """
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
@@ -68,12 +73,25 @@ def variants(label):
 
 
 def load_models(languages=("en", "fr")):
+    """Charge les modèles spaCy (analyse des mots) sans les parties inutiles ici (parser, entités).
+
+    Args:
+        languages: langues voulues, parmi « en » et « fr ».
+
+    Returns:
+        {langue: modèle spaCy}.
+    """
     import spacy
     return {lang: spacy.load(MODELS[lang], disable=["parser", "ner"]) for lang in languages}
 
 
 # --- Construction ------------------------------------------------------------
 def as_list(value):
+    """Convertit une valeur de la base (liste, texte JSON ou vide) en liste Python ; toute valeur illisible donne une liste vide.
+
+    Args:
+        value: liste, tuple, texte JSON ou None.
+    """
     if value is None:
         return []
     if isinstance(value, (list, tuple)):
@@ -218,6 +236,15 @@ def read_ambiguous(maison_csv):
 
 
 def read_skills(engine, limit=None):
+    """Lit les compétences de skills_ref (ESCO et liste maison).
+
+    Args:
+        engine: connexion SQLAlchemy à la base.
+        limit: ne lire que les N premières (pour un essai) ; None = toutes.
+
+    Returns:
+        Liste de dictionnaires (id, uri, label_fr, label_en, alt_labels, skill_type, origin).
+    """
     from sqlalchemy import text
     sql = "SELECT id, uri, label_fr, label_en, alt_labels, skill_type, origin FROM skills_ref ORDER BY id"
     if limit:
@@ -228,6 +255,19 @@ def read_skills(engine, limit=None):
 
 
 def run(skills, maison_csv, nlps, out_dir, rules_csv=None, log=print):
+    """Construit le dictionnaire d'alias et l'écrit dans `out_dir`/aliases.csv.
+
+    Étapes : un alias par libellé et synonyme (normalisé), résolution des conflits (deux compétences pour le même alias),
+    application des règles manuelles (resources/alias_rules.csv), puis écriture triée par langue et alias.
+
+    Args:
+        skills: compétences lues par `read_skills`.
+        maison_csv: fichier de la liste maison (pour repérer les alias ambigus).
+        nlps: modèles spaCy par langue (voir `load_models`).
+        out_dir: dossier de sortie (créé si besoin).
+        rules_csv: fichier de règles manuelles, ou None.
+        log: fonction d'affichage des messages.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     label_of = {s["id"]: s["label_fr"] or s["label_en"] for s in skills}
     entries = build_entries(skills, read_ambiguous(maison_csv), nlps)
@@ -252,6 +292,10 @@ def run(skills, maison_csv, nlps, out_dir, rules_csv=None, log=print):
 
 
 def main(argv=None):
+    """Point d'entrée : lit les compétences en base et écrit le dictionnaire d'alias (options `--maison`, `--rules`, `--out`, `--limit`).
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Construit le dictionnaire d'alias des compétences")
     p.add_argument("--maison", type=Path, default=config.BASE_DIR / "resources" / "skills_maison.csv")
     p.add_argument("--rules", type=Path, default=config.BASE_DIR / "resources" / "alias_rules.csv")

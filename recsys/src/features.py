@@ -81,10 +81,26 @@ def target_tokens(label, ignore_generic=None):
 
 
 def title_tokens(text):
+    """Mots d'un titre, ramenés à leur forme de base (pour comparer deux titres).
+
+    Args:
+        text: le titre (None accepté).
+
+    Returns:
+        L'ensemble des mots racinisés.
+    """
     return {_stem(t) for t in rt.tokenize(text or "")}
 
 
 def normalise_weights(weights):
+    """Met les poids dans l'ordre des 11 critères, sans valeur négative, avec une somme égale à 1.
+
+    Args:
+        weights: {nom du critère: poids}. Un critère absent compte 0.
+
+    Returns:
+        Un tableau numpy de 11 poids ; poids égaux si tout est nul.
+    """
     w = np.array([max(float(weights.get(name, 0.0)), 0.0) for name in FEATURES])
     return w / w.sum() if w.sum() > 0 else np.full(len(FEATURES), 1 / len(FEATURES))
 
@@ -290,6 +306,7 @@ def _load_judgments():
 
 
 def cmd_fit(args):
+    """Commande `fit` : règle les poids de S1 sur les profils de DÉVELOPPEMENT jugés (jamais sur le test), affiche la comparaison avec les poids de départ et écrit resources/s1_weights.json."""
     import pandas as pd
     from src import embeddings as em
     from src import eval_set as ev
@@ -331,6 +348,7 @@ def cmd_fit(args):
 
 
 def cmd_demo(args):
+    """Commande `demo` : montre les 10 premières offres de S1 pour un profil d'évaluation, critère par critère."""
     from src import embeddings as em
     from src import eval_set as ev
     from src import extract_skills as ex
@@ -352,6 +370,10 @@ def cmd_demo(args):
 
 
 def main(argv=None):
+    """Point d'entrée des commandes `fit` et `demo`.
+    Args:
+        argv: arguments de la ligne de commande (None = ceux de `sys.argv`).
+    """
     p = argparse.ArgumentParser(description="Étage 2 : critères et formule S1 (A9)")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("fit").set_defaults(func=cmd_fit)
