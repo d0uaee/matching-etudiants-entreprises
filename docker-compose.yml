@@ -1,0 +1,83 @@
+version: "3.9"
+
+# =====================================================================
+# Plateforme matching étudiants-entreprises — ENSAM Meknès
+# Lancement : cp .env.example .env  (puis remplir les mots de passe)
+#             docker compose up --build
+# =====================================================================
+
+services:
+
+  # -------------------------------------------------------------------
+  # Base de données MariaDB (même version que le développement local)
+  # -------------------------------------------------------------------
+  db:
+    image: mariadb:10.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans .env}
+      MYSQL_DATABASE: reco_emploi
+      MYSQL_CHARSET: utf8mb4
+      # Transmis aux scripts d'initialisation db/docker/
+      APP_SITE_PASSWORD: ${APP_SITE_PASSWORD:?Définir APP_SITE_PASSWORD dans .env}
+      APP_RECO_PASSWORD: ${APP_RECO_PASSWORD:?Définir APP_RECO_PASSWORD dans .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      # 01 — schéma des tables
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      # 02 — comptes et droits (mots de passe injectés par le script)
+      - ./db/accounts.sql:/db-init/accounts.sql:ro
+      - ./db/docker/02_users.sh:/docker-entrypoint-initdb.d/02_users.sh:ro
+      # 03 — migrations (toutes, dans l'ordre)
+      - ./db/migrations:/db-init/migrations:ro
+      - ./db/docker/03_migrations.sh:/docker-entrypoint-initdb.d/03_migrations.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # -------------------------------------------------------------------
+  # Site Flask (Waitress, port 5000)
+  # -------------------------------------------------------------------
+  site:
+    build:
+      context: ./site
+    restart: unless-stopped
+    environment:
+      FLASK_ENV: development
+      SECRET_KEY: ${SECRET_KEY:?Définir SECRET_KEY dans .env}
+      DATABASE_URL: "mysql+pymysql://app_site:${APP_SITE_PASSWORD}@db/reco_emploi"
+      MAIL_SERVER:         ${MAIL_SERVER:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT:           ${MAIL_PORT:-2525}
+      MAIL_USE_TLS:        ${MAIL_USE_TLS:-true}
+      MAIL_USERNAME:       ${MAIL_USERNAME:-}
+      MAIL_PASSWORD:       ${MAIL_PASSWORD:-}
+      MAIL_DEFAULT_SENDER: ${MAIL_DEFAULT_SENDER:-noreply@matching-ensam.ma}
+    volumes:
+      # Stockage persistant des CV, photos et logos déposés par les utilisateurs
+      - site_storage:/app/storage
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # -------------------------------------------------------------------
+  # Moteur de recommandation (Adama — tâche 3)
+  # Décommenter une fois recsys/Dockerfile créé.
+  # -------------------------------------------------------------------
+  # recsys:
+  #   build:
+  #     context: ./recsys
+  #   restart: unless-stopped
+  #   environment:
+  #     DATABASE_URL: "mysql+pymysql://app_reco:${APP_RECO_PASSWORD}@db/reco_emploi"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
+volumes:
+  db_data:
+  site_storage:
