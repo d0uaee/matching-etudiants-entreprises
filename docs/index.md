@@ -39,3 +39,4 @@ matching-etudiants-entreprises/
 - [Résultats d'évaluation](evaluation.md)
 - [Guide de déploiement](deploiement.md)
 - [30 scénarios de test](scenarios_test.md)
+- [Slides de soutenance](soutenance/README.md)
