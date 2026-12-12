@@ -1,3 +1,7 @@
+# Fichiers de session Claude et échanges inter-parties
+.claude/
+pour_adama/
+
 # secrets et fichiers locaux : jamais dans GitHub
 .env
 db/accounts.local.sql
