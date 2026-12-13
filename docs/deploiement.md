@@ -5,7 +5,38 @@ Auteurs : Douae (site B) · Adama (moteur A)
 
 ---
 
-## Prérequis
+## Lancement rapide (Docker — recommandé)
+
+| Outil | Version testée |
+|-------|---------------|
+| Docker Desktop | 4.x |
+| Docker Compose | v2 |
+
+```powershell
+git clone https://github.com/d0uaee/matching-etudiants-entreprises.git
+cd matching-etudiants-entreprises
+
+# Variables d'environnement
+Copy-Item .env.example .env
+# Éditer .env : APP_SITE_PASSWORD, APP_RECO_PASSWORD, DB_ROOT_PASSWORD, SECRET_KEY
+
+# Démarrer tous les services (db + site + recsys)
+docker compose up -d
+```
+
+- Site : <http://localhost:5000>
+- Moteur recsys : scheduler actif, recalcul automatique toutes les 2 min
+- Logs : `docker compose logs -f recsys`
+
+Pour charger les données de démo :
+
+```powershell
+docker compose exec site flask seed-demo
+```
+
+---
+
+## Prérequis (installation manuelle — alternative)
 
 | Outil | Version testée | Rôle |
 |-------|---------------|------|

@@ -7,7 +7,22 @@ Douae Ahadji (B — site Flask) · Adama Basse (A — moteur de recommandation)
 
 ---
 
-## Prérequis
+## Lancement rapide (Docker — recommandé)
+
+```powershell
+# Copier les variables d'environnement
+Copy-Item .env.example .env
+# Éditer .env : renseigner les mots de passe (APP_SITE_PASSWORD, APP_RECO_PASSWORD, etc.)
+
+docker compose up -d
+```
+
+Le site est accessible sur <http://localhost:5000>.  
+Le moteur de recommandation (`recsys`) démarre automatiquement et recalcule toutes les 2 min.
+
+---
+
+## Prérequis (installation manuelle)
 
 | Outil | Version testée |
 |---|---|
