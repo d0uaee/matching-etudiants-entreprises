@@ -43,3 +43,9 @@ site/storage/photos/*
 
 # MkDocs
 _site/
+docs/soutenance/SOUTENANCE_MASTER_GUIDE.md
+docs/soutenance/SOUTENANCE_QA.md
+docs/soutenance/EXECUTION_FLOWS.md
+docs/soutenance/CODE_NAVIGATION_GUIDE.md
+docs/soutenance/TECHNICAL_GLOSSARY.md
+docs/soutenance/PROJECT_ONE_PAGE_SUMMARY.md
