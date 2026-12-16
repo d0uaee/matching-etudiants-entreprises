@@ -1,4 +1,3 @@
-import io
 import os
 import uuid
 
@@ -12,15 +11,9 @@ from flask_wtf.file import FileField, FileRequired, FileAllowed
 from wtforms import SubmitField
 from sqlalchemy import text
 
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import cm
-from reportlab.lib import colors
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle, Image as RLImage,
-)
 
 from app.cv import bp
+from app.cv.pdf import build_cv_pdf
 from app.db import query_one, query_all, engine
 from app.security import role_required
 
@@ -199,221 +192,6 @@ def supprimer(cv_id):
     return redirect(url_for("cv.index"))
 
 
-# ---------------------------------------------------------------------------
-# Génération PDF du CV depuis le profil
-# ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Design professionnel ATS-friendly — palette Navy/Teal
-# ---------------------------------------------------------------------------
-
-NAVY  = colors.HexColor("#1D3557")
-SLATE = colors.HexColor("#526477")
-TEAL  = colors.HexColor("#397C83")
-
-LANG_NAMES = {
-    'fr': 'Français', 'en': 'Anglais', 'ar': 'Arabe',
-    'es': 'Espagnol', 'de': 'Allemand', 'it': 'Italien',
-    'pt': 'Portugais', 'zh': 'Chinois', 'ja': 'Japonais',
-    'ru': 'Russe', 'nl': 'Néerlandais',
-}
-
-CECRL_LABELS = [
-    "", "A1 — Débutant", "A2 — Élémentaire",
-    "B1 — Intermédiaire", "B2 — Avancé", "C1 — Courant", "C2 — Maîtrise",
-]
-
-LEVEL_LABELS = ["Étudiant(e)", "Junior", "Confirmé(e)", "Senior", "Expert(e)"]
-
-TARGET_LABELS = {
-    'stage': 'Stage', 'alternance': 'Alternance',
-    'emploi': 'Emploi', 'freelance': 'Freelance',
-}
-
-KIND_LABELS = {
-    'stage': 'Stage', 'cdi': 'CDI', 'cdd': 'CDD', 'freelance': 'Freelance',
-    'projet': 'Projet académique', 'formation': 'Formation',
-    'bénévolat': 'Bénévolat', 'alternance': 'Alternance',
-}
-
-
-def _pdf_styles(content_w):
-    s = {
-        'name': ParagraphStyle("name",
-            fontName="Helvetica-Bold", fontSize=24, leading=29,
-            textColor=NAVY, spaceAfter=3),
-        'subtitle': ParagraphStyle("subtitle",
-            fontName="Helvetica", fontSize=11, leading=14,
-            textColor=SLATE, spaceAfter=2),
-        'contact': ParagraphStyle("contact",
-            fontName="Helvetica", fontSize=9.5, leading=12,
-            textColor=SLATE, spaceAfter=0),
-        'section': ParagraphStyle("section",
-            fontName="Helvetica-Bold", fontSize=11, leading=14,
-            textColor=NAVY, spaceBefore=10, spaceAfter=2),
-        'body': ParagraphStyle("body",
-            fontName="Helvetica", fontSize=10, leading=14, spaceAfter=2),
-        'body_bold': ParagraphStyle("body_bold",
-            fontName="Helvetica-Bold", fontSize=10, leading=14, spaceAfter=1),
-        'secondary': ParagraphStyle("secondary",
-            fontName="Helvetica-Oblique", fontSize=9, leading=12,
-            textColor=SLATE, spaceAfter=2),
-        'bullet': ParagraphStyle("bullet",
-            fontName="Helvetica", fontSize=9.5, leading=13,
-            leftIndent=10, spaceAfter=1),
-        'skill': ParagraphStyle("skill",
-            fontName="Helvetica", fontSize=9.5, leading=13, spaceAfter=3),
-        'date_right': ParagraphStyle("date_right",
-            fontName="Helvetica", fontSize=9, leading=12,
-            textColor=SLATE, alignment=2),
-    }
-    return s, content_w
-
-
-def _section_block(text, s):
-    return [
-        Paragraph(text.upper(), s['section']),
-        HRFlowable(width="100%", thickness=0.8, color=TEAL, spaceAfter=5),
-    ]
-
-
-def _build_pdf(profile, skills, languages, experiences, occupations, email, photo_path=None):
-    buf = io.BytesIO()
-    MARGIN = 1.8 * cm
-    CONTENT_W = A4[0] - 2 * MARGIN
-
-    doc = SimpleDocTemplate(
-        buf, pagesize=A4,
-        leftMargin=MARGIN, rightMargin=MARGIN,
-        topMargin=1.5*cm, bottomMargin=1.5*cm,
-    )
-
-    s, _ = _pdf_styles(CONTENT_W)
-    story = []
-
-    # ----- EN-TÊTE -----
-    name = profile.get("full_name") or email
-
-    subtitle_parts = []
-    target = TARGET_LABELS.get(profile.get("target_type", ""), "")
-    if target:
-        subtitle_parts.append(target)
-    level_num = profile.get("level_num")
-    if level_num is not None:
-        subtitle_parts.append(LEVEL_LABELS[int(level_num)])
-
-    contact_parts = []
-    loc = ", ".join(filter(None, [profile.get("city"), profile.get("country")]))
-    if loc:
-        contact_parts.append(loc)
-    contact_parts.append(email)
-    if profile.get("remote_pref") and profile["remote_pref"] != "non":
-        contact_parts.append("Télétravail 100 %" if profile["remote_pref"] == "oui" else "Hybride")
-
-    # Colonne texte de l'en-tête
-    text_col = [
-        Paragraph(name, s['name']),
-        Paragraph("  ·  ".join(subtitle_parts), s['subtitle']),
-        Paragraph("  ·  ".join(contact_parts), s['contact']),
-    ]
-
-    if photo_path and os.path.isfile(photo_path):
-        PHOTO_W = 2.7 * cm
-        PHOTO_H = 3.4 * cm
-        photo_img = RLImage(photo_path, width=PHOTO_W, height=PHOTO_H)
-        # Aligner la photo à droite
-        s_photo_cell = ParagraphStyle("pcell", alignment=2)
-        hdr_tbl = Table(
-            [[text_col, photo_img]],
-            colWidths=[CONTENT_W - PHOTO_W - 0.4*cm, PHOTO_W],
-        )
-        hdr_tbl.setStyle(TableStyle([
-            ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-            ("ALIGN",         (1, 0), (1, 0),   "RIGHT"),
-            ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-            ("TOPPADDING",    (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-        ]))
-        story.append(hdr_tbl)
-    else:
-        for item in text_col:
-            story.append(item)
-
-    story.append(Spacer(1, 7))
-    story.append(HRFlowable(width="100%", thickness=2.5, color=TEAL, spaceAfter=0))
-
-    # ----- PROFIL -----
-    if profile.get("summary"):
-        story.extend(_section_block("Profil professionnel", s))
-        story.append(Paragraph(profile["summary"], s['body']))
-
-    # ----- COMPÉTENCES -----
-    if skills:
-        story.extend(_section_block("Compétences techniques", s))
-        advanced     = [sk["label"] for sk in skills if sk.get("level", 0) >= 4]
-        intermediate = [sk["label"] for sk in skills if 2 <= sk.get("level", 0) <= 3]
-        notions      = [sk["label"] for sk in skills if sk.get("level", 0) == 1]
-        for label, group in [("Avancé", advanced), ("Intermédiaire", intermediate), ("Notions", notions)]:
-            if group:
-                story.append(Paragraph(f"<b>{label} :</b>  {',  '.join(group)}", s['skill']))
-
-    # ----- LANGUES -----
-    if languages:
-        story.extend(_section_block("Langues", s))
-        for l in languages:
-            lang = LANG_NAMES.get(l["lang_code"], l["lang_code"].upper())
-            cefr = CECRL_LABELS[l["level_cecrl"]] if l.get("level_cecrl") else ""
-            line = f"<b>{lang}</b>"
-            if cefr:
-                line += f"  —  {cefr}"
-            story.append(Paragraph(line, s['skill']))
-
-    # ----- EXPÉRIENCES & FORMATIONS -----
-    if experiences:
-        story.extend(_section_block("Expériences & Formations", s))
-        for exp in experiences:
-            # Titre · Organisation | Date (droite)
-            left = f"<b>{exp['title']}</b>"
-            if exp.get("organization"):
-                left += f"  ·  {exp['organization']}"
-            dates = ""
-            if exp.get("start_date"):
-                dates = exp["start_date"].strftime("%m/%Y")
-                dates += f" – {exp['end_date'].strftime('%m/%Y')}" if exp.get("end_date") else " – présent"
-
-            row = [[Paragraph(left, s['body']), Paragraph(dates, s['date_right'])]]
-            tbl = Table(row, colWidths=[CONTENT_W * 0.70, CONTENT_W * 0.30])
-            tbl.setStyle(TableStyle([
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-                ("TOPPADDING",    (0, 0), (-1, -1), 0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
-            ]))
-            story.append(tbl)
-
-            if exp.get("kind"):
-                story.append(Paragraph(KIND_LABELS.get(exp["kind"], exp["kind"].capitalize()), s['secondary']))
-
-            if exp.get("description"):
-                for line in exp["description"].split("\n"):
-                    line = line.strip()
-                    if line:
-                        story.append(Paragraph(f"•  {line}", s['bullet']))
-
-            story.append(Spacer(1, 5))
-
-    # ----- DOMAINES VISÉS -----
-    if occupations:
-        story.extend(_section_block("Domaines visés", s))
-        story.append(Paragraph(",  ".join(o["label"] for o in occupations), s['body']))
-
-    doc.build(story)
-    buf.seek(0)
-    return buf
-
-
 @bp.route("/generer-pdf")
 @login_required
 @role_required("candidat")
@@ -446,7 +224,7 @@ def generer_pdf():
     if photo_stored:
         photo_abs = os.path.join(current_app.config["PHOTO_UPLOAD_FOLDER"], photo_stored)
 
-    buf = _build_pdf(profile, skills, languages, experiences, occupations, current_user.email, photo_abs)
+    buf = build_cv_pdf(profile, skills, languages, experiences, occupations, current_user.email, photo_abs)
     name_slug = (profile.get("full_name") or "cv").replace(" ", "_")
     filename = f"CV_{name_slug}.pdf"
 
