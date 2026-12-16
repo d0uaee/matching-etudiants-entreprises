@@ -1,3 +1,47 @@
+{#
+  Layout commun à toutes les pages.
+
+  Deux variantes selon la session :
+    - utilisateur connecté  → « app shell » : sidebar (menu selon le rôle)
+                              + barre du haut (fil d'Ariane, recherche, compte)
+    - visiteur              → barre de navigation publique + contenu centré
+
+  Les blocs que les pages remplissent ne changent pas :
+    title, extra_head, content, extra_scripts.
+  L'élément actif du menu est trouvé avec request.endpoint (ex. "reco.index"),
+  donc aucune page n'a besoin de le déclarer.
+#}
+{% from "macros/icons.html" import icon, logo_mark %}
+{%- set endpoint = request.endpoint or '' -%}
+{%- set blueprint = request.blueprint or '' -%}
+
+{#- Libellé de chaque page pour le fil d'Ariane (endpoint → texte) -#}
+{%- set page_labels = {
+  'main.index': 'Accueil',
+  'reco.index': 'Recommandations', 'reco.voir': 'Recommandations',
+  'offers.index': 'Offres', 'offers.detail': "Détail de l'offre",
+  'offers.mes_candidatures': 'Mes candidatures',
+  'profile.index': 'Mon profil', 'profile.editer': 'Modifier le profil',
+  'profile.mes_donnees': 'Mes données',
+  'competences.index': 'Mes compétences',
+  'cv.index': 'Mes CV',
+  'alerts.index': 'Mes alertes',
+  'company.index': 'Tableau de bord', 'company.offres': 'Mes offres',
+  'company.modifier_offre': "Modifier l'offre", 'company.candidatures': 'Candidatures',
+  'company.candidats': 'Candidats', 'company.profil_candidat': 'Profil candidat',
+  'admin.index': 'Tableau de bord', 'admin.offres': 'Modération des offres',
+  'admin.comptes': 'Comptes', 'admin.corrections': 'Corrections du moteur',
+  'admin.corriger_offre': "Corriger l'offre",
+} -%}
+
+{# Un lien du menu latéral. `active` est calculé par l'appelant. #}
+{% macro nav_link(url, icon_name, label, active=false) -%}
+  <a href="{{ url }}" class="sb-link{% if active %} active{% endif %}"
+     {% if active %}aria-current="page"{% endif %} title="{{ label }}">
+    {{ icon(icon_name, 19) }}<span class="sb-label">{{ label }}</span>
+  </a>
+{%- endmacro %}
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,93 +50,233 @@
   <title>{% block title %}Matching Étudiants–Entreprises{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {# Applique la sidebar réduite avant l'affichage, pour éviter un saut visuel #}
+  <script>
+    try { if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.classList.add('sb-collapsed'); } catch (e) {}
+  </script>
   {% block extra_head %}{% endblock %}
 </head>
-<body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
-      Matching Étudiants–Entreprises
+{% if current_user.is_authenticated %}
+{# ======================================================================
+   ESPACE CONNECTÉ
+   ====================================================================== #}
+{%- set role = current_user.role -%}
+{%- set role_label = {'candidat': 'Étudiant·e', 'entreprise': 'Entreprise', 'admin': 'Administrateur'}.get(role, role) -%}
+{%- set space_label = {'candidat': 'Espace étudiant', 'entreprise': 'Espace entreprise', 'admin': 'Administration'}.get(role, 'Espace') -%}
+{%- set display_name = current_user.email.split('@')[0] -%}
+{%- set initials = display_name[:2] | upper -%}
+
+
+
+<body class="app-body">
+<a href="#main-content" class="visually-hidden-focusable skip-link">Aller au contenu</a>
+
+<div class="app-shell">
+
+  {# ---------------- Sidebar ---------------- #}
+  <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+    <a class="sb-brand" href="{{ url_for('main.index') }}">
+      {{ logo_mark(34) }}
+      <span class="sb-brand-text">
+        <strong>Matching</strong>
+        <small>Étudiants · Entreprises</small>
+      </span>
     </a>
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse" data-bs-target="#navMenu">
-      <span class="navbar-toggler-icon"></span>
+
+    <nav class="sb-nav">
+      {% if role == 'candidat' %}
+        <div class="sb-section">Découvrir</div>
+        {{ nav_link(url_for('reco.index'), 'sparkles', 'Recommandations', blueprint == 'reco') }}
+        {{ nav_link(url_for('offers.index'), 'briefcase', 'Offres', endpoint in ['offers.index', 'offers.detail']) }}
+        {{ nav_link(url_for('offers.mes_candidatures'), 'send', 'Mes candidatures', endpoint == 'offers.mes_candidatures') }}
+
+        <div class="sb-section">Mon dossier</div>
+        {{ nav_link(url_for('profile.index'), 'user', 'Mon profil', endpoint in ['profile.index', 'profile.editer']) }}
+        {{ nav_link(url_for('competences.index'), 'target', 'Mes compétences', blueprint == 'competences') }}
+        {{ nav_link(url_for('cv.index'), 'file', 'Mes CV', blueprint == 'cv') }}
+        {{ nav_link(url_for('alerts.index'), 'bell', 'Mes alertes', blueprint == 'alerts') }}
+
+        <div class="sb-section">Compte</div>
+        {{ nav_link(url_for('profile.mes_donnees'), 'shield', 'Mes données', endpoint == 'profile.mes_donnees') }}
+
+      {% elif role == 'entreprise' %}
+        <div class="sb-section">Pilotage</div>
+        {{ nav_link(url_for('company.index'), 'dashboard', 'Tableau de bord', endpoint == 'company.index') }}
+
+        <div class="sb-section">Recrutement</div>
+        {{ nav_link(url_for('company.offres'), 'briefcase', 'Mes offres', endpoint in ['company.offres', 'company.modifier_offre', 'company.candidatures']) }}
+        {{ nav_link(url_for('company.candidats'), 'users', 'Candidats', endpoint in ['company.candidats', 'company.profil_candidat']) }}
+
+        <div class="sb-section">Marché</div>
+        {{ nav_link(url_for('offers.index'), 'globe', 'Toutes les offres', blueprint == 'offers') }}
+
+      {% elif role == 'admin' %}
+        <div class="sb-section">Pilotage</div>
+        {{ nav_link(url_for('admin.index'), 'dashboard', 'Tableau de bord', endpoint == 'admin.index') }}
+
+        <div class="sb-section">Gestion</div>
+        {{ nav_link(url_for('admin.offres'), 'list-checks', 'Modération des offres', endpoint in ['admin.offres', 'admin.corriger_offre']) }}
+        {{ nav_link(url_for('admin.comptes'), 'users', 'Comptes', endpoint == 'admin.comptes') }}
+        {{ nav_link(url_for('admin.corrections'), 'cpu', 'Corrections du moteur', endpoint == 'admin.corrections') }}
+
+        <div class="sb-section">Plateforme</div>
+        {{ nav_link(url_for('offers.index'), 'globe', 'Offres publiées', blueprint == 'offers') }}
+      {% endif %}
+    </nav>
+
+    <div class="sb-footer">
+      <a href="{{ url_for('auth.logout') }}" class="sb-link" title="Déconnexion">
+        {{ icon('log-out', 19) }}<span class="sb-label">Déconnexion</span>
+      </a>
+      <button type="button" class="sb-collapse" data-sidebar-collapse
+              aria-label="Réduire le menu" title="Réduire le menu">
+        {{ icon('chevrons-left', 18) }}<span class="sb-label">Réduire le menu</span>
+      </button>
+    </div>
+  </aside>
+  <div class="sb-backdrop" data-sidebar-close></div>
+
+  {# ---------------- Colonne principale ---------------- #}
+  <div class="app-main">
+
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon topbar-menu" data-sidebar-open
+              aria-label="Ouvrir le menu" aria-controls="sidebar">
+        {{ icon('menu', 20) }}
+      </button>
+
+      <nav aria-label="Fil d'Ariane" class="topbar-crumbs">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item d-none d-sm-inline">{{ space_label }}</li>
+          <li class="breadcrumb-item active" aria-current="page">
+            {{ page_labels.get(endpoint, 'Accueil') }}
+          </li>
+        </ol>
+      </nav>
+
+      <div class="topbar-actions">
+        {# Recherche rapide : envoie vers la liste des offres (paramètre q existant) #}
+        <form class="topbar-search input-icon d-none d-md-block" method="get"
+              action="{{ url_for('offers.index') }}" role="search">
+          {{ icon('search', 16) }}
+          <input type="search" name="q" class="form-control" placeholder="Rechercher une offre…"
+                 aria-label="Rechercher une offre"
+                 value="{{ request.args.get('q', '') if endpoint == 'offers.index' else '' }}">
+        </form>
+        <a href="{{ url_for('offers.index') }}" class="btn btn-ghost btn-icon d-md-none"
+           aria-label="Rechercher une offre">{{ icon('search', 19) }}</a>
+
+        {% if role == 'candidat' %}
+          <a href="{{ url_for('alerts.index') }}" class="btn btn-ghost btn-icon"
+             title="Mes alertes" aria-label="Mes alertes">{{ icon('bell', 19) }}</a>
+        {% elif role == 'admin' %}
+          <a href="{{ url_for('admin.offres') }}" class="btn btn-ghost btn-icon"
+             title="Offres à modérer" aria-label="Offres à modérer">{{ icon('bell', 19) }}</a>
+        {% elif role == 'entreprise' %}
+          <a href="{{ url_for('company.candidats') }}" class="btn btn-ghost btn-icon"
+             title="Candidats" aria-label="Candidats">{{ icon('bell', 19) }}</a>
+        {% endif %}
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <div class="dropdown">
+          <button class="topbar-user" type="button" data-bs-toggle="dropdown"
+                  aria-expanded="false" aria-label="Menu du compte">
+            <span class="avatar">{{ initials }}</span>
+            <span class="topbar-user-text d-none d-sm-flex">
+              <strong>{{ display_name }}</strong>
+              <small>{{ role_label }}</small>
+            </span>
+            {{ icon('chevron-down', 16, 'text-faint d-none d-sm-inline') }}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <div class="dropdown-user">
+              <span class="avatar avatar-navy">{{ initials }}</span>
+              <div class="min-w-0">
+                <div class="fw-semibold text-heading truncate">{{ display_name }}</div>
+                <div class="small text-muted truncate">{{ current_user.email }}</div>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            {% if role == 'candidat' %}
+              <a class="dropdown-item" href="{{ url_for('profile.index') }}">{{ icon('user', 16) }} Mon profil</a>
+              <a class="dropdown-item" href="{{ url_for('profile.editer') }}">{{ icon('edit', 16) }} Modifier le profil</a>
+              <a class="dropdown-item" href="{{ url_for('profile.mes_donnees') }}">{{ icon('shield', 16) }} Mes données</a>
+            {% elif role == 'entreprise' %}
+              <a class="dropdown-item" href="{{ url_for('company.index') }}">{{ icon('building', 16) }} Profil entreprise</a>
+            {% elif role == 'admin' %}
+              <a class="dropdown-item" href="{{ url_for('admin.index') }}">{{ icon('dashboard', 16) }} Administration</a>
+            {% endif %}
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">{{ icon('log-out', 16) }} Déconnexion</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content" id="main-content">
+{% else %}
+{# ======================================================================
+   VISITEUR (non connecté)
+   ====================================================================== #}
+<body class="public-body">
+<a href="#main-content" class="visually-hidden-focusable skip-link">Aller au contenu</a>
+
+<header class="public-nav">
+  <nav class="navbar navbar-expand-md container">
+    <a class="public-brand" href="{{ url_for('main.index') }}">
+      {{ logo_mark(32) }}
+      <span>Matching <span class="text-faint fw-normal">Étudiants · Entreprises</span></span>
+    </a>
+    <button class="navbar-toggler btn btn-ghost btn-icon" type="button"
+            data-bs-toggle="collapse" data-bs-target="#navMenu"
+            aria-controls="navMenu" aria-expanded="false" aria-label="Ouvrir le menu">
+      {{ icon('menu', 20) }}
     </button>
     <div class="collapse navbar-collapse" id="navMenu">
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-        {% if current_user.is_authenticated %}
-          {% if current_user.role == 'candidat' %}
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('profile.index') }}">Mon profil</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('cv.index') }}">Mes CV</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('offers.mes_candidatures') }}">Mes candidatures</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('alerts.index') }}">Mes alertes</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('reco.index') }}">Recommandations</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('competences.index') }}">Mes compétences</a>
-            </li>
-          {% elif current_user.role == 'entreprise' %}
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('company.index') }}">Mon espace</a>
-            </li>
-          {% elif current_user.role == 'admin' %}
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('admin.index') }}">Administration</a>
-            </li>
-          {% endif %}
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('offers.index') }}">Offres</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('auth.logout') }}">Déconnexion</a>
-          </li>
-        {% else %}
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('offers.index') }}">Offres</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('auth.login') }}">Connexion</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link btn btn-outline-light btn-sm ms-2 px-3"
-               href="{{ url_for('auth.register') }}">S'inscrire</a>
-          </li>
-        {% endif %}
+      <ul class="navbar-nav ms-auto align-items-md-center gap-md-1">
+        <li class="nav-item">
+          <a class="nav-link{% if blueprint == 'offers' %} active{% endif %}"
+             href="{{ url_for('offers.index') }}">Offres</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link{% if endpoint == 'auth.login' %} active{% endif %}"
+             href="{{ url_for('auth.login') }}">Connexion</a>
+        </li>
+        <li class="nav-item ms-md-2">
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">S'inscrire</a>
+        </li>
       </ul>
     </div>
+  </nav>
+</header>
+
+<main class="public-main container" id="main-content">
+{% endif %}
+      {% include "_flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+{% if current_user.is_authenticated %}
+    <footer class="app-footer">
+      <span>Projet 4A ENSAM Meknès — Douae Ahadji &amp; Adama Basse</span>
+      <span class="text-faint">Plateforme de mise en relation étudiants–entreprises</span>
+    </footer>
   </div>
-</nav>
+</div>
 
-<main class="container my-4">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-      </div>
-    {% endfor %}
-  {% endwith %}
+{% else %}
 
-  {% block content %}{% endblock %}
-</main>
-
-<footer class="bg-light border-top py-3 mt-auto">
-  <div class="container text-center text-muted small">
-    Projet 4A ENSAM Meknès — Douae Ahadji &amp; Adama Basse
+<footer class="public-footer">
+  <div class="container">
+    <span class="d-flex align-items-center gap-2">{{ logo_mark(20) }} Matching Étudiants–Entreprises</span>
+    <span>Projet 4A ENSAM Meknès — Douae Ahadji &amp; Adama Basse</span>
   </div>
 </footer>
+{% endif %}
 
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/layout.js') }}"></script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

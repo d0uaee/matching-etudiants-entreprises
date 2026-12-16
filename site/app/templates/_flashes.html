@@ -1,0 +1,20 @@
+{#
+  Messages flash (flash(message, catégorie) côté Flask).
+  Catégories utilisées par le site : success, danger, warning, info.
+  Chaque catégorie reçoit une icône ; le texte du message est inchangé.
+#}
+{% from "macros/icons.html" import icon %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-stack">
+    {% for category, message in messages %}
+      {%- set flash_icon = {'success': 'check-circle', 'danger': 'x-circle', 'warning': 'alert'}.get(category, 'info') -%}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        <span class="alert-icon">{{ icon(flash_icon, 18) }}</span>
+        <span>{{ message }}</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
