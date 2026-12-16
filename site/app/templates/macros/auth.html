@@ -6,13 +6,18 @@
       {% call auth_shell("Se connecter", "Bon retour parmi nous.") %} … formulaire … {% endcall %}
 
   Le panneau de gauche ne contient que la description de la plateforme :
-  aucune donnée chiffrée.
+  aucune donnée chiffrée. Paramètre facultatif photo = (fichier dans
+  static/images/auth/, texte alternatif) : photo en fond du panneau.
 #}
 {% from "macros/icons.html" import icon, logo_mark %}
 
-{% macro auth_shell(title, subtitle='', icon_name='lock') -%}
+{% macro auth_shell(title, subtitle='', icon_name='lock', photo=none) -%}
 <div class="auth-shell">
-  <aside class="auth-aside" aria-hidden="true">
+  <aside class="auth-aside{% if photo %} auth-aside-has-photo{% endif %}" aria-hidden="true">
+    {% if photo %}
+    <img class="auth-aside-photo auth-aside-photo-{{ photo[0].rsplit('.', 1)[0] }}" src="{{ url_for('static', filename='images/auth/' ~ photo[0]) }}"
+         width="895" height="1120" loading="lazy" decoding="async" alt="{{ photo[1] }}">
+    {% endif %}
     <div class="auth-aside-inner">
       <div class="d-flex align-items-center gap-2 mb-5">
         {{ logo_mark(36) }}

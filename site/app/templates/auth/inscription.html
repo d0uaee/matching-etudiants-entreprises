@@ -16,7 +16,8 @@
 } %}
 {% set current_role = form.role.data or form.role.choices[0][0] %}
 
-{% call auth_shell("Créer un compte", "Gratuit, en moins d'une minute.", "user") %}
+{% call auth_shell("Créer un compte", "Gratuit, en moins d'une minute.", "user",
+                   photo=("register.jpg", "Jeune femme échangeant avec un recruteur dans un espace carrière")) %}
 <form method="POST" novalidate>
   {{ form.hidden_tag() }}
 

@@ -2422,6 +2422,38 @@ a.task-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
   border: 46px solid rgba(94, 234, 212, .09);
 }
 .auth-aside-inner { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
+
+/* Variante avec photo (connexion, inscription) : la photo remplit le panneau,
+   un dégradé marine garde le logo et le texte lisibles ; le texte descend
+   en bas pour laisser les visages visibles au milieu. */
+.auth-aside-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.auth-aside-has-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg,
+    rgba(23, 43, 77, .78) 0%,
+    rgba(23, 43, 77, .30) 22%,
+    rgba(23, 43, 77, .20) 38%,
+    rgba(23, 43, 77, .82) 60%,
+    rgba(23, 43, 77, .96) 100%);
+}
+/* Connexion : panneau plus court, on cadre plus haut pour dégager le visage du texte */
+.auth-aside-photo-login { object-position: center bottom; transform: scale(1.15); transform-origin: 50% 100%; }
+.auth-aside-has-photo::after { display: none; }
+.auth-aside-has-photo .auth-aside-inner { z-index: 2; }
+.auth-aside-has-photo .auth-aside-title { margin-top: auto; }
+.auth-aside-has-photo .auth-aside-foot { margin-top: 0; padding-top: var(--sp-6); }
+.auth-aside-has-photo .auth-aside-list li { color: rgba(255, 255, 255, .88); }
 .auth-aside-muted { font-weight: 500; color: rgba(255, 255, 255, .55); font-size: .85rem; }
 .auth-aside-title { color: #fff; font-size: 1.5rem; font-weight: 750; line-height: 1.25; letter-spacing: -.02em; margin-bottom: var(--sp-6); }
 .auth-aside-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-4); }

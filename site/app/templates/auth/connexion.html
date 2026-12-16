@@ -6,7 +6,8 @@
 {# Connexion (auth/routes.py, login — inchangé). Champs : email, password, remember_me. #}
 
 {% block content %}
-{% call auth_shell("Se connecter", "Accédez à votre espace étudiant, entreprise ou administrateur.", "log-in") %}
+{% call auth_shell("Se connecter", "Accédez à votre espace étudiant, entreprise ou administrateur.", "log-in",
+                   photo=("login.jpg", "Étudiant ingénieur travaillant sur son ordinateur portable dans une bibliothèque universitaire")) %}
 <form method="POST" novalidate>
   {{ form.hidden_tag() }}
 
