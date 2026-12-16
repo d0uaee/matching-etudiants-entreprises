@@ -46,9 +46,13 @@
     </div>
   </div>
 
-  {# Schéma du fonctionnement : texte descriptif, aucune donnée inventée #}
-  <div class="home-hero-visual" aria-hidden="true">
-    <div class="flow-card">
+  {# Photo + schéma du fonctionnement (texte descriptif, aucune donnée inventée) #}
+  <div class="home-hero-visual">
+    <img class="home-hero-photo"
+         src="{{ url_for('static', filename='images/home/hero.jpg') }}"
+         width="1200" height="675" fetchpriority="high" decoding="async"
+         alt="Une étudiante échange avec un recruteur autour d'un ordinateur portable">
+    <div class="flow-card" aria-hidden="true">
       <div class="flow-step">
         <span class="icon-tile">{{ icon('user', 20) }}</span>
         <div><strong>Votre profil</strong><span>métiers visés, compétences, langues, CV</span></div>
@@ -76,6 +80,11 @@
   <div class="row g-4">
     <div class="col-lg-6">
       <div class="audience-card">
+        <div class="audience-media">
+          <img src="{{ url_for('static', filename='images/home/students.jpg') }}"
+               width="1000" height="750" loading="lazy" decoding="async"
+               alt="Étudiante travaillant sur son ordinateur portable dans un espace universitaire">
+        </div>
         <span class="icon-tile lg">{{ icon('graduation', 24) }}</span>
         <h3>Étudiants et jeunes diplômés</h3>
         <ul class="feature-list">
@@ -92,6 +101,11 @@
     </div>
     <div class="col-lg-6">
       <div class="audience-card audience-card-alt">
+        <div class="audience-media">
+          <img src="{{ url_for('static', filename='images/home/companies.jpg') }}"
+               width="1000" height="750" loading="lazy" decoding="async"
+               alt="Équipe de recrutement consultant des profils sur un ordinateur portable">
+        </div>
         <span class="icon-tile lg icon-tile-teal">{{ icon('building', 24) }}</span>
         <h3>Entreprises</h3>
         <ul class="feature-list">
@@ -116,19 +130,34 @@
   </div>
   <ol class="steps">
     <li>
+      <img class="step-illustration" src="{{ url_for('static', filename='images/home/step-profile.png') }}"
+           width="480" height="480" loading="lazy" decoding="async"
+           alt="Illustration : fiche de profil étudiant avec compétences et barre de progression">
+      <div class="step-body">
       <span class="step-num">1</span>
       <h3>Je complète mon profil</h3>
       <p>Métiers visés, compétences, expériences, langues. Un indicateur montre ce qui manque.</p>
+      </div>
     </li>
     <li>
+      <img class="step-illustration" src="{{ url_for('static', filename='images/home/step-matching.png') }}"
+           width="480" height="480" loading="lazy" decoding="async"
+           alt="Illustration : un profil relié à plusieurs offres, l'une mise en avant">
+      <div class="step-body">
       <span class="step-num">2</span>
       <h3>Je reçois mes recommandations</h3>
       <p>Chaque offre a un score de correspondance, un niveau de confiance et une explication.</p>
+      </div>
     </li>
     <li>
+      <img class="step-illustration" src="{{ url_for('static', filename='images/home/step-applications.png') }}"
+           width="480" height="480" loading="lazy" decoding="async"
+           alt="Illustration : CV, mallette et liste de candidatures cochées">
+      <div class="step-body">
       <span class="step-num">3</span>
       <h3>Je postule et je suis mes candidatures</h3>
       <p>Mes retours (« pertinent », « pas intéressé ») aident le moteur à s'améliorer.</p>
+      </div>
     </li>
   </ol>
 </section>

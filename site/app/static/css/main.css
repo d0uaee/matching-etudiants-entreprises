@@ -2295,18 +2295,55 @@ a.task-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
 .flow-step-engine span:not(.icon-tile) { color: rgba(255, 255, 255, .7) !important; }
 .flow-arrow { display: flex; justify-content: center; color: var(--c-text-faint); padding: 2px 0; }
 
+/* Photo du bandeau : le schéma du fonctionnement vient se poser sur sa partie basse */
+.home-hero-photo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 55% 30%;
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-lg);
+}
+.home-hero-photo + .flow-card {
+  z-index: 2;
+  width: 80%;
+  margin: -34% 0 0 calc(-1 * var(--sp-6));
+  padding: var(--sp-4);
+}
+.home-hero-photo + .flow-card .flow-step { padding: var(--sp-2) var(--sp-3); }
+.home-hero-photo + .flow-card .flow-arrow { padding: 0; }
+
 .home-section { padding: var(--sp-10) 0 0; }
 .home-section-head { text-align: center; margin-bottom: var(--sp-8); }
 .home-section-head h2 { font-size: 1.75rem; font-weight: 750; letter-spacing: -.02em; margin-top: .4rem; }
 .audience-card {
+  --card-pad: var(--sp-8);
   height: 100%;
-  padding: var(--sp-8);
+  padding: var(--card-pad);
+  overflow: hidden;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-xl);
   box-shadow: var(--sh-sm);
 }
 .audience-card-alt { background: linear-gradient(160deg, var(--c-teal-50), var(--c-surface) 45%); }
+/* Photo en tête de carte, bord à bord ; l'icône vient chevaucher son bas */
+.audience-media {
+  margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 0;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.audience-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+.audience-media + .icon-tile {
+  position: relative;
+  margin-top: -28px;
+  box-shadow: 0 0 0 4px var(--c-surface), var(--sh-sm);
+}
 .audience-card h3 { font-size: 1.25rem; font-weight: 700; margin: var(--sp-4) 0; }
 .feature-list { list-style: none; padding: 0; margin: 0 0 var(--sp-6); display: grid; gap: var(--sp-3); }
 .feature-list li { display: flex; gap: .7rem; align-items: flex-start; font-size: .9rem; color: var(--c-text); }
@@ -2315,7 +2352,17 @@ a.task-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
 .feature-list strong { color: var(--c-heading); }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); counter-reset: none; }
-.steps li { padding: var(--sp-6); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); }
+.steps li { padding: var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); }
+.step-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+}
 .steps h3 { font-size: 1rem; font-weight: 700; margin: var(--sp-4) 0 var(--sp-2); }
 .steps p { font-size: .875rem; color: var(--c-text-muted); margin: 0; }
 .step-num {
@@ -2488,13 +2535,21 @@ fieldset legend.form-label { font-size: .875rem; float: none; }
 @media (max-width: 991.98px) {
   .home-hero { grid-template-columns: 1fr; gap: var(--sp-8); padding-top: 0; }
   .home-hero-visual::before { inset: -16px 0; }
+  .home-hero-photo { aspect-ratio: 16 / 9; }
+  .home-hero-photo + .flow-card { width: auto; margin: -56px var(--sp-4) 0; }
   .steps { grid-template-columns: 1fr; }
+  .steps li { display: flex; align-items: center; gap: var(--sp-5); }
+  .step-illustration { width: 168px; flex-shrink: 0; margin-bottom: 0; }
   .auth-shell { grid-template-columns: 1fr; max-width: 520px; }
   .auth-aside { display: none; }
 }
 @media (max-width: 575.98px) {
   .home-cta { padding: var(--sp-6); }
-  .audience-card { padding: var(--sp-6); }
+  .audience-card { --card-pad: var(--sp-6); }
+  .home-hero-photo + .flow-card { margin: -40px var(--sp-3) 0; }
+  .steps li { gap: var(--sp-4); padding: var(--sp-4); }
+  .step-illustration { width: 104px; }
+  .step-body h3 { margin-top: var(--sp-3); }
   .home-count { width: 100%; }
   .auth-main { padding: var(--sp-6) var(--sp-5); }
   .auth-shell { border-radius: var(--r-lg); }
