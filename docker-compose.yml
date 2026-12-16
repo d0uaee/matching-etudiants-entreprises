@@ -80,6 +80,9 @@ services:
       DB_NAME: reco_emploi
       DB_USER: app_reco
       DB_PASS: ${APP_RECO_PASSWORD:?Définir APP_RECO_PASSWORD dans .env}
+    volumes:
+      # Données de référence (alias de compétences, etc.) nécessaires à extract_offer_skills
+      - ./recsys/data:/app/data:ro
     depends_on:
       db:
         condition: service_healthy
