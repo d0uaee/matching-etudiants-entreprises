@@ -7,6 +7,7 @@ ce script joue ce rôle. Il tourne en continu et, toutes les 10 secondes, regard
 
   * recompute_profiles   toutes les 2 minutes  (recalcule les listes des profils modifiés)
   * extract_offer_skills toutes les 10 minutes (extrait compétences et embeddings des offres nouvelles)
+  * extract_cv_skills    toutes les 5 minutes  (extrait compétences des CVs déposés → cv_suggestions)
   * refresh_gaps         toutes les semaines   (recalcule les poids IDF et fait refaire toutes les listes)
 
 Chaque script est lancé comme sur ton PC (`python -m jobs.<nom>`), un à la fois ; ses verrous MySQL et ses codes de sortie sont
@@ -25,6 +26,7 @@ TICK_SECONDS = 10
 JOBS = (                                            # (module, délai en secondes entre deux lancements, lancé dès le démarrage ?)
     ("jobs.recompute_profiles", 120, True),
     ("jobs.extract_offer_skills", 600, True),
+    ("jobs.extract_cv_skills", 300, True),
     ("jobs.refresh_gaps", 7 * 24 * 3600, False),
 )
 

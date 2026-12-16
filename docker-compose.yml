@@ -83,6 +83,8 @@ services:
     volumes:
       # Données de référence (alias de compétences, etc.) nécessaires à extract_offer_skills
       - ./recsys/data:/app/data:ro
+      # Accès en lecture aux CVs déposés par le site pour extract_cv_skills
+      - site_storage:/app/site_storage:ro
     depends_on:
       db:
         condition: service_healthy

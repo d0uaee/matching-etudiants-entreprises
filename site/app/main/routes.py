@@ -115,6 +115,6 @@ def api_occupations():
         "FROM occupations_ref "
         "WHERE label_fr LIKE :pat OR label_en LIKE :pat "
         "LIMIT 10",
-        pat=q + "%",
+        pat="%" + q + "%",
     )
     return jsonify([{"id": r["id"], "label": r["label"]} for r in rows])
