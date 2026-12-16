@@ -1,98 +1,95 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/status.html" import app_status, status_breakdown %}
 {% block title %}Candidatures — {{ offer.title }}{% endblock %}
 
+{#
+  Candidatures reçues pour une offre (company/routes.py, candidatures — inchangé).
+  apps : id, message, status, created_at, full_name, profile_id, email.
+  Boutons de statut : POST company.maj_statut_candidature, champ « status ».
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Candidatures reçues</h2>
-  <a href="{{ url_for('company.offres') }}" class="btn btn-outline-secondary btn-sm">← Mes offres</a>
+{% set counts = {} %}
+{% for a in apps %}{% set _ = counts.update({a.status: counts.get(a.status, 0) + 1}) %}{% endfor %}
+
+<a href="{{ url_for('company.offres') }}" class="back-link mb-3">{{ icon('arrow-left', 16) }} Mes offres</a>
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Candidatures reçues</div>
+    <h1 class="mt-1">{{ offer.title }}</h1>
+    <p class="page-subtitle">{{ apps | length }} candidature{{ 's' if apps | length > 1 }} pour cette offre</p>
+  </div>
 </div>
 
-<p class="text-muted">Offre : <strong>{{ offer.title }}</strong></p>
-
 {% if apps %}
-<div class="card">
-  <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0 align-middle">
-      <thead>
-        <tr>
-          <th>Candidat</th>
-          <th>Email</th>
-          <th>Message</th>
-          <th>Statut</th>
-          <th>Date</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for a in apps %}
-        <tr>
-          <td>
-            <a href="{{ url_for('company.profil_candidat', profile_id=a.profile_id) }}">
-              {{ a.full_name or '—' }}
-            </a>
-          </td>
-          <td class="small">{{ a.email }}</td>
-          <td class="small" style="max-width:200px">
-            {% if a.message %}
-              <span title="{{ a.message }}" data-bs-toggle="tooltip">
-                {{ a.message[:60] }}{% if a.message|length > 60 %}…{% endif %}
-              </span>
-            {% else %}
-              <span class="text-muted">—</span>
-            {% endif %}
-          </td>
-          <td>
-            {% if a.status == 'envoyee' %}
-              <span class="badge bg-primary">Envoyée</span>
-            {% elif a.status == 'vue' %}
-              <span class="badge bg-info text-dark">Vue</span>
-            {% elif a.status == 'entretien' %}
-              <span class="badge bg-success">Entretien</span>
-            {% elif a.status == 'refusee' %}
-              <span class="badge bg-danger">Refusée</span>
-            {% elif a.status == 'acceptee' %}
-              <span class="badge bg-success">Acceptée</span>
-            {% endif %}
-          </td>
-          <td class="small text-muted">{{ a.created_at.strftime('%d/%m/%Y') if a.created_at }}</td>
-          <td>
+<div class="row g-4">
+  <div class="col-xl-9">
+    <div class="d-grid gap-3">
+      {% for a in apps %}
+      <article class="card applicant-card">
+        <div class="card-body">
+          <div class="applicant-head">
+            <span class="avatar">{{ (a.full_name or a.email or '?')[:2] | upper }}</span>
+            <div class="min-w-0 flex-grow-1">
+              <a href="{{ url_for('company.profil_candidat', profile_id=a.profile_id) }}" class="cell-entity-title">
+                {{ a.full_name or '—' }}
+              </a>
+              <div class="meta-list">
+                <span>{{ icon('mail', 14) }} <a href="mailto:{{ a.email }}" class="text-reset">{{ a.email }}</a></span>
+                {% if a.created_at %}<span>{{ icon('clock', 14) }} {{ a.created_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              </div>
+            </div>
+            {{ app_status(a.status) }}
+          </div>
+
+          {% if a.message %}
+            <blockquote class="applicant-message">{{ a.message }}</blockquote>
+          {% endif %}
+
+          <div class="applicant-foot">
+            <a href="{{ url_for('company.profil_candidat', profile_id=a.profile_id) }}" class="btn btn-ghost btn-sm">{{ icon('user', 15) }} Voir le profil</a>
             {% if a.status not in ('refusee', 'acceptee') %}
             <form method="post"
                   action="{{ url_for('company.maj_statut_candidature', app_id=a.id) }}"
-                  class="d-flex gap-1">
+                  class="d-flex flex-wrap gap-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button name="status" value="refusee"
+                      class="btn btn-outline-danger btn-sm">{{ icon('x', 15) }} Refuser</button>
               {% if a.status != 'entretien' %}
               <button name="status" value="entretien"
-                      class="btn btn-success btn-sm py-0">Entretien</button>
+                      class="btn btn-info btn-sm text-white">{{ icon('calendar', 15) }} Entretien</button>
               {% endif %}
-              <button name="status" value="refusee"
-                      class="btn btn-outline-danger btn-sm py-0">Refuser</button>
               {% if a.status == 'entretien' %}
               <button name="status" value="acceptee"
-                      class="btn btn-success btn-sm py-0">Accepter</button>
+                      class="btn btn-success btn-sm">{{ icon('check', 15) }} Accepter</button>
               {% endif %}
             </form>
             {% else %}
-              <span class="text-muted small">—</span>
+              <span class="small text-muted">Décision enregistrée</span>
             {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-xl-3">
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('bar-chart', 18) }} Suivi</h2></div>
+      <div class="card-body">{{ status_breakdown(counts, 'app') }}</div>
+    </div>
   </div>
 </div>
 {% else %}
-  <div class="alert alert-info">Aucune candidature pour cette offre.</div>
+  <div class="card">
+    <div class="empty-state py-5">
+      <span class="icon-tile icon-tile-neutral">{{ icon('inbox', 20) }}</span>
+      <h3>Aucune candidature pour cette offre.</h3>
+      <p>Les candidatures apparaîtront ici dès qu'un étudiant postulera.</p>
+    </div>
+  </div>
 {% endif %}
-{% endblock %}
-
-{% block extra_scripts %}
-<script>
-if (typeof bootstrap !== 'undefined') {
-  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
-    new bootstrap.Tooltip(el);
-  });
-}
-</script>
 {% endblock %}

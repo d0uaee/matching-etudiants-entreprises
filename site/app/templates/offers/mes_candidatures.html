@@ -1,55 +1,88 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/status.html" import app_status, status_breakdown %}
 {% block title %}Mes candidatures{% endblock %}
 
+{#
+  Candidatures de l'étudiant (offers/routes.py, mes_candidatures — inchangé).
+  apps : id, message, status, created_at, offer_id, title, company_name,
+         contract, city, offer_status. Les compteurs sont calculés ici.
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Mes candidatures</h2>
-  <a href="{{ url_for('offers.index') }}" class="btn btn-outline-secondary btn-sm">← Voir les offres</a>
+{% set counts = {} %}
+{% for a in apps %}{% set _ = counts.update({a.status: counts.get(a.status, 0) + 1}) %}{% endfor %}
+{% set en_cours = counts.get('envoyee', 0) + counts.get('vue', 0) %}
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Suivi</div>
+    <h1 class="mt-1">Mes candidatures</h1>
+    <p class="page-subtitle">{{ apps | length }} candidature{{ 's' if apps | length > 1 }} envoyée{{ 's' if apps | length > 1 }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('offers.index') }}" class="btn btn-outline-secondary">{{ icon('briefcase', 16) }} Voir les offres</a>
+  </div>
 </div>
 
 {% if apps %}
-<div class="card">
-  <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0 align-middle">
+<div class="stat-grid stat-grid-3 mb-4">
+  <div class="stat-card">
+    <div class="stat-card-top"><span class="stat-label">En attente de réponse</span><span class="icon-tile">{{ icon('clock') }}</span></div>
+    <div class="stat-value">{{ en_cours }}</div>
+    <div class="stat-meta">{{ counts.get('vue', 0) }} consultée{{ 's' if counts.get('vue', 0) > 1 }} par l'entreprise</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-top"><span class="stat-label">Entretiens</span><span class="icon-tile icon-tile-teal">{{ icon('calendar') }}</span></div>
+    <div class="stat-value">{{ counts.get('entretien', 0) }}</div>
+    <div class="stat-meta">proposés par les entreprises</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-top"><span class="stat-label">Acceptées</span><span class="icon-tile icon-tile-success">{{ icon('award') }}</span></div>
+    <div class="stat-value">{{ counts.get('acceptee', 0) }}</div>
+    <div class="stat-meta">{{ counts.get('refusee', 0) }} refusée{{ 's' if counts.get('refusee', 0) > 1 }}</div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="card-head">
+    <h2>{{ icon('send', 18) }} Historique</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-stack">
       <thead>
         <tr>
           <th>Poste</th>
-          <th>Entreprise</th>
           <th>Contrat</th>
           <th>Statut</th>
           <th>Date</th>
-          <th></th>
+          <th class="text-end">Message</th>
         </tr>
       </thead>
       <tbody>
         {% for a in apps %}
         <tr>
           <td>
-            {% if a.offer_status == 'publiee' %}
-              <a href="{{ url_for('offers.detail', offer_id=a.offer_id) }}">{{ a.title }}</a>
-            {% else %}
-              {{ a.title }} <span class="text-muted small">(fermée)</span>
-            {% endif %}
+            <div class="cell-entity">
+              <span class="company-logo" style="width:36px;height:36px;font-size:.9rem" aria-hidden="true">{{ (a.company_name or '?')[:1] | upper }}</span>
+              <div class="min-w-0">
+                {% if a.offer_status == 'publiee' %}
+                  <a href="{{ url_for('offers.detail', offer_id=a.offer_id) }}" class="cell-entity-title">{{ a.title }}</a>
+                {% else %}
+                  <span class="cell-entity-title">{{ a.title }}</span> <span class="text-muted small">(fermée)</span>
+                {% endif %}
+                <div class="cell-entity-sub">{{ a.company_name or '—' }}{% if a.city %} · {{ a.city }}{% endif %}</div>
+              </div>
+            </div>
           </td>
-          <td>{{ a.company_name or '—' }}</td>
-          <td><span class="badge bg-primary">{{ a.contract }}</span></td>
-          <td>
-            {% if a.status == 'envoyee' %}
-              <span class="badge bg-primary">Envoyée</span>
-            {% elif a.status == 'vue' %}
-              <span class="badge bg-info text-dark">Vue</span>
-            {% elif a.status == 'entretien' %}
-              <span class="badge bg-success">Entretien</span>
-            {% elif a.status == 'refusee' %}
-              <span class="badge bg-danger">Refusée</span>
-            {% elif a.status == 'acceptee' %}
-              <span class="badge bg-success">Acceptée 🎉</span>
-            {% endif %}
-          </td>
-          <td class="small text-muted">{{ a.created_at.strftime('%d/%m/%Y') if a.created_at }}</td>
-          <td>
+          <td data-label="Contrat">{% if a.contract %}<span class="badge bg-primary">{{ a.contract }}</span>{% else %}—{% endif %}</td>
+          <td data-label="Statut">{{ app_status(a.status) }}</td>
+          <td data-label="Date" class="text-muted tabular text-nowrap">{{ a.created_at.strftime('%d/%m/%Y') if a.created_at }}</td>
+          <td data-label="Message" class="text-end">
             {% if a.message %}
-              <span class="text-muted small" title="{{ a.message }}" data-bs-toggle="tooltip">📝 message</span>
+              <span class="btn btn-ghost btn-sm" tabindex="0" title="{{ a.message }}" data-bs-toggle="tooltip">{{ icon('mail', 15) }} Message</span>
+            {% else %}
+              <span class="text-faint">—</span>
             {% endif %}
           </td>
         </tr>
@@ -59,9 +92,13 @@
   </div>
 </div>
 {% else %}
-  <div class="alert alert-info">
-    Vous n'avez pas encore postulé.
-    <a href="{{ url_for('offers.index') }}">Découvrir les offres</a>
+  <div class="card">
+    <div class="empty-state py-5">
+      <span class="icon-tile">{{ icon('send', 20) }}</span>
+      <h3>Vous n'avez pas encore postulé.</h3>
+      <p>Postulez depuis une offre : vous suivrez ici chaque étape, de l'envoi à la réponse de l'entreprise.</p>
+      <a href="{{ url_for('offers.index') }}" class="btn btn-primary btn-sm">{{ icon('briefcase', 15) }} Découvrir les offres</a>
+    </div>
   </div>
 {% endif %}
 {% endblock %}

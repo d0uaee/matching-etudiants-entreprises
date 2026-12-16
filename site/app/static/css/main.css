@@ -1726,9 +1726,9 @@ a.stat-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
   .stat-card .icon-tile .icon { width: 16px; height: 16px; }
   .stat-value { font-size: 1.5rem; }
   .stat-meta { display: none; }
-  .reco-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .reco-stats .stat-card-top { flex-direction: column-reverse; align-items: flex-start; }
-  .reco-stats .stat-label { font-size: .72rem; line-height: 1.25; }
+  .reco-stats, .stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reco-stats .stat-card-top, .stat-grid-3 .stat-card-top { flex-direction: column-reverse; align-items: flex-start; }
+  .reco-stats .stat-label, .stat-grid-3 .stat-label { font-size: .72rem; line-height: 1.25; }
 }
 
 
@@ -1852,3 +1852,139 @@ a.task-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
 .welcome-card .btn-light { --bs-btn-bg: #fff; --bs-btn-border-color: #fff; --bs-btn-color: var(--c-navy); --bs-btn-hover-bg: var(--c-primary-50); --bs-btn-hover-border-color: var(--c-primary-50); --bs-btn-hover-color: var(--c-navy); }
 .confidence { white-space: nowrap; }
 .breakdown-legend { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: var(--sp-6); }
+
+
+/* 17. Offres et candidatures ================================================ */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.back-link:hover { color: var(--c-primary); }
+
+/* Filtres de recherche */
+.filter-grid {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.filter-grid .form-label { font-size: .78rem; margin-bottom: .3rem; }
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+
+/* Liste d'offres */
+.offer-list { display: grid; gap: var(--sp-3); }
+.offer-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-xs);
+  color: inherit;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease), transform .2s var(--ease);
+}
+.offer-card:hover { border-color: var(--c-primary-200); box-shadow: var(--sh-md); color: inherit; transform: translateY(-1px); }
+.offer-card-main { flex: 1; }
+.offer-card-title {
+  margin: 0 0 .3rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--c-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offer-card:hover .offer-card-title { color: var(--c-primary-700); }
+.offer-card-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.offer-card-arrow { color: var(--c-text-faint); }
+.offer-card:hover .offer-card-arrow { color: var(--c-primary); }
+
+/* Détail d'une offre */
+.offer-hero { border-top: 3px solid var(--c-primary); }
+.offer-hero-title { font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 .4rem; color: var(--c-heading); }
+.offer-description { white-space: pre-line; line-height: 1.7; color: var(--c-text); font-size: .925rem; }
+.offer-aside { position: sticky; top: calc(var(--topbar-height) + var(--sp-5)); }
+.apply-card { border-color: var(--c-primary-100); box-shadow: var(--sh-md); }
+.apply-done { display: flex; align-items: center; gap: var(--sp-3); }
+
+/* Candidatures reçues */
+.applicant-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.applicant-message {
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-bg);
+  border-left: 3px solid var(--c-primary-200);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  font-size: .875rem;
+  color: var(--c-text);
+  white-space: pre-line;
+}
+.applicant-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+.cell-actions .btn + .btn, .cell-actions .btn + form, .cell-actions form + form { margin-left: .25rem; }
+
+@media (max-width: 1199.98px) {
+  .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-q { grid-column: 1 / -1; }
+  .filter-submit { grid-column: 1 / -1; }
+}
+@media (max-width: 991.98px) {
+  .offer-aside { position: static; }
+}
+@media (max-width: 767.98px) {
+  .filter-grid { grid-template-columns: 1fr 1fr; }
+  .offer-card { flex-wrap: wrap; padding: var(--sp-4); gap: var(--sp-3); }
+  .offer-card-main { flex-basis: calc(100% - 60px); }
+  .offer-card-title { white-space: normal; }
+  .offer-card-tags { justify-content: flex-start; padding-left: calc(40px + var(--sp-3)); }
+  .offer-card-arrow { display: none; }
+
+  /* Tableau → cartes empilées : chaque ligne devient un bloc, chaque cellule
+     affiche son intitulé (attribut data-label). */
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
+  .table-stack tr { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-border); }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .table-stack td { border: 0; padding: .25rem 0; text-align: left !important; }
+  .table-stack td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--c-text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .table-stack td.cell-actions { display: flex; flex-wrap: wrap; gap: .4rem; padding-top: var(--sp-2); white-space: normal; }
+  .table-stack .cell-actions .btn, .table-stack .cell-actions form { margin-left: 0 !important; }
+}
+@media (max-width: 575.98px) {
+  .filter-grid { grid-template-columns: 1fr; }
+  .offer-hero-title { font-size: 1.2rem; }
+}
+@media (max-width: 575.98px) {
+  .filter-grid { grid-template-columns: 1fr 1fr; grid-auto-flow: dense; gap: var(--sp-2) var(--sp-3); }
+  .filter-q, .filter-submit, .filter-city { grid-column: 1 / -1; }
+}

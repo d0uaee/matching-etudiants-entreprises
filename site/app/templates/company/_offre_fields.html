@@ -1,0 +1,50 @@
+{#
+  Champs du formulaire OfferForm, partagés par la création (company/offres.html)
+  et la modification (company/offre_form.html). Mêmes noms de champs qu'avant.
+  Variable optionnelle : desc_rows (hauteur de la description).
+#}
+<div class="form-section">
+  <div class="form-section-title">Le poste</div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label" for="{{ form.title.id }}">{{ form.title.label.text }} *</label>
+      {{ form.title(class="form-control", placeholder="Ex : Développeur Python") }}
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.contract.id }}">{{ form.contract.label.text }} *</label>
+      {{ form.contract(class="form-select") }}
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.level_num.id }}">{{ form.level_num.label.text }}</label>
+      {{ form.level_num(class="form-select") }}
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="{{ form.description.id }}">{{ form.description.label.text }} *</label>
+      {{ form.description(class="form-control", rows=desc_rows or 5,
+         placeholder="Décrivez le poste, les missions, le profil recherché…") }}
+      <div class="form-text">Les compétences citées ici sont extraites automatiquement par le moteur de recommandation.</div>
+    </div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">Lieu et conditions</div>
+  <div class="row g-3">
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.city.id }}">{{ form.city.label.text }}</label>
+      {{ form.city(class="form-control") }}
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.country.id }}">{{ form.country.label.text }}</label>
+      {{ form.country(class="form-control") }}
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.remote.id }}">{{ form.remote.label.text }}</label>
+      {{ form.remote(class="form-select") }}
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label" for="{{ form.deadline.id }}">{{ form.deadline.label.text }}</label>
+      {{ form.deadline(class="form-control", type="date") }}
+    </div>
+  </div>
+</div>

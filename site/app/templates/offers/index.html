@@ -1,110 +1,146 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Offres d'emploi{% endblock %}
 
+{#
+  Liste des offres publiées (offers/routes.py, index — inchangé).
+  Filtres en GET : q, contract, city, remote, page.
+#}
+
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Offres d'emploi <span class="badge bg-secondary fs-6">{{ total }}</span></h2>
+{% set CONTRACTS = [('stage','Stage'),('alternance','Alternance'),('CDD','CDD'),('CDI','CDI'),('freelance','Freelance')] %}
+{% set nb_filtres = [keyword, contract, city, remote] | select | list | length %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Marché de l'emploi</div>
+    <h1 class="mt-1">Offres d'emploi</h1>
+    <p class="page-subtitle">
+      <strong class="text-heading tabular">{{ '{:,}'.format(total).replace(',', ' ') }}</strong>
+      offre{{ 's' if total > 1 }} publiée{{ 's' if total > 1 }}{% if nb_filtres %} correspondant à votre recherche{% endif %}
+    </p>
+  </div>
+  {% if current_user.is_authenticated and current_user.role == 'candidat' %}
+  <div class="page-actions">
+    <a href="{{ url_for('reco.index') }}" class="btn btn-outline-primary">{{ icon('sparkles', 16) }} Mes recommandations</a>
+  </div>
+  {% endif %}
 </div>
 
-{# Filtres #}
-<form method="get" action="{{ url_for('offers.index') }}" class="card mb-4">
+{# ---------- Filtres (mêmes champs GET qu'avant) ---------- #}
+<form method="get" action="{{ url_for('offers.index') }}" class="card filter-card mb-4" role="search">
   <div class="card-body">
-    <div class="row g-2 align-items-end">
-      <div class="col-md-5">
-        <label class="form-label small">Mots-clés</label>
-        <input type="text" name="q" class="form-control form-control-sm"
-               placeholder="Titre, description…" value="{{ keyword }}">
+    <div class="filter-grid">
+      <div class="filter-q">
+        <label class="form-label" for="f-q">Mots-clés</label>
+        <div class="input-icon">
+          {{ icon('search', 16) }}
+          <input type="text" id="f-q" name="q" class="form-control"
+                 placeholder="Titre, description…" value="{{ keyword }}">
+        </div>
       </div>
-      <div class="col-md-3">
-        <label class="form-label small">Type de contrat</label>
-        <select name="contract" class="form-select form-select-sm">
+      <div>
+        <label class="form-label" for="f-contract">Type de contrat</label>
+        <select id="f-contract" name="contract" class="form-select">
           <option value="">Tous</option>
-          {% for val, label in [('stage','Stage'),('alternance','Alternance'),
-                                 ('CDD','CDD'),('CDI','CDI'),('freelance','Freelance')] %}
+          {% for val, label in CONTRACTS %}
             <option value="{{ val }}" {{ 'selected' if contract == val }}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-2">
-        <label class="form-label small">Ville</label>
-        <input type="text" name="city" class="form-control form-control-sm"
-               placeholder="Ex : Paris" value="{{ city }}">
+      <div class="filter-city">
+        <label class="form-label" for="f-city">Ville</label>
+        <div class="input-icon">
+          {{ icon('map-pin', 16) }}
+          <input type="text" id="f-city" name="city" class="form-control"
+                 placeholder="Ex : Paris" value="{{ city }}">
+        </div>
       </div>
-      <div class="col-md-2">
-        <label class="form-label small">Télétravail</label>
-        <select name="remote" class="form-select form-select-sm">
+      <div>
+        <label class="form-label" for="f-remote">Télétravail</label>
+        <select id="f-remote" name="remote" class="form-select">
           <option value="">Tous</option>
           <option value="oui" {{ 'selected' if remote == 'oui' }}>Remote</option>
           <option value="hybride" {{ 'selected' if remote == 'hybride' }}>Hybride</option>
         </select>
       </div>
-      <div class="col-md-1">
-        <button type="submit" class="btn btn-primary btn-sm w-100">Rechercher</button>
+      <div class="filter-submit">
+        <button type="submit" class="btn btn-primary w-100">{{ icon('search', 16) }} Rechercher</button>
       </div>
     </div>
+
+    {% if nb_filtres %}
+    <div class="active-filters">
+      <span class="small text-muted">Filtres actifs :</span>
+      {% if keyword %}<span class="chip chip-primary">« {{ keyword }} »</span>{% endif %}
+      {% if contract %}<span class="chip chip-primary">{{ dict(CONTRACTS).get(contract, contract) }}</span>{% endif %}
+      {% if city %}<span class="chip chip-primary">{{ icon('map-pin', 13) }} {{ city }}</span>{% endif %}
+      {% if remote %}<span class="chip chip-primary">{{ 'Remote' if remote == 'oui' else 'Hybride' }}</span>{% endif %}
+      <a href="{{ url_for('offers.index') }}" class="small fw-semibold ms-1">{{ icon('x', 14) }} Effacer</a>
+    </div>
+    {% endif %}
   </div>
 </form>
 
-{# Liste #}
+{# ---------- Liste ---------- #}
 {% if offers %}
-  {% for o in offers %}
-  <div class="card mb-2">
-    <div class="card-body py-2 px-3">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <a href="{{ url_for('offers.detail', offer_id=o.id) }}"
-             class="fw-semibold text-decoration-none text-dark">{{ o.title }}</a>
-          <div class="text-muted small mt-1">
-            {{ o.company_name or 'Entreprise non renseignée' }}
-            {% if o.city %} · {{ o.city }}{% endif %}
-            {% if o.country and not o.city %} · {{ o.country }}{% endif %}
-          </div>
-        </div>
-        <div class="text-end text-nowrap ms-3">
-          {% if o.contract %}
-            <span class="badge bg-primary">{{ o.contract }}</span>
-          {% endif %}
-          {% if o.remote == 'oui' %}
-            <span class="badge bg-success ms-1">Remote</span>
-          {% elif o.remote == 'hybride' %}
-            <span class="badge bg-info text-dark ms-1">Hybride</span>
-          {% endif %}
-          <div class="text-muted small mt-1">
-            {% if o.listed_at %}{{ o.listed_at.strftime('%d/%m/%Y') }}{% endif %}
-          </div>
+  <div class="offer-list">
+    {% for o in offers %}
+    <a href="{{ url_for('offers.detail', offer_id=o.id) }}" class="offer-card">
+      <span class="company-logo" aria-hidden="true">{{ (o.company_name or '?')[:1] | upper }}</span>
+      <div class="offer-card-main min-w-0">
+        <h2 class="offer-card-title">{{ o.title }}</h2>
+        <div class="meta-list">
+          <span>{{ icon('building', 14) }} {{ o.company_name or 'Entreprise non renseignée' }}</span>
+          {% if o.city or o.country %}<span>{{ icon('map-pin', 14) }} {{ o.city or o.country }}</span>{% endif %}
+          {% if o.listed_at %}<span class="d-none d-md-inline-flex">{{ icon('clock', 14) }} {{ o.listed_at.strftime('%d/%m/%Y') }}</span>{% endif %}
         </div>
       </div>
-    </div>
+      <div class="offer-card-tags">
+        {% if o.contract %}<span class="badge bg-primary">{{ o.contract }}</span>{% endif %}
+        {% if o.remote == 'oui' %}<span class="badge bg-success">Remote</span>
+        {% elif o.remote == 'hybride' %}<span class="badge bg-info">Hybride</span>{% endif %}
+      </div>
+      <span class="offer-card-arrow" aria-hidden="true">{{ icon('chevron-right', 18) }}</span>
+    </a>
+    {% endfor %}
   </div>
-  {% endfor %}
 
-  {# Pagination #}
+  {# ---------- Pagination (mêmes paramètres qu'avant) ---------- #}
   {% if pages > 1 %}
-  <nav class="mt-3">
-    <ul class="pagination pagination-sm justify-content-center">
+  <nav class="mt-4 d-flex flex-column align-items-center gap-2" aria-label="Pagination des offres">
+    <ul class="pagination mb-0">
       <li class="page-item {{ 'disabled' if page <= 1 }}">
-        <a class="page-link" href="{{ url_for('offers.index', q=keyword, contract=contract, city=city, remote=remote, page=page-1) }}">‹</a>
+        <a class="page-link" aria-label="Page précédente" href="{{ url_for('offers.index', q=keyword, contract=contract, city=city, remote=remote, page=page-1) }}">{{ icon('chevron-left', 16) }}</a>
       </li>
       {% set ns = namespace(last_shown=0) %}
       {% for p in range(1, pages + 1) %}
         {% if p == page or (p >= page - 2 and p <= page + 2) or p == 1 or p == pages %}
           {% if ns.last_shown and p > ns.last_shown + 1 %}
-            <li class="page-item disabled"><span class="page-link">…</span></li>
+            <li class="page-item disabled d-none d-sm-block"><span class="page-link">…</span></li>
           {% endif %}
-          <li class="page-item {{ 'active' if p == page }}">
+          <li class="page-item {{ 'active' if p == page }} {{ 'd-none d-sm-block' if p != page and (p < page - 1 or p > page + 1) }}">
             <a class="page-link" href="{{ url_for('offers.index', q=keyword, contract=contract, city=city, remote=remote, page=p) }}">{{ p }}</a>
           </li>
           {% set ns.last_shown = p %}
         {% endif %}
       {% endfor %}
       <li class="page-item {{ 'disabled' if page >= pages }}">
-        <a class="page-link" href="{{ url_for('offers.index', q=keyword, contract=contract, city=city, remote=remote, page=page+1) }}">›</a>
+        <a class="page-link" aria-label="Page suivante" href="{{ url_for('offers.index', q=keyword, contract=contract, city=city, remote=remote, page=page+1) }}">{{ icon('chevron-right', 16) }}</a>
       </li>
     </ul>
+    <span class="small text-muted">Page {{ page }} sur {{ pages }}</span>
   </nav>
   {% endif %}
 
 {% else %}
-  <div class="alert alert-info">Aucune offre ne correspond à votre recherche.</div>
+  <div class="card">
+    <div class="empty-state py-5">
+      <span class="icon-tile icon-tile-neutral">{{ icon('search', 20) }}</span>
+      <h3>Aucune offre ne correspond à votre recherche.</h3>
+      <p>Essayez d'autres mots-clés ou retirez un filtre.</p>
+      {% if nb_filtres %}<a href="{{ url_for('offers.index') }}" class="btn btn-outline-primary btn-sm">{{ icon('x', 15) }} Effacer les filtres</a>{% endif %}
+    </div>
+  </div>
 {% endif %}
 {% endblock %}

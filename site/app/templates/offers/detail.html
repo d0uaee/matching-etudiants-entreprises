@@ -1,113 +1,130 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}{{ offer.title }}{% endblock %}
 
+{#
+  Détail d'une offre publiée (offers/routes.py, detail — inchangé).
+  Variables : offer, form (None si pas candidat ou déjà postulé), already_applied.
+#}
+
+
 {% block content %}
-<div class="mb-3">
-  <a href="{{ url_for('offers.index') }}" class="btn btn-outline-secondary btn-sm">← Retour aux offres</a>
-</div>
+{% set LEVELS = ['Étudiant','Junior','Confirmé','Senior','Expert'] %}
+{% set company = offer.company_name or offer.company_name_official or 'Entreprise non renseignée' %}
+<a href="{{ url_for('offers.index') }}" class="back-link mb-3">{{ icon('arrow-left', 16) }} Retour aux offres</a>
 
-<div class="row">
-  <div class="col-lg-8">
+<div class="row g-4">
+  <div class="col-lg-8 d-grid gap-4 align-content-start">
 
-    {# En-tête offre #}
-    <div class="card mb-3">
+    {# ---------- En-tête ---------- #}
+    <div class="card offer-hero">
       <div class="card-body">
-        <h2 class="card-title h4">{{ offer.title }}</h2>
-        <p class="text-muted mb-2">
-          <strong>{{ offer.company_name or offer.company_name_official or 'Entreprise non renseignée' }}</strong>
-          {% if offer.city %} · {{ offer.city }}{% endif %}
-          {% if offer.country %} · {{ offer.country }}{% endif %}
-        </p>
-        <div class="d-flex flex-wrap gap-2 mb-0">
-          {% if offer.contract %}
-            <span class="badge bg-primary">{{ offer.contract }}</span>
-          {% endif %}
-          {% if offer.remote == 'oui' %}
-            <span class="badge bg-success">100 % remote</span>
-          {% elif offer.remote == 'hybride' %}
-            <span class="badge bg-info text-dark">Hybride</span>
-          {% endif %}
-          {% if offer.level_num is not none %}
-            {% set levels = ['Étudiant','Junior','Confirmé','Senior','Expert'] %}
-            <span class="badge bg-secondary">{{ levels[offer.level_num] }}</span>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-
-    {# Description #}
-    <div class="card mb-3">
-      <div class="card-body">
-        <h5 class="card-title">Description du poste</h5>
-        <div class="text-break" style="white-space: pre-line">{{ offer.description }}</div>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="col-lg-4">
-
-    {# Infos pratiques #}
-    <div class="card mb-3">
-      <div class="card-body">
-        <h6 class="card-title">Infos pratiques</h6>
-        <table class="table table-sm mb-0">
-          <tbody>
-            {% if offer.listed_at %}
-            <tr><td class="text-muted small">Publié le</td>
-                <td class="small">{{ offer.listed_at.strftime('%d/%m/%Y') }}</td></tr>
-            {% endif %}
-            {% if offer.deadline %}
-            <tr><td class="text-muted small">Date limite</td>
-                <td class="small">{{ offer.deadline.strftime('%d/%m/%Y') }}</td></tr>
-            {% endif %}
-            {% if offer.source_url %}
-            <tr><td class="text-muted small">Source</td>
-                <td class="small">
-                  <a href="{{ offer.source_url }}" target="_blank" rel="noopener">Voir l'annonce ↗</a>
-                </td></tr>
-            {% endif %}
-            {% if offer.company_website %}
-            <tr><td class="text-muted small">Site</td>
-                <td class="small">
-                  <a href="{{ offer.company_website }}" target="_blank" rel="noopener">{{ offer.company_website }}</a>
-                </td></tr>
-            {% endif %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    {# Bloc candidature #}
-    <div class="card">
-      <div class="card-body">
-        {% if current_user.is_authenticated and current_user.role == 'candidat' %}
-          {% if already_applied %}
-            <div class="alert alert-success mb-0">
-              <strong>Candidature envoyée</strong><br>
-              <span class="small">Vous avez déjà postulé à cette offre.</span>
+        <div class="d-flex gap-3 align-items-start">
+          <span class="company-logo company-logo-lg" aria-hidden="true">{{ company[:1] | upper }}</span>
+          <div class="min-w-0">
+            <h1 class="offer-hero-title">{{ offer.title }}</h1>
+            <div class="meta-list">
+              <span class="fw-semibold text-heading">{{ icon('building', 14) }} {{ company }}</span>
+              {% if offer.city or offer.country %}
+                <span>{{ icon('map-pin', 14) }} {{ [offer.city, offer.country] | select | join(', ') }}</span>
+              {% endif %}
+              {% if offer.listed_at %}<span>{{ icon('clock', 14) }} Publiée le {{ offer.listed_at.strftime('%d/%m/%Y') }}</span>{% endif %}
             </div>
-          {% elif form %}
-            <h6 class="card-title">Postuler</h6>
-            <form method="post" action="{{ url_for('offers.postuler', offer_id=offer.id) }}">
-              {{ form.hidden_tag() }}
-              <div class="mb-2">
-                <label class="form-label small">{{ form.message.label.text }}</label>
-                {{ form.message(class="form-control form-control-sm", rows=4,
-                   placeholder="Quelques mots pour vous présenter…") }}
-              </div>
-              <button type="submit" class="btn btn-primary btn-sm w-100">Envoyer ma candidature</button>
-            </form>
-          {% endif %}
-        {% elif current_user.is_authenticated %}
-          <p class="text-muted small mb-0">Seuls les candidats peuvent postuler.</p>
-        {% else %}
-          <p class="text-muted small mb-2">Connectez-vous pour postuler.</p>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm w-100">Se connecter</a>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% if offer.contract %}<span class="badge bg-primary">{{ offer.contract }}</span>{% endif %}
+          {% if offer.remote == 'oui' %}<span class="badge bg-success">100 % remote</span>
+          {% elif offer.remote == 'hybride' %}<span class="badge bg-info">Hybride</span>{% endif %}
+          {% if offer.level_num is not none %}<span class="badge bg-secondary">{{ LEVELS[offer.level_num] }}</span>{% endif %}
+        </div>
+        {% if form %}
+        <a href="#postuler" class="btn btn-primary w-100 mt-3 d-lg-none">{{ icon('send', 16) }} Postuler</a>
         {% endif %}
       </div>
     </div>
 
+    {# ---------- Description ---------- #}
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('file', 18) }} Description du poste</h2></div>
+      <div class="card-body">
+        <div class="offer-description text-break">{{ offer.description }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="offer-aside d-grid gap-4">
+
+      {# ---------- Candidature (logique inchangée) ---------- #}
+      <div class="card apply-card" id="postuler">
+        <div class="card-body">
+          {% if current_user.is_authenticated and current_user.role == 'candidat' %}
+            {% if already_applied %}
+              <div class="apply-done">
+                <span class="icon-tile icon-tile-success">{{ icon('check-circle', 20) }}</span>
+                <div>
+                  <div class="fw-semibold text-heading">Candidature envoyée</div>
+                  <div class="small text-muted">Vous avez déjà postulé à cette offre.</div>
+                </div>
+              </div>
+              <a href="{{ url_for('offers.mes_candidatures') }}" class="btn btn-outline-secondary w-100 mt-3">{{ icon('send', 16) }} Suivre mes candidatures</a>
+            {% elif form %}
+              <h2 class="h6 mb-1">Postuler</h2>
+              <p class="small text-muted mb-3">L'entreprise verra votre profil et votre message.</p>
+              <form method="post" action="{{ url_for('offers.postuler', offer_id=offer.id) }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                  <label class="form-label" for="{{ form.message.id }}">{{ form.message.label.text }}</label>
+                  {{ form.message(class="form-control", rows=5, maxlength=1000,
+                     placeholder="Quelques mots pour vous présenter…") }}
+                  <div class="form-text">1000 caractères maximum.</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">{{ icon('send', 16) }} Envoyer ma candidature</button>
+              </form>
+            {% endif %}
+          {% elif current_user.is_authenticated %}
+            <div class="d-flex gap-2 align-items-start text-muted small">
+              {{ icon('info', 16) }} <span>Seuls les candidats peuvent postuler.</span>
+            </div>
+          {% else %}
+            <h2 class="h6 mb-1">Intéressé(e) par cette offre ?</h2>
+            <p class="text-muted small mb-3">Connectez-vous pour postuler.</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary w-100">{{ icon('log-in', 16) }} Se connecter</a>
+          {% endif %}
+        </div>
+      </div>
+
+      {# ---------- Infos pratiques ---------- #}
+      <div class="card">
+        <div class="card-head"><h2>{{ icon('info', 18) }} Infos pratiques</h2></div>
+        <div class="card-body">
+          <dl class="kv-list">
+            {% if offer.listed_at %}<div><dt>Publiée le</dt><dd>{{ offer.listed_at.strftime('%d/%m/%Y') }}</dd></div>{% endif %}
+            {% if offer.deadline %}<div><dt>Date limite</dt><dd>{{ offer.deadline.strftime('%d/%m/%Y') }}</dd></div>{% endif %}
+            {% if offer.contract %}<div><dt>Contrat</dt><dd>{{ offer.contract }}</dd></div>{% endif %}
+            {% if offer.level_num is not none %}<div><dt>Niveau</dt><dd>{{ LEVELS[offer.level_num] }}</dd></div>{% endif %}
+          </dl>
+          {% if offer.source_url or offer.company_website %}
+          <div class="d-grid gap-2 mt-3">
+            {% if offer.source_url %}
+              <a href="{{ offer.source_url }}" target="_blank" rel="noopener" class="quick-link">
+                <span class="icon-tile sm">{{ icon('external-link', 16) }}</span>Voir l'annonce
+                <span class="quick-link-arrow">{{ icon('arrow-up-right', 16) }}</span>
+              </a>
+            {% endif %}
+            {% if offer.company_website %}
+              <a href="{{ offer.company_website }}" target="_blank" rel="noopener" class="quick-link">
+                <span class="icon-tile sm icon-tile-teal">{{ icon('globe', 16) }}</span>
+                <span class="truncate">{{ offer.company_website }}</span>
+                <span class="quick-link-arrow">{{ icon('arrow-up-right', 16) }}</span>
+              </a>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}
