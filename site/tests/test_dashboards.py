@@ -102,6 +102,35 @@ class TestDashboardEtudiant:
         assert row["n"] == 0
 
 
+    def test_message_selon_completion(self, client):
+        """Profil incomplet : on invite à le compléter. Profil à 100 % sans
+        recommandation : on n'invite plus à le compléter (audit lot 8)."""
+        uid = _user(CAND, "candidat")
+        pid = _profile(uid)
+        _login(client, CAND)
+        page = client.get("/tableau-de-bord").data.decode()
+        assert "Complétez votre profil" in page
+
+        execute("INSERT INTO skills_ref (uri, label_fr, origin) VALUES ('test://dash/skill', 'Skill Dash', 'esco')")
+        execute("INSERT INTO occupations_ref (uri, label_fr) VALUES ('test://dash/occ', 'Metier Dash')")
+        try:
+            sid = query_one("SELECT id FROM skills_ref WHERE uri = 'test://dash/skill'")["id"]
+            oid = query_one("SELECT id FROM occupations_ref WHERE uri = 'test://dash/occ'")["id"]
+            execute("UPDATE candidate_profiles SET city = 'Meknès', level_num = 0 WHERE id = :p", p=pid)
+            execute("INSERT INTO profile_skills (profile_id, skill_id) VALUES (:p, :s)", p=pid, s=sid)
+            execute("INSERT INTO profile_occupations (profile_id, occupation_id) VALUES (:p, :o)", p=pid, o=oid)
+            execute("INSERT INTO profile_languages (profile_id, lang_code, level_cecrl) VALUES (:p, 'fr', 4)", p=pid)
+            execute("INSERT INTO profile_experiences (profile_id, title) VALUES (:p, 'Stage Dash')", p=pid)
+            page = client.get("/tableau-de-bord").data.decode()
+            assert "100" in page
+            assert "Complétez votre profil" not in page
+            assert "Votre profil est complet" in page
+        finally:
+            execute("DELETE FROM users WHERE email = :e", e=CAND)   # le profil part en cascade
+            execute("DELETE FROM skills_ref WHERE uri = 'test://dash/skill'")
+            execute("DELETE FROM occupations_ref WHERE uri = 'test://dash/occ'")
+
+
 class TestDashboardEntreprise:
     def setup_method(self): _cleanup()
     def teardown_method(self): _cleanup()

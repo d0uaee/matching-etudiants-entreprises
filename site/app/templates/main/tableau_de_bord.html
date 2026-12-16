@@ -29,8 +29,10 @@
     <p>
       {% if nb_recos %}
         Le moteur a sélectionné <strong class="text-white">{{ nb_recos }} offre{{ 's' if nb_recos > 1 }}</strong> pour votre profil.
-      {% else %}
+      {% elif completion < 100 %}
         Complétez votre profil : le moteur s'en sert pour vous proposer des offres.
+      {% else %}
+        Votre profil est complet : vos recommandations apparaîtront après le prochain calcul du moteur.
       {% endif %}
       {% if computed_at %}Dernier calcul le {{ computed_at.strftime('%d/%m/%Y') }}.{% endif %}
     </p>
