@@ -1,0 +1,73 @@
+{#
+  Mise en page commune des pages d'authentification (connexion, inscription,
+  mot de passe oublié, nouveau mot de passe).
+
+      {% from "macros/auth.html" import auth_shell, field_errors, password_input %}
+      {% call auth_shell("Se connecter", "Bon retour parmi nous.") %} … formulaire … {% endcall %}
+
+  Le panneau de gauche ne contient que la description de la plateforme :
+  aucune donnée chiffrée.
+#}
+{% from "macros/icons.html" import icon, logo_mark %}
+
+{% macro auth_shell(title, subtitle='', icon_name='lock') -%}
+<div class="auth-shell">
+  <aside class="auth-aside" aria-hidden="true">
+    <div class="auth-aside-inner">
+      <div class="d-flex align-items-center gap-2 mb-5">
+        {{ logo_mark(36) }}
+        <span class="fw-bold text-white">Matching <span class="auth-aside-muted">Étudiants · Entreprises</span></span>
+      </div>
+      <h2 class="auth-aside-title">Des recommandations fondées sur vos compétences réelles.</h2>
+      <ul class="auth-aside-list">
+        <li>{{ icon('sparkles', 18) }} <span>Des offres classées pour votre profil, avec un score et une explication.</span></li>
+        <li>{{ icon('target', 18) }} <span>Les compétences à développer pour accéder à plus d'offres.</span></li>
+        <li>{{ icon('building', 18) }} <span>Pour les entreprises : publier des offres et suivre les candidatures.</span></li>
+      </ul>
+      <p class="auth-aside-foot">Projet 4A — ENSAM Meknès</p>
+    </div>
+  </aside>
+
+  <section class="auth-main">
+    <div class="auth-card">
+      <span class="icon-tile lg mb-3">{{ icon(icon_name, 22) }}</span>
+      <h1 class="auth-title">{{ title }}</h1>
+      {% if subtitle %}<p class="auth-subtitle">{{ subtitle }}</p>{% endif %}
+      {{ caller() }}
+    </div>
+  </section>
+</div>
+{%- endmacro %}
+
+{# Messages d'erreur d'un champ WTForms #}
+{% macro field_errors(field) -%}
+  {%- for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor -%}
+{%- endmacro %}
+
+{# Champ mot de passe avec bouton Afficher / Masquer (script dans auth_scripts) #}
+{% macro password_input(field, autocomplete) -%}
+<div class="password-field">
+  {{ field(class="form-control" + (" is-invalid" if field.errors else ""), autocomplete=autocomplete) }}
+  <button type="button" class="password-toggle" data-password-toggle="{{ field.id }}"
+          aria-label="Afficher le mot de passe" aria-pressed="false">
+    <span class="when-hidden">{{ icon('eye', 17) }}</span>
+    <span class="when-shown">{{ icon('eye-off', 17) }}</span>
+  </button>
+</div>
+{%- endmacro %}
+
+{% macro auth_scripts() -%}
+<script>
+  document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.getAttribute('data-password-toggle'));
+      if (!input) return;
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      btn.classList.toggle('is-shown', show);
+    });
+  });
+</script>
+{%- endmacro %}

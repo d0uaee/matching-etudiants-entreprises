@@ -1,0 +1,30 @@
+{#
+  Page d'erreur commune (403, 404, 500).
+  Les liens proposés dépendent du rôle de la personne connectée.
+#}
+{% from "macros/icons.html" import icon %}
+
+{% macro error_page(code, title, message, icon_name='alert', tone='primary') -%}
+<div class="error-page">
+  <div class="error-card">
+    <span class="error-code error-code-{{ tone }}">{{ code }}</span>
+    <span class="icon-tile lg icon-tile-{{ tone }} error-icon">{{ icon(icon_name, 26) }}</span>
+    <h1 class="error-title">{{ title }}</h1>
+    <p class="error-message">{{ message }}</p>
+    {% if caller is defined %}<div class="error-extra">{{ caller() }}</div>{% endif %}
+    <div class="error-actions">
+      {% if current_user.is_authenticated %}
+        {% set home = {
+          'candidat':   (url_for('main.tableau_de_bord'), 'Mon tableau de bord'),
+          'entreprise': (url_for('company.index'), 'Mon espace entreprise'),
+          'admin':      (url_for('admin.index'), 'Administration'),
+        }.get(current_user.role, (url_for('main.index'), "Retour à l'accueil")) %}
+        <a href="{{ home[0] }}" class="btn btn-primary">{{ icon('dashboard', 16) }} {{ home[1] }}</a>
+      {% else %}
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">{{ icon('home', 16) }} Retour à l'accueil</a>
+      {% endif %}
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">{{ icon('arrow-left', 16) }} Page précédente</a>
+    </div>
+  </div>
+</div>
+{%- endmacro %}

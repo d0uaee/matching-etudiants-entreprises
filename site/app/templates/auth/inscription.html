@@ -1,62 +1,82 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/auth.html" import auth_shell, field_errors, password_input, auth_scripts %}
 {% block title %}Inscription – Matching Étudiants–Entreprises{% endblock %}
 
+{#
+  Inscription (auth/routes.py, register — inchangé).
+  Le champ « role » (SelectField) est affiché sous forme de deux cartes radio :
+  même nom, mêmes valeurs (candidat / entreprise), donc même validation.
+#}
+
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-5">
-    <h2 class="mb-4">Créer un compte</h2>
-    <form method="POST" novalidate>
-      {{ form.hidden_tag() }}
+{% set ROLE_UI = {
+  'candidat':   ('graduation', 'Étudiant(e)',  'Je cherche un stage, une alternance ou un emploi.'),
+  'entreprise': ('building',   'Entreprise',   'Je publie des offres et je recrute.'),
+} %}
+{% set current_role = form.role.data or form.role.choices[0][0] %}
 
-      <div class="mb-3">
-        {{ form.email.label(class="form-label") }}
-        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
-                      placeholder="vous@exemple.com") }}
-        {% for e in form.email.errors %}
-          <div class="invalid-feedback">
-            {% if "déjà utilisée" in e %}
-              Cette adresse est déjà utilisée.
-              <a href="{{ url_for('auth.login') }}" class="fw-semibold" style="color:inherit;text-decoration:underline;">Se connecter ?</a>
-            {% else %}
-              {{ e }}
-            {% endif %}
-          </div>
-        {% endfor %}
+{% call auth_shell("Créer un compte", "Gratuit, en moins d'une minute.", "user") %}
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+
+  <fieldset class="mb-3">
+    <legend class="form-label">{{ form.role.label.text }}</legend>
+    <div class="role-choice">
+      {% for value, label in form.role.choices %}
+      {% set ui = ROLE_UI.get(value, ('user', label, '')) %}
+      <input class="btn-check" type="radio" name="{{ form.role.name }}" id="role-{{ value }}"
+             value="{{ value }}" {{ 'checked' if value == current_role }}>
+      <label class="role-card" for="role-{{ value }}" title="{{ label }}">
+        <span class="icon-tile">{{ icon(ui[0], 20) }}</span>
+        <span class="role-card-title">{{ ui[1] }}</span>
+        <span class="role-card-desc">{{ ui[2] }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {{ field_errors(form.role) }}
+  </fieldset>
+
+  <div class="mb-3">
+    {{ form.email.label(class="form-label") }}
+    <div class="input-icon">
+      {{ icon('mail', 16) }}
+      {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+                    placeholder="vous@exemple.com", autocomplete="email") }}
+    </div>
+    {% for e in form.email.errors %}
+      <div class="invalid-feedback d-block">
+        {% if "déjà utilisée" in e %}
+          Cette adresse est déjà utilisée.
+          <a href="{{ url_for('auth.login') }}" class="fw-semibold" style="color:inherit;text-decoration:underline;">Se connecter ?</a>
+        {% else %}
+          {{ e }}
+        {% endif %}
       </div>
-
-      <div class="mb-3">
-        {{ form.role.label(class="form-label") }}
-        {{ form.role(class="form-select" + (" is-invalid" if form.role.errors else "")) }}
-        {% for e in form.role.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
-      </div>
-
-      <div class="mb-3">
-        {{ form.password.label(class="form-label") }}
-        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
-                         autocomplete="new-password") }}
-        <div class="form-text">Au moins 10 caractères.</div>
-        {% for e in form.password.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
-      </div>
-
-      <div class="mb-4">
-        {{ form.password2.label(class="form-label") }}
-        {{ form.password2(class="form-control" + (" is-invalid" if form.password2.errors else ""),
-                          autocomplete="new-password") }}
-        {% for e in form.password2.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
-      </div>
-
-      {{ form.submit(class="btn btn-primary w-100") }}
-    </form>
-    <p class="mt-3 text-center text-muted small">
-      Déjà un compte ?
-      <a href="{{ url_for('auth.login') }}">Se connecter</a>
-    </p>
+    {% endfor %}
   </div>
-</div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6">
+      {{ form.password.label(class="form-label") }}
+      {{ password_input(form.password, "new-password") }}
+      {% if not form.password.errors %}<div class="form-text">Au moins 10 caractères.</div>{% endif %}
+      {{ field_errors(form.password) }}
+    </div>
+    <div class="col-sm-6">
+      {{ form.password2.label(class="form-label") }}
+      {{ password_input(form.password2, "new-password") }}
+      {{ field_errors(form.password2) }}
+    </div>
+  </div>
+
+  {{ form.submit(class="btn btn-primary btn-lg w-100") }}
+</form>
+<p class="auth-switch">
+  Déjà un compte ?
+  <a href="{{ url_for('auth.login') }}">Se connecter</a>
+</p>
+{% endcall %}
 {% endblock %}
+
+{% block extra_scripts %}{{ auth_scripts() }}{% endblock %}

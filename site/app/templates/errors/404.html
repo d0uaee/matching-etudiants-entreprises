@@ -1,9 +1,15 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/error.html" import error_page with context %}
 {% block title %}Page introuvable{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-1 fw-bold text-secondary">404</h1>
-  <p class="lead">Cette page n'existe pas.</p>
-  <a href="{{ url_for('main.index') }}" class="btn btn-primary">Retour à l'accueil</a>
-</div>
+{% call error_page(404, "Page introuvable", "Cette page n'existe pas, ou l'offre a été retirée.", "compass", "primary") %}
+  <form method="get" action="{{ url_for('offers.index') }}" class="error-search" role="search">
+    <div class="input-icon flex-grow-1">
+      {{ icon('search', 16) }}
+      <input type="search" name="q" class="form-control" placeholder="Rechercher une offre…" aria-label="Rechercher une offre">
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Rechercher</button>
+  </form>
+{% endcall %}
 {% endblock %}

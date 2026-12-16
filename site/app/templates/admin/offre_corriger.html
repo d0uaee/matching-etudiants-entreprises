@@ -1,110 +1,123 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Corriger l'offre — {{ offer.title }}{% endblock %}
 
+{#
+  Correction de l'analyse d'une offre (admin/routes.py, corriger_offre — inchangé).
+  Trois formulaires POST sur la même URL, distingués par le champ caché « action » :
+  retirer_skill (skill_id), ajouter_skill (skill_id), remplacer_metier (new_occupation_id).
+  Chaque proposition crée une correction en attente de validation.
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Corriger une offre</h2>
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('admin.corrections') }}" class="btn btn-outline-secondary btn-sm">
-      Toutes les corrections
-    </a>
-    <a href="{{ url_for('admin.offres') }}" class="btn btn-outline-secondary btn-sm">← Offres</a>
+{% set CORR_STATUS = {'en_attente': ('En attente', 'warning'), 'validee': ('Validée', 'success'), 'rejetee': ('Rejetée', 'neutral')} %}
+
+<a href="{{ url_for('admin.offres', status='publiee') }}" class="back-link mb-3">{{ icon('arrow-left', 16) }} Offres publiées</a>
+
+<div class="page-header">
+  <div class="min-w-0">
+    <div class="eyebrow">Corriger une offre</div>
+    <h1 class="mt-1">{{ offer.title }}</h1>
+    <p class="page-subtitle d-flex flex-wrap gap-2 align-items-center">
+      <span>{{ icon('building', 14) }} {{ offer.company_name or '—' }}</span>
+      <span class="text-faint">·</span>
+      {% if offer.occupation_label %}
+        <span>Métier détecté : <strong class="text-heading">{{ offer.occupation_label }}</strong></span>
+      {% else %}
+        <span class="status status-warning">Aucun métier détecté</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin.corrections') }}" class="btn btn-outline-secondary">{{ icon('list-checks', 16) }} Toutes les corrections</a>
   </div>
 </div>
 
-<div class="card mb-4">
-  <div class="card-body">
-    <h5 class="mb-1">{{ offer.title }}</h5>
-    <div class="text-muted small">
-      {{ offer.company_name or '—' }}
-      {% if offer.occupation_label %}
-        · Métier détecté : <strong>{{ offer.occupation_label }}</strong>
-      {% else %}
-        · Aucun métier détecté
-      {% endif %}
-    </div>
-  </div>
+<div class="alert alert-info d-flex align-items-start gap-2 mb-4">
+  <span class="alert-icon">{{ icon('info', 18) }}</span>
+  <span>Les propositions ci-dessous ne modifient pas l'offre directement : elles créent une correction <strong>en attente de validation</strong>.</span>
 </div>
 
 <div class="row g-4">
 
   {# --- Compétences actuelles --- #}
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header fw-semibold">Compétences actuelles</div>
-      <div class="card-body p-0">
-        {% if skills_actuelles %}
-        <table class="table table-sm mb-0">
-          <thead class="table-light">
-            <tr><th>Compétence</th><th>Importance</th><th>Source</th><th></th></tr>
+  <div class="col-lg-7">
+    <div class="card table-card h-100">
+      <div class="card-head">
+        <h2>{{ icon('target', 18) }} Compétences actuelles <span class="text-faint fw-normal">({{ skills_actuelles | length }})</span></h2>
+      </div>
+      {% if skills_actuelles %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr><th>Compétence</th><th>Importance</th><th class="d-none d-sm-table-cell">Source</th><th class="text-end"><span class="visually-hidden">Retrait</span></th></tr>
           </thead>
           <tbody>
             {% for s in skills_actuelles %}
             <tr>
-              <td class="small">{{ s.label_fr or s.label_en or s.skill_id }}</td>
-              <td class="small">
-                <span class="badge {{ 'bg-danger' if s.importance == 'requise' else 'bg-secondary' }}">
-                  {{ s.importance }}
-                </span>
-              </td>
-              <td class="small text-muted">{{ s.source }}</td>
+              <td class="fw-semibold text-heading">{{ s.label_fr or s.label_en or s.skill_id }}</td>
               <td>
+                <span class="status {{ 'status-primary' if s.importance == 'requise' else 'status-neutral' }}">{{ s.importance }}</span>
+              </td>
+              <td class="small text-muted d-none d-sm-table-cell">{{ s.source }}</td>
+              <td class="text-end">
                 <form method="POST"
                       action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="action" value="retirer_skill">
                   <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
-                  <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-1"
-                          title="Proposer le retrait">−</button>
+                  <button type="submit" class="btn btn-outline-warning btn-sm text-nowrap"
+                          title="Proposer le retrait" aria-label="Proposer le retrait">{{ icon('minus', 14) }}<span class="d-none d-sm-inline"> Retirer</span></button>
                 </form>
               </td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
-        {% else %}
-          <p class="text-muted text-center py-4 mb-0">Aucune compétence extraite.</p>
-        {% endif %}
       </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <span class="icon-tile icon-tile-neutral">{{ icon('target', 20) }}</span>
+          <h3>Aucune compétence extraite.</h3>
+        </div>
+      {% endif %}
     </div>
   </div>
 
-  {# --- Ajouter une compétence --- #}
-  <div class="col-lg-6">
-    <div class="card mb-3">
-      <div class="card-header fw-semibold">Proposer l'ajout d'une compétence</div>
+  <div class="col-lg-5 d-grid gap-4 align-content-start">
+    {# --- Ajouter une compétence --- #}
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('plus', 18) }} Proposer l'ajout d'une compétence</h2></div>
       <div class="card-body">
         <form method="POST"
               action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="ajouter_skill">
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Compétence à ajouter</label>
-            <select name="skill_id" class="form-select form-select-sm" required>
+            <label class="form-label" for="add-skill">Compétence à ajouter</label>
+            <select name="skill_id" id="add-skill" class="form-select" required>
               <option value="">— Choisir —</option>
               {% for sk in skills_dispo %}
-              <option value="{{ sk.id }}">
-                {{ sk.label_fr or sk.label_en }}
-              </option>
+              <option value="{{ sk.id }}">{{ sk.label_fr or sk.label_en }}</option>
               {% endfor %}
             </select>
           </div>
-          <button type="submit" class="btn btn-success btn-sm">+ Proposer l'ajout</button>
+          <button type="submit" class="btn btn-success">{{ icon('plus', 16) }} Proposer l'ajout</button>
         </form>
       </div>
     </div>
 
     {# --- Corriger le métier --- #}
     <div class="card">
-      <div class="card-header fw-semibold">Corriger le métier détecté</div>
+      <div class="card-head"><h2>{{ icon('compass', 18) }} Corriger le métier détecté</h2></div>
       <div class="card-body">
         <form method="POST"
               action="{{ url_for('admin.corriger_offre', offer_id=offer.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="remplacer_metier">
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Nouveau métier</label>
-            <select name="new_occupation_id" class="form-select form-select-sm" required>
+            <label class="form-label" for="new-occ">Nouveau métier</label>
+            <select name="new_occupation_id" id="new-occ" class="form-select" required>
               <option value="">— Choisir —</option>
               {% for occ in occupations_dispo %}
               <option value="{{ occ.id }}"
@@ -114,7 +127,7 @@
               {% endfor %}
             </select>
           </div>
-          <button type="submit" class="btn btn-warning btn-sm">Proposer la correction</button>
+          <button type="submit" class="btn btn-primary">{{ icon('refresh', 16) }} Proposer la correction</button>
         </form>
       </div>
     </div>
@@ -123,31 +136,24 @@
 
 {# --- Historique des corrections pour cette offre --- #}
 {% if corrections_en_cours %}
-<div class="card mt-4">
-  <div class="card-header fw-semibold">Corrections récentes sur cette offre</div>
-  <div class="card-body p-0">
-    <table class="table table-sm mb-0">
-      <thead class="table-light">
+<div class="card table-card mt-4">
+  <div class="card-head"><h2>{{ icon('activity', 18) }} Corrections récentes sur cette offre</h2></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 table-stack">
+      <thead>
         <tr><th>Date</th><th>Type</th><th>Action</th><th>Détail</th><th>Statut</th></tr>
       </thead>
       <tbody>
         {% for c in corrections_en_cours %}
+        {% set st = CORR_STATUS.get(c.status, (c.status, 'neutral')) %}
         <tr>
-          <td class="small text-muted">
-            {{ c.created_at.strftime('%d/%m/%Y') if c.created_at }}
-          </td>
-          <td class="small">{{ c.kind }}</td>
-          <td class="small">{{ c.action }}</td>
-          <td class="small text-muted">
+          <td class="small text-muted tabular">{{ c.created_at.strftime('%d/%m/%Y') if c.created_at }}</td>
+          <td data-label="Type" class="small">{{ c.kind }}</td>
+          <td data-label="Action" class="small">{{ c.action }}</td>
+          <td data-label="Détail" class="small text-muted">
             {{ c.skill_label or (c.old_value ~ ' → ' ~ c.new_value if c.old_value) or '—' }}
           </td>
-          <td class="small">
-            <span class="badge {{ 'bg-warning text-dark' if c.status == 'en_attente'
-                                   else ('bg-success' if c.status == 'validee'
-                                   else 'bg-secondary') }}">
-              {{ c.status }}
-            </span>
-          </td>
+          <td data-label="Statut"><span class="status status-{{ st[1] }}">{{ st[0] }}</span></td>
         </tr>
         {% endfor %}
       </tbody>

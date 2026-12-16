@@ -1,101 +1,101 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Corrections humaines{% endblock %}
 
+{#
+  Corrections humaines du moteur (admin/routes.py, corrections — inchangé).
+  Onglet = paramètre GET status ; actions POST valider_correction / rejeter_correction.
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Corrections humaines</h2>
-  <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">← Admin</a>
+{% set KINDS = {'pertinence': ('Pertinence', 'primary'), 'skill_offre': ('Compétence', 'teal'), 'metier_offre': ('Métier', 'neutral')} %}
+{% set ACTIONS = {
+  'pertinent':     ('Pertinent', 'check', 'text-success'),
+  'non_pertinent': ('Non pertinent', 'x', 'text-danger'),
+  'ajouter':       ('Ajouter', 'plus', 'text-success'),
+  'retirer':       ('Retirer', 'minus', 'text-warning'),
+} %}
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Moteur de recommandation</div>
+    <h1 class="mt-1">Corrections humaines</h1>
+    <p class="page-subtitle">Retours des candidats et des administrateurs sur l'analyse du moteur, à valider avant d'être pris en compte.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">{{ icon('dashboard', 16) }} Administration</a>
+  </div>
 </div>
 
-<ul class="nav nav-tabs mb-3">
-  {% for s, label, badge in [
-      ('en_attente', 'En attente', 'warning'),
-      ('validee',    'Validées',   'success'),
-      ('rejetee',    'Rejetées',   'secondary'),
-  ] %}
-  <li class="nav-item">
-    <a class="nav-link {{ 'active' if status_filter == s }}"
-       href="{{ url_for('admin.corrections', status=s) }}">
-      {{ label }}
-      <span class="badge bg-{{ badge }} text-{{ 'dark' if badge == 'warning' else 'white' }} ms-1">
-        {{ counts[s] }}
-      </span>
-    </a>
-  </li>
-  {% endfor %}
-</ul>
+<div class="tabs-scroll mb-4">
+  <ul class="nav nav-tabs flex-nowrap">
+    {% for s, label, badge in [
+        ('en_attente', 'En attente', 'warning'),
+        ('validee',    'Validées',   'success'),
+        ('rejetee',    'Rejetées',   'secondary'),
+    ] %}
+    <li class="nav-item">
+      <a class="nav-link text-nowrap {{ 'active' if status_filter == s }}"
+         {% if status_filter == s %}aria-current="page"{% endif %}
+         href="{{ url_for('admin.corrections', status=s) }}">
+        {{ label }}
+        <span class="badge bg-{{ badge if counts[s] else 'secondary' }} ms-1 tabular">{{ counts[s] }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
 
 {% if items %}
-<div class="card">
-  <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0">
-      <thead class="table-light">
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-stack">
+      <thead>
         <tr>
-          <th>Date</th>
+          <th>Offre</th>
           <th>Type</th>
           <th>Action</th>
-          <th>Offre</th>
           <th>Détail</th>
           <th>Par</th>
-          {% if status_filter == 'en_attente' %}<th></th>{% endif %}
+          {% if status_filter == 'en_attente' %}<th class="text-end">Décision</th>{% endif %}
         </tr>
       </thead>
       <tbody>
         {% for c in items %}
+        {% set k = KINDS.get(c.kind, (c.kind, 'neutral')) %}
+        {% set a = ACTIONS.get(c.action, ('Remplacer', 'refresh', 'text-primary')) %}
         <tr>
-          <td class="small text-muted text-nowrap">
-            {{ c.created_at.strftime('%d/%m/%Y %H:%M') if c.created_at }}
-          </td>
-          <td class="small">
-            {% if c.kind == 'pertinence' %}
-              <span class="badge bg-primary bg-opacity-10 text-primary">Pertinence</span>
-            {% elif c.kind == 'skill_offre' %}
-              <span class="badge bg-info bg-opacity-10 text-info">Compétence</span>
-            {% else %}
-              <span class="badge bg-secondary bg-opacity-10 text-secondary">Métier</span>
-            {% endif %}
-          </td>
-          <td class="small">
-            {% if c.action == 'pertinent' %}
-              <span class="text-success">✓ Pertinent</span>
-            {% elif c.action == 'non_pertinent' %}
-              <span class="text-danger">✕ Non pertinent</span>
-            {% elif c.action == 'ajouter' %}
-              <span class="text-success">+ Ajouter</span>
-            {% elif c.action == 'retirer' %}
-              <span class="text-warning">− Retirer</span>
-            {% else %}
-              <span>Remplacer</span>
-            {% endif %}
-          </td>
-          <td class="small">
-            <a href="{{ url_for('admin.corriger_offre', offer_id=c.offer_id) }}">
+          <td>
+            <a href="{{ url_for('admin.corriger_offre', offer_id=c.offer_id) }}" class="cell-entity-title">
               {{ c.offer_title[:50] }}{% if c.offer_title|length > 50 %}…{% endif %}
             </a>
+            <div class="cell-entity-sub tabular">{{ c.created_at.strftime('%d/%m/%Y %H:%M') if c.created_at }}</div>
           </td>
-          <td class="small text-muted">
+          <td data-label="Type"><span class="status status-{{ k[1] }}">{{ k[0] }}</span></td>
+          <td data-label="Action"><span class="fw-semibold {{ a[2] }} d-inline-flex align-items-center gap-1">{{ icon(a[1], 14) }} {{ a[0] }}</span></td>
+          <td data-label="Détail" class="small text-muted">
             {% if c.kind == 'skill_offre' %}
               {{ c.skill_label or '—' }}
             {% elif c.kind == 'metier_offre' %}
               {{ c.old_value or '—' }} → {{ c.new_value or '—' }}
             {% elif c.confidence_shown %}
               Confiance : {{ (c.confidence_shown * 100) | round | int }}%
-            {% endif %}
+            {% else %}—{% endif %}
           </td>
-          <td class="small text-muted">{{ c.corrector_email }}</td>
+          <td data-label="Par" class="small text-muted">{{ c.corrector_email }}</td>
           {% if status_filter == 'en_attente' %}
-          <td class="text-nowrap">
+          <td class="text-end text-nowrap cell-actions">
+            <form method="POST"
+                  action="{{ url_for('admin.rejeter_correction', corr_id=c.id) }}"
+                  class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm" title="Rejeter">{{ icon('x', 15) }} Rejeter</button>
+            </form>
             <form method="POST"
                   action="{{ url_for('admin.valider_correction', corr_id=c.id) }}"
                   class="d-inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-success btn-sm">✓ Valider</button>
-            </form>
-            <form method="POST"
-                  action="{{ url_for('admin.rejeter_correction', corr_id=c.id) }}"
-                  class="d-inline ms-1">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline-danger btn-sm">✕</button>
+              <button type="submit" class="btn btn-success btn-sm">{{ icon('check', 15) }} Valider</button>
             </form>
           </td>
           {% endif %}
@@ -107,8 +107,9 @@
 </div>
 {% else %}
 <div class="card">
-  <div class="card-body text-center py-5 text-muted">
-    Aucune correction {{ status_filter.replace('_', ' ') }}.
+  <div class="empty-state py-5">
+    <span class="icon-tile {{ 'icon-tile-success' if status_filter == 'en_attente' else 'icon-tile-neutral' }}">{{ icon('check-circle' if status_filter == 'en_attente' else 'inbox', 20) }}</span>
+    <h3>Aucune correction {{ status_filter.replace('_', ' ') }}.</h3>
   </div>
 </div>
 {% endif %}

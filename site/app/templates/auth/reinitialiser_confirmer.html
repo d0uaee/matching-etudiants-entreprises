@@ -1,31 +1,31 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/auth.html" import auth_shell, field_errors, password_input, auth_scripts %}
 {% block title %}Nouveau mot de passe{% endblock %}
 
+{# Nouveau mot de passe via le lien reçu (auth/routes.py — inchangé). Champs : password, password2. #}
+
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5 col-lg-4">
-    <h2 class="mb-4">Choisir un nouveau mot de passe</h2>
-    <form method="POST" novalidate>
-      {{ form.hidden_tag() }}
-      <div class="mb-3">
-        {{ form.password.label(class="form-label") }}
-        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
-                         autocomplete="new-password") }}
-        <div class="form-text">Au moins 10 caractères.</div>
-        {% for e in form.password.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
-      </div>
-      <div class="mb-4">
-        {{ form.password2.label(class="form-label") }}
-        {{ form.password2(class="form-control" + (" is-invalid" if form.password2.errors else ""),
-                          autocomplete="new-password") }}
-        {% for e in form.password2.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
-      </div>
-      {{ form.submit(class="btn btn-primary w-100") }}
-    </form>
+{% call auth_shell("Choisir un nouveau mot de passe", "Il remplacera l'ancien immédiatement.", "key") %}
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="mb-3">
+    {{ form.password.label(class="form-label") }}
+    {{ password_input(form.password, "new-password") }}
+    {% if not form.password.errors %}<div class="form-text">Au moins 10 caractères.</div>{% endif %}
+    {{ field_errors(form.password) }}
   </div>
-</div>
+  <div class="mb-4">
+    {{ form.password2.label(class="form-label") }}
+    {{ password_input(form.password2, "new-password") }}
+    {{ field_errors(form.password2) }}
+  </div>
+  {{ form.submit(class="btn btn-primary btn-lg w-100") }}
+</form>
+<p class="auth-switch">
+  <a href="{{ url_for('auth.login') }}">{{ icon('arrow-left', 15) }} Retour à la connexion</a>
+</p>
+{% endcall %}
 {% endblock %}
+
+{% block extra_scripts %}{{ auth_scripts() }}{% endblock %}

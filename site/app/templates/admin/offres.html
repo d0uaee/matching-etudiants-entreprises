@@ -1,80 +1,106 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/status.html" import offer_status %}
 {% block title %}Modération des offres{% endblock %}
 
+{#
+  Modération des offres (admin/routes.py, offres — inchangé).
+  Onglet = paramètre GET status ; counts = nombre d'offres par statut (100 affichées au plus).
+  Actions : publier / rejeter (en attente), doublon / corriger (publiées).
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Modération des offres</h2>
-  <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">← Admin</a>
+{% set TABS = [('en_attente','En attente'),('publiee','Publiées'),('fermee','Fermées'),
+               ('expiree','Expirées'),('brouillon','Brouillons'),('doublon','Doublons')] %}
+{% set has_actions = status_filter in ('en_attente', 'publiee') %}
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1 class="mt-1">Modération des offres</h1>
+    <p class="page-subtitle">
+      {% if status_filter == 'en_attente' %}Offres soumises par les entreprises, à publier ou à rejeter.
+      {% elif status_filter == 'publiee' %}Offres visibles par les candidats : marquer un doublon ou corriger l'analyse du moteur.
+      {% else %}Consultation des offres {{ dict(TABS)[status_filter] | lower }}.{% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">{{ icon('dashboard', 16) }} Administration</a>
+  </div>
 </div>
 
-{# Onglets par statut #}
-<ul class="nav nav-tabs mb-3">
-  {% for s, label in [('en_attente','En attente'),('publiee','Publiées'),
-                       ('fermee','Fermées'),('expiree','Expirées'),('brouillon','Brouillons'),
-                       ('doublon','Doublons')] %}
-  <li class="nav-item">
-    <a class="nav-link {{ 'active' if status_filter == s }}"
-       href="{{ url_for('admin.offres', status=s) }}">
-      {{ label }}
-      <span class="badge {{ 'bg-warning text-dark' if s == 'en_attente' else 'bg-secondary' }} ms-1">
-        {{ counts[s] }}
-      </span>
-    </a>
-  </li>
-  {% endfor %}
-</ul>
+<div class="tabs-scroll mb-4">
+  <ul class="nav nav-tabs flex-nowrap">
+    {% for s, label in TABS %}
+    <li class="nav-item">
+      <a class="nav-link text-nowrap {{ 'active' if status_filter == s }}"
+         {% if status_filter == s %}aria-current="page"{% endif %}
+         href="{{ url_for('admin.offres', status=s) }}">
+        {{ label }}
+        <span class="badge {{ 'bg-warning' if s == 'en_attente' and counts[s] else 'bg-secondary' }} ms-1 tabular">
+          {{ '{:,}'.format(counts[s]).replace(',', ' ') }}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
 
 {% if offers %}
-<div class="card">
-  <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0">
+<div class="card table-card">
+  {% if counts[status_filter] > offers | length %}
+  <div class="card-head">
+    <span class="small text-muted">{{ offers | length }} offres les plus récentes sur {{ '{:,}'.format(counts[status_filter]).replace(',', ' ') }}</span>
+  </div>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-stack">
       <thead>
         <tr>
-          <th>Titre</th>
-          <th>Entreprise</th>
+          <th>Offre</th>
           <th>Contrat</th>
-          <th>Ville</th>
           <th>Source</th>
           <th>Date</th>
-          {% if status_filter in ('en_attente', 'publiee') %}<th>Actions</th>{% endif %}
+          {% if has_actions %}<th class="text-end">Actions</th>{% endif %}
         </tr>
       </thead>
       <tbody>
         {% for o in offers %}
         <tr>
-          <td><strong>{{ o.title }}</strong></td>
-          <td class="small">{{ o.company_official or o.company_name or '—' }}</td>
-          <td>{{ o.contract or '—' }}</td>
-          <td class="small text-muted">{{ o.city or '—' }}</td>
-          <td><span class="badge bg-light text-dark">{{ o.source }}</span></td>
-          <td class="small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
-          {% if status_filter in ('en_attente', 'publiee') %}
-          <td class="text-nowrap">
+          <td>
+            <div class="cell-entity-title">{{ o.title }}</div>
+            <div class="cell-entity-sub">{{ o.company_official or o.company_name or '—' }}{% if o.city %} · {{ o.city }}{% endif %}</div>
+          </td>
+          <td data-label="Contrat">{% if o.contract %}<span class="badge bg-primary">{{ o.contract }}</span>{% else %}—{% endif %}</td>
+          <td data-label="Source"><span class="chip">{{ o.source }}</span></td>
+          <td data-label="Date" class="text-muted tabular text-nowrap">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
+          {% if has_actions %}
+          <td class="text-end text-nowrap cell-actions">
             {% if status_filter == 'en_attente' %}
             <form method="post"
                   action="{{ url_for('admin.publier_offre', offer_id=o.id) }}"
                   class="d-inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-success btn-sm">Publier</button>
+              <button type="submit" class="btn btn-success btn-sm">{{ icon('check', 15) }} Publier</button>
             </form>
             <form method="post"
                   action="{{ url_for('admin.rejeter_offre', offer_id=o.id) }}"
                   class="d-inline"
                   onsubmit="return confirm('Rejeter cette offre ?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-danger btn-sm ms-1">Rejeter</button>
+              <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon('x', 15) }} Rejeter</button>
             </form>
             {% endif %}
             {% if status_filter == 'publiee' %}
+            <a href="{{ url_for('admin.corriger_offre', offer_id=o.id) }}"
+               class="btn btn-outline-primary btn-sm">{{ icon('wand', 15) }} Corriger</a>
             <form method="post"
                   action="{{ url_for('admin.doublon_offre', offer_id=o.id) }}"
                   class="d-inline"
                   onsubmit="return confirm('Marquer cette offre comme doublon ?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-warning btn-sm">Doublon</button>
+              <button type="submit" class="btn btn-outline-warning btn-sm">{{ icon('copy', 15) }} Doublon</button>
             </form>
-            <a href="{{ url_for('admin.corriger_offre', offer_id=o.id) }}"
-               class="btn btn-outline-info btn-sm ms-1">Corriger</a>
             {% endif %}
           </td>
           {% endif %}
@@ -85,6 +111,12 @@
   </div>
 </div>
 {% else %}
-  <div class="alert alert-info">Aucune offre dans cette catégorie.</div>
+  <div class="card">
+    <div class="empty-state py-5">
+      <span class="icon-tile icon-tile-success">{{ icon('check-circle', 20) }}</span>
+      <h3>Aucune offre dans cette catégorie.</h3>
+      {% if status_filter == 'en_attente' %}<p>Toutes les offres soumises ont été traitées.</p>{% endif %}
+    </div>
+  </div>
 {% endif %}
 {% endblock %}

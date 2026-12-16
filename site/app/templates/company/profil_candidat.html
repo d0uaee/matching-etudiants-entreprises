@@ -1,117 +1,127 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Profil — {{ profile.full_name or 'Candidat' }}{% endblock %}
 
+{#
+  Profil d'un candidat vu par une entreprise (company/routes.py, profil_candidat — inchangé).
+  Accès : candidature reçue ou profil visible. Seuls les champs choisis par la route
+  sont affichés (pas d'email ni d'identifiant interne).
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Profil candidat</h2>
-  <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">← Retour</a>
-</div>
+{% set LEVELS = ['Étudiant','Junior','Confirmé','Senior','Expert'] %}
+{% set CECRL = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] %}
+{% set SKILL_LEVELS = ['', 'Débutant', 'Notions', 'Intermédiaire', 'Avancé', 'Expert'] %}
+{% set KINDS = {'experience': ('Expérience', 'briefcase'), 'projet': ('Projet', 'layers'), 'formation': ('Formation', 'graduation')} %}
+{% set TARGETS = {'stage': 'un stage', 'alternance': 'une alternance', 'emploi': 'un emploi'} %}
+
+<a href="javascript:history.back()" class="back-link mb-3">{{ icon('arrow-left', 16) }} Retour</a>
 
 <div class="row g-4">
-  {# Colonne gauche #}
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <h5 class="card-title">{{ profile.full_name or '—' }}</h5>
-        <p class="text-muted small mb-1">{{ profile.target_type | capitalize }}</p>
-        {% if profile.city or profile.country %}
-        <p class="small mb-1">📍 {{ [profile.city, profile.country] | select | join(', ') }}</p>
-        {% endif %}
-        {% if profile.availability_date %}
-        <p class="small mb-1">Disponible le {{ profile.availability_date.strftime('%d/%m/%Y') }}</p>
-        {% endif %}
-        {% if profile.remote_pref and profile.remote_pref != 'non' %}
-        <p class="small mb-1">
-          Télétravail :
-          {% if profile.remote_pref == 'oui' %}100 % remote{% elif profile.remote_pref == 'hybride' %}hybride{% endif %}
-        </p>
-        {% endif %}
-        {% if profile.level_num is not none %}
-        {% set levels = ['Étudiant','Junior','Confirmé','Senior','Expert'] %}
-        <p class="small mb-1">Niveau : {{ levels[profile.level_num] }}</p>
-        {% endif %}
+  <div class="col-lg-4">
+    <div class="card profile-card">
+      <div class="profile-card-cover"></div>
+      <div class="card-body text-center">
+        <span class="avatar xl profile-card-avatar">{{ (profile.full_name or '?')[:2] | upper }}</span>
+        <h1 class="h5 mt-3 mb-1">{{ profile.full_name or '—' }}</h1>
+        <p class="text-muted small mb-3">Recherche {{ TARGETS.get(profile.target_type, profile.target_type) }}</p>
+        <dl class="kv-list text-start">
+          {% if profile.city or profile.country %}
+            <div><dt>{{ icon('map-pin', 14) }} Localisation</dt><dd>{{ [profile.city, profile.country] | select | join(', ') }}</dd></div>
+          {% endif %}
+          {% if profile.level_num is not none %}
+            <div><dt>{{ icon('award', 14) }} Niveau</dt><dd>{{ LEVELS[profile.level_num] }}</dd></div>
+          {% endif %}
+          {% if profile.availability_date %}
+            <div><dt>{{ icon('calendar', 14) }} Disponible le</dt><dd>{{ profile.availability_date.strftime('%d/%m/%Y') }}</dd></div>
+          {% endif %}
+          {% if profile.remote_pref and profile.remote_pref != 'non' %}
+            <div><dt>{{ icon('globe', 14) }} Télétravail</dt><dd>{{ {'oui': '100 % remote', 'hybride': 'Hybride', 'indifferent': 'Indifférent'}.get(profile.remote_pref, profile.remote_pref) }}</dd></div>
+          {% endif %}
+        </dl>
       </div>
     </div>
   </div>
 
-  {# Colonne droite #}
-  <div class="col-md-8">
+  <div class="col-lg-8 d-grid gap-4 align-content-start">
     {% if profile.summary %}
-    <div class="card mb-3">
-      <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-muted">Résumé</h6>
-        <p class="mb-0">{{ profile.summary }}</p>
-      </div>
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('user', 18) }} Résumé</h2></div>
+      <div class="card-body"><p class="mb-0 profile-summary">{{ profile.summary }}</p></div>
     </div>
     {% endif %}
 
     {% if occupations %}
-    <div class="card mb-3">
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('compass', 18) }} Métiers visés</h2></div>
       <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-muted">Métiers visés</h6>
-        <ul class="list-unstyled mb-0">
-          {% for occ in occupations %}
-          <li>{{ loop.index }}. {{ occ.label }}</li>
-          {% endfor %}
-        </ul>
+        <ol class="ranked-list">{% for occ in occupations %}<li>{{ occ.label }}</li>{% endfor %}</ol>
       </div>
     </div>
     {% endif %}
 
     {% if skills %}
-    <div class="card mb-3">
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('target', 18) }} Compétences <span class="text-faint fw-normal">({{ skills | length }})</span></h2></div>
       <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-muted">Compétences</h6>
-        <div class="d-flex flex-wrap gap-2">
-          {% for s in skills %}
-          <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-            {{ s.label }}
-            <span class="text-muted">{{ '★' * s.level }}{{ '☆' * (5 - s.level) }}</span>
-          </span>
+        <div class="skill-grid">
+          {% for s in skills | sort(attribute='level', reverse=true) %}
+          <div class="skill-item">
+            <span class="skill-name">{{ s.label }}</span>
+            <span class="skill-level" title="Niveau {{ s.level }} sur 5 : {{ SKILL_LEVELS[s.level] }}">
+              <span class="skill-dots" aria-hidden="true">{% for n in range(1, 6) %}<i class="{{ 'on' if n <= s.level }}"></i>{% endfor %}</span>
+              <span class="visually-hidden">Niveau {{ s.level }} sur 5</span>
+            </span>
+          </div>
           {% endfor %}
         </div>
       </div>
     </div>
     {% endif %}
 
-    {% if languages %}
-    <div class="card mb-3">
+    {% if experiences %}
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('briefcase', 18) }} Expériences, projets et formations</h2></div>
       <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-muted">Langues</h6>
-        {% set cecrl = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] %}
-        <ul class="list-unstyled mb-0">
-          {% for l in languages %}
-          <li>{{ l.lang_code | upper }} — {{ cecrl[l.level_cecrl] }}</li>
+        <ul class="timeline">
+          {% for exp in experiences %}
+          {% set k = KINDS.get(exp.kind, (exp.kind, 'briefcase')) %}
+          <li>
+            <span class="timeline-dot">{{ icon(k[1], 14) }}</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <strong class="text-heading">{{ exp.title }}</strong>
+              <span class="badge bg-secondary">{{ k[0] }}</span>
+            </div>
+            <div class="small text-muted">
+              {% if exp.organization %}{{ exp.organization }}{% endif %}
+              {% if exp.start_date %}{% if exp.organization %} · {% endif %}{{ exp.start_date.strftime('%m/%Y') }} → {{ exp.end_date.strftime('%m/%Y') if exp.end_date else 'présent' }}{% endif %}
+            </div>
+            {% if exp.description %}<p class="small mb-0 mt-1">{{ exp.description }}</p>{% endif %}
+          </li>
           {% endfor %}
         </ul>
       </div>
     </div>
     {% endif %}
 
-    {% if experiences %}
-    <div class="card mb-3">
+    {% if languages %}
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('languages', 18) }} Langues</h2></div>
       <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-muted">Expériences / Projets / Formations</h6>
-        {% for exp in experiences %}
-        <div class="mb-2 {% if not loop.last %}border-bottom pb-2{% endif %}">
-          <strong>{{ exp.title }}</strong>
-          {% if exp.organization %}<span class="text-muted"> · {{ exp.organization }}</span>{% endif %}
-          <span class="badge bg-light text-dark ms-1 small">{{ exp.kind }}</span>
-          {% if exp.start_date %}
-          <div class="small text-muted">
-            {{ exp.start_date.strftime('%m/%Y') }}
-            {% if exp.end_date %} → {{ exp.end_date.strftime('%m/%Y') }}{% else %} → présent{% endif %}
-          </div>
-          {% endif %}
-          {% if exp.description %}<p class="small mb-0 mt-1">{{ exp.description }}</p>{% endif %}
+        <div class="chip-list">
+          {% for l in languages %}<span class="chip chip-primary"><strong>{{ l.lang_code | upper }}</strong> {{ CECRL[l.level_cecrl] }}</span>{% endfor %}
         </div>
-        {% endfor %}
       </div>
     </div>
     {% endif %}
 
     {% if not skills and not experiences and not occupations %}
-    <div class="alert alert-info">Ce candidat n'a pas encore complété son profil.</div>
+    <div class="card">
+      <div class="empty-state py-5">
+        <span class="icon-tile icon-tile-neutral">{{ icon('user', 20) }}</span>
+        <h3>Ce candidat n'a pas encore complété son profil.</h3>
+      </div>
+    </div>
     {% endif %}
   </div>
 </div>

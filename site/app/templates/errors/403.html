@@ -1,9 +1,16 @@
 {% extends "base.html" %}
+{% from "macros/error.html" import error_page with context %}
 {% block title %}Accès refusé{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-1 fw-bold text-danger">403</h1>
-  <p class="lead">Vous n'avez pas les droits pour accéder à cette page.</p>
-  <a href="{{ url_for('main.index') }}" class="btn btn-primary">Retour à l'accueil</a>
-</div>
+{% call error_page(403, "Accès refusé", "Vous n'avez pas les droits pour accéder à cette page.", "lock", "danger") %}
+  {% if current_user.is_authenticated %}
+    <p class="small text-muted mb-0">
+      Vous êtes connecté(e) avec le compte <strong class="text-heading">{{ current_user.email }}</strong>.
+      Cette page est réservée à un autre type de compte.
+      <a href="{{ url_for('auth.logout') }}">Changer de compte</a>
+    </p>
+  {% else %}
+    <p class="small text-muted mb-0"><a href="{{ url_for('auth.login') }}">Connectez-vous</a> pour accéder à votre espace.</p>
+  {% endif %}
+{% endcall %}
 {% endblock %}

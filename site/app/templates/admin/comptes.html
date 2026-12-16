@@ -1,88 +1,104 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Gestion des comptes{% endblock %}
 
+{#
+  Gestion des comptes (admin/routes.py, comptes — inchangé).
+  Filtre GET role ; actions POST toggle_compte et verifier_entreprise.
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Gestion des comptes</h2>
-  <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary btn-sm">← Admin</a>
+{% set ROLES = {'candidat': ('Candidat', 'primary'), 'entreprise': ('Entreprise', 'teal'), 'admin': ('Admin', 'navy')} %}
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1 class="mt-1">Gestion des comptes</h1>
+    <p class="page-subtitle">{{ users | length }} compte{{ 's' if users | length > 1 }}{% if not role_filter %} (200 plus récents au plus){% endif %} · activer, désactiver et vérifier les entreprises.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">{{ icon('dashboard', 16) }} Administration</a>
+  </div>
 </div>
 
-{# Filtre par rôle #}
-<div class="mb-3">
+<div class="segmented mb-4" role="group" aria-label="Filtrer par rôle">
   {% for val, label in [('','Tous'),('candidat','Candidats'),('entreprise','Entreprises'),('admin','Admins')] %}
-    <a href="{{ url_for('admin.comptes', role=val) }}"
-       class="btn btn-sm {{ 'btn-primary' if role_filter == val else 'btn-outline-secondary' }} me-1">
-      {{ label }}
-    </a>
+    <a href="{{ url_for('admin.comptes', role=val) }}" class="{{ 'active' if role_filter == val }}"
+       {% if role_filter == val %}aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 </div>
 
 {% if users %}
-<div class="card">
-  <div class="card-body p-0">
-    <table class="table table-sm table-hover mb-0">
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-stack">
       <thead>
         <tr>
-          <th>Email</th>
+          <th>Compte</th>
           <th>Rôle</th>
-          <th>Vérifié</th>
-          <th>Actif</th>
-          <th>Inscription</th>
-          <th>Actions</th>
+          <th>Vérifications</th>
+          <th>État</th>
+          <th class="text-end">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for u in users %}
-        <tr class="{{ 'text-muted' if not u.is_active }}">
-          <td class="small">{{ u.email }}</td>
+        {% set r = ROLES.get(u.role, (u.role, 'neutral')) %}
+        <tr class="{{ 'row-muted' if not u.is_active }}">
           <td>
-            <span class="badge {{ 'bg-primary' if u.role == 'candidat' else ('bg-success' if u.role == 'entreprise' else 'bg-danger') }}">
-              {{ u.role }}
-            </span>
+            <div class="cell-entity">
+              <span class="avatar sm {{ 'avatar-navy' if u.role == 'admin' }}">{{ u.email[:2] | upper }}</span>
+              <div class="min-w-0">
+                <div class="cell-entity-title truncate">{{ u.email }}</div>
+                <div class="cell-entity-sub">Inscrit le {{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '—' }}</div>
+              </div>
+            </div>
           </td>
-          <td>
-            {% if u.email_verified %}
-              <span class="badge bg-success">Email ✓</span>
-            {% else %}
-              <span class="badge bg-secondary">Non vérifié</span>
-            {% endif %}
-            {% if u.role == 'entreprise' %}
-              {% if u.company_verified %}
-                <span class="badge bg-success ms-1">Entreprise ✓</span>
+          <td data-label="Rôle"><span class="status status-{{ 'neutral' if r[1] == 'navy' else r[1] }}">{{ r[0] }}</span></td>
+          <td data-label="Vérifications">
+            <div class="d-flex flex-wrap gap-1 justify-content-end justify-content-md-start">
+              {% if u.email_verified %}
+                <span class="status status-success">Email vérifié</span>
               {% else %}
-                <span class="badge bg-warning text-dark ms-1">Entreprise ?</span>
+                <span class="status status-neutral">Email non vérifié</span>
               {% endif %}
-            {% endif %}
+              {% if u.role == 'entreprise' %}
+                {% if u.company_verified %}
+                  <span class="status status-success">Entreprise vérifiée</span>
+                {% else %}
+                  <span class="status status-warning">Entreprise à vérifier</span>
+                {% endif %}
+              {% endif %}
+            </div>
           </td>
-          <td>
+          <td data-label="État">
             {% if u.is_active %}
-              <span class="badge bg-success">Actif</span>
+              <span class="status status-success">Actif</span>
             {% else %}
-              <span class="badge bg-secondary">Inactif</span>
+              <span class="status status-danger">Inactif</span>
             {% endif %}
           </td>
-          <td class="small text-muted">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at }}</td>
-          <td class="text-nowrap">
+          <td class="text-end text-nowrap cell-actions">
+            {% if u.role == 'entreprise' and u.company_id %}
+              <form method="post"
+                    action="{{ url_for('admin.verifier_entreprise', company_id=u.company_id) }}"
+                    class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit"
+                        class="btn btn-sm {{ 'btn-outline-secondary' if u.company_verified else 'btn-outline-primary' }}">
+                  {{ icon('shield', 15) }} {{ 'Retirer vérif.' if u.company_verified else 'Vérifier' }}
+                </button>
+              </form>
+            {% endif %}
             <form method="post"
                   action="{{ url_for('admin.toggle_compte', user_id=u.id) }}"
                   class="d-inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit"
                       class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}">
-                {{ 'Désactiver' if u.is_active else 'Activer' }}
+                {{ icon('power', 15) }} {{ 'Désactiver' if u.is_active else 'Activer' }}
               </button>
             </form>
-            {% if u.role == 'entreprise' and u.company_id %}
-              <form method="post"
-                    action="{{ url_for('admin.verifier_entreprise', company_id=u.company_id) }}"
-                    class="d-inline ms-1">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit"
-                        class="btn btn-sm {{ 'btn-outline-secondary' if u.company_verified else 'btn-outline-primary' }}">
-                  {{ 'Retirer vérif.' if u.company_verified else 'Vérifier' }}
-                </button>
-              </form>
-            {% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -91,6 +107,11 @@
   </div>
 </div>
 {% else %}
-  <div class="alert alert-info">Aucun compte dans cette catégorie.</div>
+  <div class="card">
+    <div class="empty-state py-5">
+      <span class="icon-tile icon-tile-neutral">{{ icon('users', 20) }}</span>
+      <h3>Aucun compte dans cette catégorie.</h3>
+    </div>
+  </div>
 {% endif %}
 {% endblock %}
