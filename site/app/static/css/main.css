@@ -1730,3 +1730,125 @@ a.stat-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
   .reco-stats .stat-card-top { flex-direction: column-reverse; align-items: flex-start; }
   .reco-stats .stat-label { font-size: .72rem; line-height: 1.25; }
 }
+
+
+/* 16. Tableaux de bord ====================================================== */
+.company-logo-lg { width: 56px; height: 56px; font-size: 1.35rem; border-radius: var(--r-lg); }
+
+/* Légende d'une barre de répartition (macro status_breakdown) */
+.breakdown-legend { display: grid; gap: .55rem; }
+.breakdown-item { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.breakdown-item .legend-dot { margin: 0; width: 10px; height: 10px; border-radius: 3px; }
+.breakdown-label { flex: 1; color: var(--c-text); }
+.breakdown-item strong { color: var(--c-heading); }
+
+/* Tâches à traiter (admin) */
+.task-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.task-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-xs);
+  color: inherit;
+  transition: box-shadow .2s var(--ease), border-color .2s var(--ease);
+}
+a.task-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-strong); color: inherit; }
+.task-card.is-pending { border-color: #FDE68A; background: linear-gradient(90deg, var(--c-warning-50), var(--c-surface) 70%); }
+.task-title { font-weight: 650; color: var(--c-heading); font-size: .9rem; }
+.task-sub { font-size: .78rem; color: var(--c-text-muted); }
+.task-count {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--c-heading);
+  letter-spacing: -.02em;
+}
+.task-card:not(.is-pending) .task-count { color: var(--c-text-faint); }
+
+/* Liste clé / valeur compacte */
+.kv-list { display: grid; gap: .6rem; margin: 0; }
+.kv-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: .875rem; }
+.kv-list dt { font-weight: 500; color: var(--c-text-muted); }
+.kv-list dd { margin: 0; font-weight: 700; color: var(--c-heading); }
+
+/* Tableau long dans une carte : hauteur limitée, en-tête collant */
+.table-scroll { max-height: 440px; overflow-y: auto; }
+.table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+
+.action-code {
+  padding: .15rem .45rem;
+  font-size: .78rem;
+  color: var(--c-navy);
+  background: var(--c-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xs);
+}
+
+/* Complétion du profil (dashboard étudiant) */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.checklist li { display: flex; align-items: center; gap: .6rem; font-size: .85rem; color: var(--c-text); }
+.checklist .check-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-border-strong);
+  color: transparent;
+  flex-shrink: 0;
+}
+.checklist li.done { color: var(--c-text-muted); }
+.checklist li.done .check-dot { background: var(--c-teal); border-color: var(--c-teal); color: #fff; }
+.checklist .check-points { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--c-text-faint); }
+
+/* Bandeau d'accueil du dashboard étudiant */
+.welcome-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--r-xl);
+  background: var(--c-navy);
+  color: rgba(255, 255, 255, .78);
+  box-shadow: var(--sh-md);
+}
+.welcome-card::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -120px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 48px solid rgba(94, 234, 212, .08);
+  pointer-events: none;
+}
+.welcome-card h1 { color: #fff; font-size: 1.5rem; margin: .25rem 0 .35rem; }
+.welcome-card .eyebrow { color: #5EEAD4; }
+.welcome-card p { margin: 0; max-width: 560px; }
+.welcome-card .btn { position: relative; z-index: 1; }
+
+/* Mini-liste des meilleures recommandations */
+.mini-reco { display: flex; align-items: center; gap: var(--sp-3); }
+.mini-reco .score-ring { --size: 46px; --thickness: 5px; }
+.mini-reco .score-ring-value { font-size: .78rem; }
+
+@media (max-width: 575.98px) {
+  .welcome-card { padding: var(--sp-5); }
+  .task-card { padding: var(--sp-4); }
+}
+
+@media (min-width: 768px) { .border-end-md { border-right: 1px solid var(--c-border); } }
+.welcome-card .btn-light { --bs-btn-bg: #fff; --bs-btn-border-color: #fff; --bs-btn-color: var(--c-navy); --bs-btn-hover-bg: var(--c-primary-50); --bs-btn-hover-border-color: var(--c-primary-50); --bs-btn-hover-color: var(--c-navy); }
+.confidence { white-space: nowrap; }
+.breakdown-legend { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: var(--sp-6); }

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/status.html" import app_status, status_breakdown %}
+{% from "macros/score.html" import score_level, score_label, confidence_badge %}
+{% block title %}Tableau de bord{% endblock %}
+
+{#
+  Tableau de bord étudiant (main/routes.py, tableau_de_bord).
+  Données réelles, lues en base :
+    profile         ligne candidate_profiles (None si pas encore de profil)
+    completion      0-100, même calcul que la page Profil (_completion_score)
+    checklist       [(critère, rempli ?, points)] de ce calcul
+    recos, nb_recos 3 meilleures recommandations + nombre total affichable
+    computed_at     date du dernier calcul du moteur
+    apps_by_status  {statut: nombre} de mes candidatures
+    recent_apps     4 dernières candidatures
+    nb_cv, nb_alertes
+#}
+
+{% block content %}
+{% set nb_apps = apps_by_status.values() | sum %}
+{% set prenom = ((profile.full_name if profile else '') or current_user.email.split('@')[0]).split(' ')[0] %}
+
+{# ---------- Bandeau d'accueil ---------- #}
+<section class="welcome-card mb-4">
+  <div class="position-relative">
+    <div class="eyebrow">Espace étudiant</div>
+    <h1>Bonjour {{ prenom }}</h1>
+    <p>
+      {% if nb_recos %}
+        Le moteur a sélectionné <strong class="text-white">{{ nb_recos }} offre{{ 's' if nb_recos > 1 }}</strong> pour votre profil.
+      {% else %}
+        Complétez votre profil : le moteur s'en sert pour vous proposer des offres.
+      {% endif %}
+      {% if computed_at %}Dernier calcul le {{ computed_at.strftime('%d/%m/%Y') }}.{% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('reco.index') }}" class="btn btn-light">
+    {{ icon('sparkles', 16) }} Voir mes recommandations
+  </a>
+</section>
+
+{% if profile and profile.needs_recompute %}
+<div class="alert alert-info d-flex align-items-start gap-2 mb-4" role="alert">
+  <span class="alert-icon">{{ icon('refresh', 18) }}</span>
+  <span>Votre profil a été modifié. Les recommandations seront recalculées prochainement.</span>
+</div>
+{% endif %}
+
+{# ---------- Indicateurs ---------- #}
+<div class="stat-grid mb-4">
+  <a href="{{ url_for('reco.index') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Recommandations</span>
+      <span class="icon-tile">{{ icon('sparkles') }}</span>
+    </div>
+    <div class="stat-value">{{ nb_recos }}</div>
+    <div class="stat-meta">offres choisies pour vous</div>
+  </a>
+  <a href="{{ url_for('offers.mes_candidatures') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Candidatures</span>
+      <span class="icon-tile icon-tile-teal">{{ icon('send') }}</span>
+    </div>
+    <div class="stat-value">{{ nb_apps }}</div>
+    <div class="stat-meta">{{ apps_by_status.get('entretien', 0) }} entretien{{ 's' if apps_by_status.get('entretien', 0) > 1 }} · {{ apps_by_status.get('acceptee', 0) }} acceptée{{ 's' if apps_by_status.get('acceptee', 0) > 1 }}</div>
+  </a>
+  <a href="{{ url_for('profile.index') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Profil complété</span>
+      <span class="icon-tile icon-tile-navy">{{ icon('user-check') }}</span>
+    </div>
+    <div class="stat-value">{{ completion }}<span class="stat-unit">%</span></div>
+    <div class="meter-track mt-1"><span class="meter-fill" style="--value: {{ completion }}; --meter-color: var(--c-teal)"></span></div>
+  </a>
+  <a href="{{ url_for('cv.index') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">CV déposés</span>
+      <span class="icon-tile icon-tile-neutral">{{ icon('file') }}</span>
+    </div>
+    <div class="stat-value">{{ nb_cv }}</div>
+    <div class="stat-meta">{{ nb_alertes }} alerte{{ 's' if nb_alertes > 1 }} active{{ 's' if nb_alertes > 1 }}</div>
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8 d-grid gap-4 align-content-start">
+
+    {# ---------- Meilleures recommandations ---------- #}
+    <div class="card">
+      <div class="card-head">
+        <h2>{{ icon('sparkles', 18) }} Vos meilleures recommandations</h2>
+        <a href="{{ url_for('reco.index') }}" class="small fw-semibold">Tout voir {{ icon('arrow-right', 14) }}</a>
+      </div>
+      {% if recos %}
+        <div class="list-card">
+          {% for r in recos %}
+          {% set pct = (r.score * 100) | round | int %}
+          <div class="list-card-item mini-reco">
+            <div class="score-ring score-{{ score_level(pct) }}" style="--value: {{ pct }}"
+                 role="img" aria-label="Score de correspondance : {{ pct }} %">
+              <span class="score-ring-value">{{ pct }}%</span>
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <a href="{{ url_for('offers.detail', offer_id=r.offer_id) }}" class="cell-entity-title d-block truncate">{{ r.title }}</a>
+              <div class="cell-entity-sub truncate">
+                {{ r.company_name or 'Entreprise non renseignée' }}{% if r.city or r.country %} · {{ r.city or r.country }}{% endif %}
+                <span class="text-faint"> · {{ score_label(pct) }}</span>
+              </div>
+            </div>
+            <div class="d-none d-sm-block">{{ confidence_badge(r.confidence) }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <span class="icon-tile">{{ icon('sparkles', 20) }}</span>
+          <h3>Pas encore de recommandation</h3>
+          <p>Le moteur calcule vos recommandations à partir de votre profil. Plus il est complet, meilleures elles sont.</p>
+          <a href="{{ url_for('profile.editer') }}" class="btn btn-primary btn-sm">{{ icon('edit', 15) }} Compléter mon profil</a>
+        </div>
+      {% endif %}
+    </div>
+
+    {# ---------- Candidatures ---------- #}
+    <div class="card">
+      <div class="card-head">
+        <h2>{{ icon('send', 18) }} Mes candidatures</h2>
+        <a href="{{ url_for('offers.mes_candidatures') }}" class="small fw-semibold">Tout voir {{ icon('arrow-right', 14) }}</a>
+      </div>
+      {% if recent_apps %}
+        <div class="list-card">
+          {% for a in recent_apps %}
+          <div class="list-card-item">
+            <span class="company-logo" style="width:36px;height:36px;font-size:.9rem" aria-hidden="true">{{ (a.company_name or '?')[:1] }}</span>
+            <div class="min-w-0 flex-grow-1">
+              <a href="{{ url_for('offers.detail', offer_id=a.offer_id) }}" class="cell-entity-title d-block truncate">{{ a.title }}</a>
+              <div class="cell-entity-sub truncate">{{ a.company_name or 'Entreprise non renseignée' }}{% if a.created_at %} · {{ a.created_at.strftime('%d/%m/%Y') }}{% endif %}</div>
+            </div>
+            {{ app_status(a.status) }}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="card-body border-top">
+          <div class="reco-section-label">Suivi de mes candidatures</div>
+          {{ status_breakdown(apps_by_status, 'app') }}
+        </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <span class="icon-tile icon-tile-neutral">{{ icon('send', 20) }}</span>
+          <h3>Aucune candidature envoyée</h3>
+          <p>Postulez depuis une offre : vous suivrez ici chaque étape.</p>
+          <a href="{{ url_for('offers.index') }}" class="btn btn-outline-primary btn-sm">{{ icon('briefcase', 15) }} Parcourir les offres</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------- Colonne profil ---------- #}
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('user-check', 18) }} Complétion du profil</h2></div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div class="score-ring lg {{ 'score-high' if completion >= 80 else 'score-mid' }}" style="--value: {{ completion }}"
+               role="img" aria-label="Profil complété à {{ completion }} %">
+            <span class="score-ring-value">{{ completion }}%</span>
+          </div>
+          <p class="small text-muted mb-0">
+            {% if completion >= 100 %}Votre profil est complet : le moteur dispose de toutes les informations utiles.
+            {% else %}Chaque rubrique remplie aide le moteur à mieux cibler vos recommandations.{% endif %}
+          </p>
+        </div>
+        {% if checklist %}
+        <ul class="checklist mb-4">
+          {% for label, done, points in checklist %}
+          <li class="{{ 'done' if done }}">
+            <span class="check-dot">{{ icon('check', 12) }}</span>
+            {{ label }}
+            <span class="check-points">{{ points }} pts</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <a href="{{ url_for('profile.editer') }}" class="btn btn-outline-primary w-100">{{ icon('edit', 16) }} Modifier mon profil</a>
+      </div>
+    </div>
+
+    <div class="d-grid gap-2">
+      <a href="{{ url_for('competences.index') }}" class="quick-link">
+        <span class="icon-tile sm">{{ icon('target', 16) }}</span>Mes compétences
+        <span class="quick-link-arrow">{{ icon('chevron-right', 16) }}</span>
+      </a>
+      <a href="{{ url_for('cv.index') }}" class="quick-link">
+        <span class="icon-tile sm icon-tile-navy">{{ icon('file', 16) }}</span>Mes CV
+        <span class="quick-link-arrow">{{ icon('chevron-right', 16) }}</span>
+      </a>
+      <a href="{{ url_for('alerts.index') }}" class="quick-link">
+        <span class="icon-tile sm icon-tile-teal">{{ icon('bell', 16) }}</span>Mes alertes
+        <span class="quick-link-arrow">{{ icon('chevron-right', 16) }}</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  if (typeof bootstrap !== 'undefined') {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) { new bootstrap.Tooltip(el); });
+  }
+</script>
+{% endblock %}

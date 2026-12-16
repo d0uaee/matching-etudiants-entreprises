@@ -1,78 +1,239 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/status.html" import app_status, offer_status, status_breakdown %}
 {% block title %}Mon espace entreprise{% endblock %}
 
-{% block content %}
-<h2 class="mb-4">Mon espace entreprise</h2>
+{#
+  Tableau de bord entreprise.
+  Données (company/routes.py, index) :
+    company           ligne companies (ou None si le profil n'existe pas encore)
+    stats             nb_offres (hors doublons), nb_candidatures
+    offers_by_status  {statut: nombre} des offres de l'entreprise
+    apps_by_status    {statut: nombre} des candidatures reçues
+    recent_offers     5 dernières offres (avec nb_candidatures)
+    recent_apps       5 dernières candidatures reçues
+    form              formulaire du profil entreprise (inchangé)
+#}
 
-{# Statistiques #}
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-md-3">
-    <div class="card text-center h-100">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-primary">{{ stats.nb_offres }}</div>
-        <div class="text-muted small">Offre(s) publiée(s)</div>
-      </div>
+{% block content %}
+{% set nb_publiees = offers_by_status.get('publiee', 0) %}
+{% set nb_attente = offers_by_status.get('en_attente', 0) %}
+{% set nb_entretien = apps_by_status.get('entretien', 0) %}
+{% set nb_acceptee = apps_by_status.get('acceptee', 0) %}
+{% set nb_nouvelles = apps_by_status.get('envoyee', 0) %}
+
+{# ---------- En-tête ---------- #}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <span class="company-logo company-logo-lg" aria-hidden="true">{{ ((company.name if company else '') or '?')[:1] }}</span>
+    <div>
+      <div class="eyebrow">Espace entreprise</div>
+      <h1 class="mt-1">Mon espace entreprise</h1>
+      <p class="page-subtitle d-flex flex-wrap align-items-center gap-2">
+        {% if company %}
+          <span class="fw-semibold text-heading">{{ company.name }}</span>
+          {% if company.verified %}
+            <span class="status status-success">Vérifié</span>
+          {% endif %}
+          {% if company.sector %}<span class="text-faint">·</span> {{ company.sector }}{% endif %}
+          {% if company.city %}<span class="text-faint">·</span> {{ company.city }}{% endif %}
+        {% else %}
+          Remplissez votre profil pour commencer.
+        {% endif %}
+      </p>
     </div>
   </div>
-  <div class="col-sm-6 col-md-3">
-    <div class="card text-center h-100">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-success">{{ stats.nb_candidatures }}</div>
-        <div class="text-muted small">Candidature(s) reçue(s)</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-6 d-flex align-items-center">
-    <a href="{{ url_for('company.offres') }}" class="btn btn-primary me-2">Mes offres</a>
-    <a href="{{ url_for('company.candidats') }}" class="btn btn-outline-primary me-2">Candidats</a>
-    {% if not company %}
-      <span class="text-muted small">Remplissez votre profil pour commencer.</span>
-    {% endif %}
+  <div class="page-actions">
+    <a href="{{ url_for('company.candidats') }}" class="btn btn-outline-secondary">{{ icon('users', 16) }} Candidats</a>
+    <a href="{{ url_for('company.offres') }}" class="btn btn-primary">{{ icon('plus', 16) }} Publier une offre</a>
   </div>
 </div>
 
-{# Profil entreprise #}
-<div class="card">
-  <div class="card-body">
-    <h5 class="card-title">
-      Profil de l'entreprise
-      {% if company and company.verified %}
-        <span class="badge bg-success ms-2">Vérifié</span>
+{% if not company %}
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+  <span class="alert-icon">{{ icon('alert', 18) }}</span>
+  <span>Votre profil d'entreprise n'est pas encore créé. Complétez le formulaire
+    <a href="#profil-entreprise" class="alert-link">Profil de l'entreprise</a> pour publier des offres.</span>
+</div>
+{% endif %}
+
+{# ---------- Indicateurs ---------- #}
+<div class="stat-grid mb-4">
+  <a href="{{ url_for('company.offres') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Offres</span>
+      <span class="icon-tile">{{ icon('briefcase') }}</span>
+    </div>
+    <div class="stat-value">{{ stats.nb_offres }}</div>
+    <div class="stat-meta">dont {{ nb_publiees }} publiée{{ 's' if nb_publiees > 1 }}</div>
+  </a>
+  <div class="stat-card{% if nb_attente %} is-alert{% endif %}">
+    <div class="stat-card-top">
+      <span class="stat-label">En attente de validation</span>
+      <span class="icon-tile icon-tile-warning">{{ icon('clock') }}</span>
+    </div>
+    <div class="stat-value">{{ nb_attente }}</div>
+    <div class="stat-meta">offres relues par l'administration</div>
+  </div>
+  <a href="{{ url_for('company.candidats') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Candidatures reçues</span>
+      <span class="icon-tile icon-tile-teal">{{ icon('inbox') }}</span>
+    </div>
+    <div class="stat-value">{{ stats.nb_candidatures }}</div>
+    <div class="stat-meta">dont {{ nb_nouvelles }} non consultée{{ 's' if nb_nouvelles > 1 }}</div>
+  </a>
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Entretiens</span>
+      <span class="icon-tile icon-tile-navy">{{ icon('calendar') }}</span>
+    </div>
+    <div class="stat-value">{{ nb_entretien }}</div>
+    <div class="stat-meta">{{ nb_acceptee }} candidature{{ 's' if nb_acceptee > 1 }} acceptée{{ 's' if nb_acceptee > 1 }}</div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  {# ---------- Candidatures récentes ---------- #}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-head">
+        <h2>{{ icon('inbox', 18) }} Candidatures récentes</h2>
+        <a href="{{ url_for('company.candidats') }}" class="small fw-semibold">Tous les candidats {{ icon('arrow-right', 14) }}</a>
+      </div>
+      {% if recent_apps %}
+        <div class="list-card">
+          {% for a in recent_apps %}
+          <div class="list-card-item">
+            <span class="avatar">{{ (a.full_name or '?')[:1] }}</span>
+            <div class="min-w-0 flex-grow-1">
+              <a href="{{ url_for('company.profil_candidat', profile_id=a.profile_id) }}"
+                 class="cell-entity-title d-block truncate">{{ a.full_name or 'Candidat·e' }}</a>
+              <div class="cell-entity-sub truncate">
+                <a href="{{ url_for('company.candidatures', offer_id=a.offer_id) }}" class="text-muted">{{ a.title }}</a>
+                {% if a.created_at %}<span class="text-faint"> · {{ a.created_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              </div>
+            </div>
+            {{ app_status(a.status) }}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <span class="icon-tile icon-tile-neutral">{{ icon('inbox', 20) }}</span>
+          <h3>Aucune candidature pour l'instant</h3>
+          <p>Les candidatures à vos offres publiées apparaîtront ici.</p>
+        </div>
       {% endif %}
-    </h5>
+    </div>
+  </div>
+
+  {# ---------- Répartitions ---------- #}
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-head"><h2>{{ icon('bar-chart', 18) }} Suivi des candidatures</h2></div>
+      <div class="card-body">
+        {% if apps_by_status %}
+          {{ status_breakdown(apps_by_status, 'app') }}
+        {% else %}
+          <p class="small text-muted mb-0">Pas encore de candidature à analyser.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('layers', 18) }} Statut des offres</h2></div>
+      <div class="card-body">
+        {% if offers_by_status %}
+          {{ status_breakdown(offers_by_status, 'offer') }}
+        {% else %}
+          <p class="small text-muted mb-0">Aucune offre publiée pour l'instant.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---------- Dernières offres ---------- #}
+{% if recent_offers %}
+<div class="card table-card mb-4">
+  <div class="card-head">
+    <h2>{{ icon('briefcase', 18) }} Dernières offres</h2>
+    <a href="{{ url_for('company.offres') }}" class="small fw-semibold">Gérer les offres {{ icon('arrow-right', 14) }}</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Offre</th><th>Statut</th><th class="text-end">Candidatures</th><th class="text-end">Créée le</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for o in recent_offers %}
+        <tr>
+          <td>
+            <div class="cell-entity-title">{{ o.title }}</div>
+            <div class="cell-entity-sub">
+              {{ o.contract or '' }}{% if o.contract and o.city %} · {% endif %}{{ o.city or '' }}
+            </div>
+          </td>
+          <td>{{ offer_status(o.status) }}</td>
+          <td class="text-end tabular fw-semibold text-heading">{{ o.nb_candidatures }}</td>
+          <td class="text-end text-muted text-nowrap">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('company.candidatures', offer_id=o.id) }}" class="btn btn-ghost btn-sm">
+              Candidatures {{ icon('chevron-right', 14) }}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{# ---------- Profil entreprise (formulaire inchangé) ---------- #}
+<div class="card" id="profil-entreprise">
+  <div class="card-head">
+    <h2>{{ icon('building', 18) }} Profil de l'entreprise
+      {% if company and company.verified %}
+        <span class="status status-success ms-1">Vérifié</span>
+      {% endif %}
+    </h2>
+  </div>
+  <div class="card-body">
+    <p class="form-section-desc">Ces informations sont visibles par les candidats sur vos offres.</p>
     <form method="post" action="{{ url_for('company.save_profil') }}">
       {{ form.hidden_tag() }}
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label small">{{ form.name.label.text }} *</label>
-          {{ form.name(class="form-control form-control-sm") }}
+          <label class="form-label">{{ form.name.label.text }} *</label>
+          {{ form.name(class="form-control") }}
         </div>
         <div class="col-md-3">
-          <label class="form-label small">{{ form.sector.label.text }}</label>
-          {{ form.sector(class="form-control form-control-sm", placeholder="Ex : Informatique") }}
+          <label class="form-label">{{ form.sector.label.text }}</label>
+          {{ form.sector(class="form-control", placeholder="Ex : Informatique") }}
         </div>
         <div class="col-md-3">
-          <label class="form-label small">{{ form.size_range.label.text }}</label>
-          {{ form.size_range(class="form-select form-select-sm") }}
+          <label class="form-label">{{ form.size_range.label.text }}</label>
+          {{ form.size_range(class="form-select") }}
         </div>
         <div class="col-md-4">
-          <label class="form-label small">{{ form.city.label.text }}</label>
-          {{ form.city(class="form-control form-control-sm") }}
+          <label class="form-label">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control") }}
         </div>
         <div class="col-md-4">
-          <label class="form-label small">{{ form.country.label.text }}</label>
-          {{ form.country(class="form-control form-control-sm") }}
+          <label class="form-label">{{ form.country.label.text }}</label>
+          {{ form.country(class="form-control") }}
         </div>
         <div class="col-md-4">
-          <label class="form-label small">{{ form.website.label.text }}</label>
-          {{ form.website(class="form-control form-control-sm", placeholder="https://…") }}
+          <label class="form-label">{{ form.website.label.text }}</label>
+          {{ form.website(class="form-control", placeholder="https://…") }}
         </div>
         <div class="col-12">
-          <label class="form-label small">{{ form.description.label.text }}</label>
-          {{ form.description(class="form-control form-control-sm", rows=3) }}
+          <label class="form-label">{{ form.description.label.text }}</label>
+          {{ form.description(class="form-control", rows=3) }}
         </div>
-        <div class="col-12">
-          <button type="submit" class="btn btn-primary btn-sm">Enregistrer le profil</button>
+        <div class="col-12 d-flex justify-content-end">
+          <button type="submit" class="btn btn-primary">{{ icon('check', 16) }} Enregistrer le profil</button>
         </div>
       </div>
     </form>

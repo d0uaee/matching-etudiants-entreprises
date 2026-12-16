@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
+{% from "macros/score.html" import score_level, score_label, confidence_badge %}
 {% block title %}Mes recommandations{% endblock %}
 
 {#
@@ -19,13 +20,6 @@
   Les indicateurs du haut (nombre, meilleur score, confiance élevée) sont de
   simples comptes faits sur la liste affichée.
 #}
-
-{# Niveau visuel du score (couleur + libellé). Le pourcentage affiché est
-   toujours la valeur exacte calculée par le moteur. #}
-{% macro score_level(pct) -%}
-  {%- if pct >= 60 -%}high{%- elif pct >= 40 -%}mid{%- else -%}low{%- endif -%}
-{%- endmacro %}
-{% set level_labels = {'high': 'Très bonne correspondance', 'mid': 'Bonne correspondance', 'low': 'Correspondance partielle'} %}
 
 {% block content %}
 
@@ -142,7 +136,7 @@
                 <span class="score-ring-value">{{ pct }}%</span>
               </div>
               <div class="reco-score-label">
-                {{ level_labels[lvl] }}
+                {{ score_label(pct) }}
                 <span class="reco-help" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"
                       title="Score calculé par le moteur à partir de votre profil (métier visé, compétences, niveau, lieu, contrat) et du contenu de l'offre. Il sert à classer les offres entre elles.">
                   {{ icon('info', 13) }}<span class="visually-hidden">Comment est calculé ce score ?</span>
@@ -206,25 +200,7 @@
           {# Ligne 3 : confiance + actions #}
           <div class="reco-foot">
             <div class="reco-confidence">
-              {% if r.confidence is not none %}
-                {% set conf_pct = (r.confidence * 100) | round | int %}
-                {% if r.confidence >= 0.7 %}
-                  <span class="confidence confidence-high" tabindex="0" data-bs-toggle="tooltip"
-                        title="Probabilité estimée que cette offre soit pertinente pour vous : {{ conf_pct }} %">
-                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance élevée
-                  </span>
-                {% elif r.confidence >= 0.4 %}
-                  <span class="confidence confidence-mid" tabindex="0" data-bs-toggle="tooltip"
-                        title="Pertinence possible, mais incertaine (probabilité estimée : {{ conf_pct }} %)">
-                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance moyenne
-                  </span>
-                {% else %}
-                  <span class="confidence confidence-low" tabindex="0" data-bs-toggle="tooltip"
-                        title="Peu de certitude sur la pertinence de cette offre (probabilité estimée : {{ conf_pct }} %)">
-                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance faible
-                  </span>
-                {% endif %}
-              {% endif %}
+              {{ confidence_badge(r.confidence) }}
             </div>
 
             <div class="reco-actions">

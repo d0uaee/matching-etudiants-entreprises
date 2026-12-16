@@ -95,6 +95,55 @@ def index():
         )
         stats["nb_candidatures"] = row2["n"] if row2 else 0
 
+    # Données du tableau de bord (lecture seule, ajoutées par la refonte UI) :
+    # répartition des offres et des candidatures par statut, dernières offres
+    # et dernières candidatures reçues.
+    offers_by_status, apps_by_status = {}, {}
+    recent_offers, recent_apps = [], []
+    if company:
+        offers_by_status = {
+            r["status"]: r["n"] for r in query_all(
+                "SELECT status, COUNT(*) AS n FROM job_offers "
+                "WHERE company_id = :cid AND status != 'doublon' GROUP BY status",
+                cid=company["id"],
+            )
+        }
+        apps_by_status = {
+            r["status"]: r["n"] for r in query_all(
+                """
+                SELECT a.status, COUNT(*) AS n FROM applications a
+                  JOIN job_offers jo ON jo.id = a.offer_id
+                 WHERE jo.company_id = :cid
+                 GROUP BY a.status
+                """,
+                cid=company["id"],
+            )
+        }
+        recent_offers = query_all(
+            """
+            SELECT id, title, contract, city, status, created_at,
+                   (SELECT COUNT(*) FROM applications WHERE offer_id = job_offers.id) AS nb_candidatures
+              FROM job_offers
+             WHERE company_id = :cid AND status != 'doublon'
+             ORDER BY created_at DESC
+             LIMIT 5
+            """,
+            cid=company["id"],
+        )
+        recent_apps = query_all(
+            """
+            SELECT a.status, a.created_at, cp.id AS profile_id, cp.full_name,
+                   jo.id AS offer_id, jo.title
+              FROM applications a
+              JOIN job_offers jo ON jo.id = a.offer_id
+              JOIN candidate_profiles cp ON cp.id = a.profile_id
+             WHERE jo.company_id = :cid
+             ORDER BY a.created_at DESC
+             LIMIT 5
+            """,
+            cid=company["id"],
+        )
+
     form = CompanyProfileForm(obj=None)
     if company:
         form = CompanyProfileForm(data={
@@ -107,7 +156,11 @@ def index():
             "description": company["description"],
         })
     return render_template("company/index.html",
-                           company=company, stats=stats, form=form)
+                           company=company, stats=stats, form=form,
+                           offers_by_status=offers_by_status,
+                           apps_by_status=apps_by_status,
+                           recent_offers=recent_offers,
+                           recent_apps=recent_apps)
 
 
 @bp.route("/profil", methods=["POST"])

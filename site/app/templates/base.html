@@ -17,7 +17,7 @@
 
 {#- Libellé de chaque page pour le fil d'Ariane (endpoint → texte) -#}
 {%- set page_labels = {
-  'main.index': 'Accueil',
+  'main.index': 'Accueil', 'main.tableau_de_bord': 'Tableau de bord',
   'reco.index': 'Recommandations', 'reco.voir': 'Recommandations',
   'offers.index': 'Offres', 'offers.detail': "Détail de l'offre",
   'offers.mes_candidatures': 'Mes candidatures',
@@ -87,6 +87,7 @@
     <nav class="sb-nav">
       {% if role == 'candidat' %}
         <div class="sb-section">Découvrir</div>
+        {{ nav_link(url_for('main.tableau_de_bord'), 'dashboard', 'Tableau de bord', endpoint == 'main.tableau_de_bord') }}
         {{ nav_link(url_for('reco.index'), 'sparkles', 'Recommandations', blueprint == 'reco') }}
         {{ nav_link(url_for('offers.index'), 'briefcase', 'Offres', endpoint in ['offers.index', 'offers.detail']) }}
         {{ nav_link(url_for('offers.mes_candidatures'), 'send', 'Mes candidatures', endpoint == 'offers.mes_candidatures') }}

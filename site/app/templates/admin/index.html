@@ -1,105 +1,197 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Administration{% endblock %}
 
+{#
+  Tableau de bord administrateur.
+  Données (admin/routes.py, index — inchangé) :
+    stats        nb_users, nb_candidats, nb_entreprises, nb_offres (publiées),
+                 nb_en_attente, nb_candidatures, nb_candidatures_semaine,
+                 nb_recos, nb_recompute, nb_corrections_attente
+    recent_logs  20 dernières actions du journal d'audit
+  Les pourcentages de la répartition des comptes sont calculés ici à partir
+  de ces nombres ; « Administrateurs » = utilisateurs − candidats − entreprises.
+#}
+
 {% block content %}
-<h2 class="mb-4">Administration</h2>
+{% set nb_admins = stats.nb_users - stats.nb_candidats - stats.nb_entreprises %}
+{% set nb_taches = stats.nb_en_attente + stats.nb_corrections_attente %}
 
-{# Stats — rangée 1 : comptes & offres #}
-<div class="row g-3 mb-3">
-  {% for label, key, color in [
-      ("Utilisateurs", "nb_users", "primary"),
-      ("Candidats", "nb_candidats", "info"),
-      ("Entreprises", "nb_entreprises", "secondary"),
-      ("Offres publiées", "nb_offres", "success"),
-      ("En attente", "nb_en_attente", "warning"),
-      ("Candidatures", "nb_candidatures", "dark"),
-  ] %}
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="card text-center h-100">
-      <div class="card-body py-3">
-        <div class="fs-3 fw-bold text-{{ color }}">{{ stats[key] }}</div>
-        <div class="text-muted small">{{ label }}</div>
-      </div>
-    </div>
+{# ---------- En-tête ---------- #}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Pilotage de la plateforme</div>
+    <h1 class="mt-1">Administration</h1>
+    <p class="page-subtitle">Vue d'ensemble des comptes, des offres et du moteur de recommandation.</p>
   </div>
-  {% endfor %}
+  <div class="page-actions">
+    <a href="{{ url_for('admin.comptes') }}" class="btn btn-outline-secondary">{{ icon('users', 16) }} Gérer les comptes</a>
+    <a href="{{ url_for('admin.offres') }}" class="btn btn-primary">{{ icon('list-checks', 16) }} Modérer les offres</a>
+  </div>
 </div>
 
-{# Stats — rangée 2 : moteur de recommandation #}
-<div class="row g-3 mb-4">
-  <div class="col-6 col-md-4">
-    <div class="card text-center h-100">
-      <div class="card-body py-3">
-        <div class="fs-3 fw-bold text-primary">{{ stats.nb_recos }}</div>
-        <div class="text-muted small">Recommandations calculées</div>
-      </div>
-    </div>
+{# ---------- À traiter ---------- #}
+<section class="mb-4" aria-labelledby="todo-title">
+  <div class="section-title mt-0">
+    <h2 id="todo-title" class="d-flex align-items-center gap-2">
+      {{ icon('flag', 18) }} À traiter
+      {% if nb_taches %}<span class="badge bg-warning">{{ nb_taches }}</span>{% endif %}
+    </h2>
   </div>
-  <div class="col-6 col-md-4">
-    <div class="card text-center h-100">
-      <div class="card-body py-3">
-        <div class="fs-3 fw-bold text-success">{{ stats.nb_candidatures_semaine }}</div>
-        <div class="text-muted small">Candidatures cette semaine</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-md-4">
-    <div class="card text-center h-100 {{ 'border-warning' if stats.nb_recompute > 0 }}">
-      <div class="card-body py-3">
-        <div class="fs-3 fw-bold {{ 'text-warning' if stats.nb_recompute > 0 else 'text-secondary' }}">
-          {{ stats.nb_recompute }}
-        </div>
-        <div class="text-muted small">
-          Profils à recalculer
-          {% if stats.nb_recompute > 0 %}
-            <span class="badge bg-warning text-dark ms-1">⚙️</span>
-          {% endif %}
+  <div class="task-grid">
+    <a href="{{ url_for('admin.offres') }}" class="task-card{% if stats.nb_en_attente %} is-pending{% endif %}">
+      <span class="icon-tile {{ 'icon-tile-warning' if stats.nb_en_attente else 'icon-tile-success' }}">
+        {{ icon('list-checks' if stats.nb_en_attente else 'check-circle', 20) }}
+      </span>
+      <div class="min-w-0">
+        <div class="task-title">Modérer les offres</div>
+        <div class="task-sub">
+          {% if stats.nb_en_attente %}{{ stats.nb_en_attente }} offre{{ 's' if stats.nb_en_attente > 1 }} en attente de publication
+          {% else %}Aucune offre en attente{% endif %}
         </div>
       </div>
+      <span class="task-count tabular">{{ stats.nb_en_attente }}</span>
+    </a>
+    <a href="{{ url_for('admin.corrections') }}" class="task-card{% if stats.nb_corrections_attente %} is-pending{% endif %}">
+      <span class="icon-tile {{ 'icon-tile-warning' if stats.nb_corrections_attente else 'icon-tile-success' }}">
+        {{ icon('cpu' if stats.nb_corrections_attente else 'check-circle', 20) }}
+      </span>
+      <div class="min-w-0">
+        <div class="task-title">Corrections humaines</div>
+        <div class="task-sub">
+          {% if stats.nb_corrections_attente %}{{ stats.nb_corrections_attente }} retour{{ 's' if stats.nb_corrections_attente > 1 }} sur le moteur à valider
+          {% else %}Aucune correction à valider{% endif %}
+        </div>
+      </div>
+      <span class="task-count tabular">{{ stats.nb_corrections_attente }}</span>
+    </a>
+    <div class="task-card is-static">
+      <span class="icon-tile {{ 'icon-tile-teal' if stats.nb_recompute else 'icon-tile-success' }}">
+        {{ icon('refresh' if stats.nb_recompute else 'check-circle', 20) }}
+      </span>
+      <div class="min-w-0">
+        <div class="task-title">Profils à recalculer</div>
+        <div class="task-sub">
+          {% if stats.nb_recompute %}pris en charge automatiquement par le moteur
+          {% else %}Toutes les recommandations sont à jour{% endif %}
+        </div>
+      </div>
+      <span class="task-count tabular">{{ stats.nb_recompute }}</span>
     </div>
+  </div>
+</section>
+
+{# ---------- Indicateurs ---------- #}
+<div class="stat-grid mb-4">
+  <a href="{{ url_for('admin.comptes') }}" class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Utilisateurs</span>
+      <span class="icon-tile icon-tile-navy">{{ icon('users') }}</span>
+    </div>
+    <div class="stat-value">{{ stats.nb_users }}</div>
+    <div class="stat-meta">{{ stats.nb_candidats }} candidats · {{ stats.nb_entreprises }} entreprises</div>
+  </a>
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Offres publiées</span>
+      <span class="icon-tile">{{ icon('briefcase') }}</span>
+    </div>
+    <div class="stat-value">{{ '{:,}'.format(stats.nb_offres).replace(',', ' ') }}</div>
+    <div class="stat-meta">visibles par les candidats</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Candidatures</span>
+      <span class="icon-tile icon-tile-teal">{{ icon('send') }}</span>
+    </div>
+    <div class="stat-value">{{ stats.nb_candidatures }}</div>
+    <div class="stat-meta">{{ icon('trending-up', 14) }} {{ stats.nb_candidatures_semaine }} cette semaine</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Recommandations calculées</span>
+      <span class="icon-tile">{{ icon('sparkles') }}</span>
+    </div>
+    <div class="stat-value">{{ stats.nb_recos }}</div>
+    <div class="stat-meta">écrites par le moteur</div>
   </div>
 </div>
 
-{# Actions rapides #}
-<div class="d-flex flex-wrap gap-2 mb-4">
-  <a href="{{ url_for('admin.offres') }}" class="btn btn-warning btn-sm">
-    Modérer les offres
-    {% if stats.nb_en_attente > 0 %}
-      <span class="badge bg-dark ms-1">{{ stats.nb_en_attente }}</span>
-    {% endif %}
-  </a>
-  <a href="{{ url_for('admin.comptes') }}" class="btn btn-outline-primary btn-sm">Gérer les comptes</a>
-  <a href="{{ url_for('admin.corrections') }}" class="btn btn-outline-info btn-sm">
-    Corrections humaines
-    {% if stats.nb_corrections_attente > 0 %}
-      <span class="badge bg-info ms-1">{{ stats.nb_corrections_attente }}</span>
-    {% endif %}
-  </a>
-</div>
+<div class="row g-4">
+  {# ---------- Journal d'audit ---------- #}
+  <div class="col-xl-8">
+    <div class="card table-card h-100">
+      <div class="card-head">
+        <h2>{{ icon('activity', 18) }} Journal des actions récentes</h2>
+        <span class="small text-muted">{{ recent_logs | length }} dernière{{ 's' if recent_logs | length > 1 }}</span>
+      </div>
+      {% if recent_logs %}
+      <div class="table-responsive table-scroll">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr><th>Date</th><th>Administrateur</th><th>Action</th><th>Cible</th></tr>
+          </thead>
+          <tbody>
+            {% for log in recent_logs %}
+            <tr>
+              <td class="text-muted text-nowrap tabular">{{ log.created_at.strftime('%d/%m %H:%M') if log.created_at }}</td>
+              <td>
+                <div class="cell-entity">
+                  <span class="avatar sm avatar-navy">{{ (log.admin_email or '?')[:2] }}</span>
+                  <span class="truncate">{{ log.admin_email or '—' }}</span>
+                </div>
+              </td>
+              <td><code class="action-code">{{ log.action }}</code></td>
+              <td class="text-muted text-nowrap">{{ log.target_type }} #{{ log.target_id }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <span class="icon-tile icon-tile-neutral">{{ icon('activity', 20) }}</span>
+          <h3>Aucune action enregistrée.</h3>
+          <p>Les actions de modération et de gestion des comptes apparaîtront ici.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
 
-{# Journal d'audit #}
-<div class="card">
-  <div class="card-body">
-    <h5 class="card-title">Journal des actions récentes</h5>
-    {% if recent_logs %}
-    <table class="table table-sm mb-0">
-      <thead>
-        <tr><th>Date</th><th>Admin</th><th>Action</th><th>Cible</th></tr>
-      </thead>
-      <tbody>
-        {% for log in recent_logs %}
-        <tr>
-          <td class="small text-muted">{{ log.created_at.strftime('%d/%m %H:%M') if log.created_at }}</td>
-          <td class="small">{{ log.admin_email or '—' }}</td>
-          <td class="small">{{ log.action }}</td>
-          <td class="small text-muted">{{ log.target_type }} #{{ log.target_id }}</td>
-        </tr>
+  {# ---------- Répartitions ---------- #}
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('users', 18) }} Répartition des comptes</h2></div>
+      <div class="card-body d-grid gap-3">
+        {% for label, n, color in [
+            ('Candidats', stats.nb_candidats, 'var(--c-primary)'),
+            ('Entreprises', stats.nb_entreprises, 'var(--c-teal)'),
+            ('Administrateurs', nb_admins, 'var(--c-navy)'),
+        ] %}
+        {% set pct = (n * 100 / stats.nb_users) if stats.nb_users else 0 %}
+        <div class="meter">
+          <div class="meter-row"><span>{{ label }}</span><strong>{{ n }} <span class="text-faint fw-normal">· {{ pct | round | int }} %</span></strong></div>
+          <div class="meter-track"><span class="meter-fill" style="--value: {{ pct | round(1) }}; --meter-color: {{ color }}"></span></div>
+        </div>
         {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-      <p class="text-muted small mb-0">Aucune action enregistrée.</p>
-    {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>{{ icon('cpu', 18) }} Moteur de recommandation</h2></div>
+      <div class="card-body">
+        <dl class="kv-list">
+          <div><dt>Recommandations en base</dt><dd class="tabular">{{ stats.nb_recos }}</dd></div>
+          <div><dt>Profils à recalculer</dt><dd class="tabular">{{ stats.nb_recompute }}</dd></div>
+          <div><dt>Corrections en attente</dt><dd class="tabular">{{ stats.nb_corrections_attente }}</dd></div>
+        </dl>
+        <a href="{{ url_for('admin.corrections') }}" class="quick-link mt-3">
+          <span class="icon-tile sm icon-tile-teal">{{ icon('check-circle', 16) }}</span>
+          Valider les corrections
+          <span class="quick-link-arrow">{{ icon('chevron-right', 16) }}</span>
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

@@ -1,0 +1,71 @@
+{#
+  Badges de statut communs à toute la plateforme (même libellé, même couleur
+  partout). Les valeurs sont celles des ENUM de db/schema.sql.
+
+      {% from "macros/status.html" import app_status, offer_status %}
+      {{ app_status(a.status) }}     → candidature
+      {{ offer_status(o.status) }}   → offre
+#}
+
+{# applications.status : envoyee, vue, entretien, refusee, acceptee #}
+{% set APP_STATUS = {
+  'envoyee':   ('Envoyée',   'primary'),
+  'vue':       ('Vue',       'neutral'),
+  'entretien': ('Entretien', 'teal'),
+  'acceptee':  ('Acceptée',  'success'),
+  'refusee':   ('Refusée',   'danger'),
+} %}
+
+{# job_offers.status : brouillon, en_attente, publiee, expiree, fermee, doublon #}
+{% set OFFER_STATUS = {
+  'publiee':    ('Publiée',    'success'),
+  'en_attente': ('En attente', 'warning'),
+  'brouillon':  ('Brouillon',  'neutral'),
+  'fermee':     ('Fermée',     'neutral'),
+  'expiree':    ('Expirée',    'neutral'),
+  'doublon':    ('Doublon',    'neutral'),
+} %}
+
+{# Couleurs CSS correspondantes, pour les barres de répartition #}
+{% set STATUS_COLORS = {
+  'primary': 'var(--c-primary)', 'teal': 'var(--c-teal)', 'success': 'var(--c-success)',
+  'danger': 'var(--c-danger)', 'warning': 'var(--c-warning)', 'neutral': 'var(--c-text-faint)',
+} %}
+
+{% macro app_status(status) -%}
+  {%- set s = APP_STATUS.get(status, (status, 'neutral')) -%}
+  <span class="status status-{{ s[1] }}">{{ s[0] }}</span>
+{%- endmacro %}
+
+{% macro offer_status(status) -%}
+  {%- set s = OFFER_STATUS.get(status, (status, 'neutral')) -%}
+  <span class="status status-{{ s[1] }}">{{ s[0] }}</span>
+{%- endmacro %}
+
+{#
+  Barre de répartition empilée + légende.
+  counts : dict {statut: nombre} ; kind : 'app' ou 'offer'.
+  N'affiche que les statuts présents ; rien si le total vaut 0.
+#}
+{% macro status_breakdown(counts, kind='app') -%}
+  {%- set table = APP_STATUS if kind == 'app' else OFFER_STATUS -%}
+  {%- set total = counts.values() | sum -%}
+  {%- if total > 0 -%}
+  <div class="stack-bar mb-3" role="img"
+       aria-label="{% for key, s in table.items() if counts.get(key) %}{{ s[0] }} : {{ counts[key] }}{{ ', ' if not loop.last }}{% endfor %}">
+    {%- for key, s in table.items() if counts.get(key) %}
+      <span style="--value: {{ (counts[key] * 100 / total) | round(1) }}; --meter-color: {{ STATUS_COLORS[s[1]] }}"
+            title="{{ s[0] }} : {{ counts[key] }}"></span>
+    {%- endfor %}
+  </div>
+  <div class="breakdown-legend">
+    {%- for key, s in table.items() if counts.get(key) %}
+      <div class="breakdown-item">
+        <span class="legend-dot" style="--meter-color: {{ STATUS_COLORS[s[1]] }}"></span>
+        <span class="breakdown-label">{{ s[0] }}</span>
+        <strong class="tabular">{{ counts[key] }}</strong>
+      </div>
+    {%- endfor %}
+  </div>
+  {%- endif -%}
+{%- endmacro %}
