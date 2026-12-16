@@ -7,13 +7,28 @@ Douae Ahadji (site B) · Adama Basse (moteur A)
 
 ## Avant de commencer
 
+### Option Docker (recommandée)
+
+```powershell
+docker compose up -d
+```
+
+Les 3 services démarrent automatiquement : base de données, site Flask (port 5000), moteur de recommandation.
+
+| Préparer | Détail |
+|----------|--------|
+| Docker Desktop lancé | 3 containers verts dans Docker Desktop |
+| Navigateur ouvert | `http://localhost:5000` |
+| Profil Alice prêt | candidat avec CV déposé et compétences extraites |
+| Offre TechCorp prête | offre publiée par l'entreprise de démo |
+
+### Option XAMPP (alternative)
+
 | Préparer | Détail |
 |----------|--------|
 | XAMPP démarré | MySQL actif (port 3306) |
 | Flask lancé | `flask run` depuis `site/` dans un terminal |
 | Navigateur ouvert | `http://127.0.0.1:5000` |
-| Profil Alice prêt | candidat avec CV déposé et compétences extraites |
-| Offre TechCorp prête | offre publiée par l'entreprise de démo |
 
 ---
 
@@ -77,22 +92,17 @@ Douae Ahadji (site B) · Adama Basse (moteur A)
 2. Aller sur **Administration** → montrer : liste des utilisateurs, offres importées, statistiques
 
 ### 3.2 Pipeline de recommandation (30 s)
-> « En coulisses, le moteur tourne en ligne de commande. »
+> « En coulisses, le moteur tourne automatiquement en Docker. »
 
-Montrer le terminal (pas besoin de relancer) :
+Avec Docker, le scheduler est déjà actif. Pour le montrer :
 
-```
-# Import des offres depuis Kaggle
-python -m src.pipeline import
-
-# Calcul des recommandations
-python -m src.recommend run --all
-
-# Calcul des écarts de compétences
-python run_gaps.py
+```powershell
+docker compose logs recsys --tail 20
 ```
 
-> « Ces commandes peuvent être planifiées chaque nuit. Les résultats s'affichent automatiquement sur le site. »
+> « Le moteur vérifie toutes les 2 minutes s'il y a des profils à recalculer. Dès qu'un étudiant modifie son profil, ses recommandations sont mises à jour automatiquement. »
+
+*(Alternative XAMPP : montrer les commandes manuelles `python -m src.recommend run --all`)*
 
 ---
 
@@ -123,7 +133,9 @@ python run_gaps.py
 
 | Problème | Solution |
 |----------|----------|
-| Flask ne démarre pas | Vérifier `.env` et XAMPP MySQL |
-| Recommandations vides | Vérifier que `recommend run` a bien tourné |
+| Docker : site inaccessible | `docker compose ps` → vérifier que le container `site` est `Up` |
+| Docker : recos vides | `docker compose logs recsys` → le scheduler a-t-il tourné ? |
+| XAMPP : Flask ne démarre pas | Vérifier `.env` et que MySQL est actif |
+| Recommandations vides (XAMPP) | Vérifier que `recommend run` a bien tourné |
 | Skill gaps vides | Relancer `run_gaps.py` avec Anaconda base |
 | Email non reçu | Montrer le code Flask-Mail, expliquer que ça marche en prod |
