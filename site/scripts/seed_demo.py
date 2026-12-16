@@ -408,7 +408,7 @@ def _seed_candidats(uid_alice, uid_brahim, uid_celine):
         ),
         dict(
             uid=uid_celine, name="Céline Dupont",
-            target="emploi", city="Paris", level=2,
+            target="emploi", city="Casablanca", level=2,
             summary=(
                 "Data scientist avec 3 ans d'expérience en NLP et machine learning. "
                 "Spécialisée dans les modèles de traitement du langage naturel."
