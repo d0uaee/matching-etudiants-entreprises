@@ -39,11 +39,14 @@ def main():
 
     # Migrations : seulement les changements de structure. Les GRANT concernent
     # les comptes app_site / app_reco sur la vraie base, pas la base de test.
+    # On retire donc les requêtes GRANT / REVOKE / FLUSH, mais on garde le reste
+    # du fichier : une migration peut créer une table ET donner des droits
+    # (ex. 005_corrections.sql). Ignorer le fichier entier oubliait la table.
     migrations = []
     for path in sorted((DB_DIR / "migrations").glob("*.sql")):
-        sql = path.read_text(encoding="utf-8")
-        if "GRANT" in sql.upper():
-            continue
+        sql = _sans_droits(path.read_text(encoding="utf-8"))
+        if not _a_du_sql(sql):
+            continue  # fichier qui ne contenait que des droits
         migrations.append((path.name, sql))
 
     conn = pymysql.connect(
@@ -63,6 +66,20 @@ def main():
     finally:
         conn.close()
     print(f"Base de test prête : {name}")
+
+
+_DROITS = re.compile(r"^\s*(GRANT|REVOKE|FLUSH)\b[^;]*;", re.IGNORECASE | re.MULTILINE)
+
+
+def _sans_droits(sql):
+    """Retire les requêtes GRANT, REVOKE et FLUSH d'un script SQL."""
+    return _DROITS.sub("", sql)
+
+
+def _a_du_sql(sql):
+    """Vrai s'il reste une requête une fois les commentaires « -- » et les lignes vides enlevés."""
+    lignes = [l for l in sql.splitlines() if l.strip() and not l.strip().startswith("--")]
+    return bool(lignes)
 
 
 def _run(cur, sql):

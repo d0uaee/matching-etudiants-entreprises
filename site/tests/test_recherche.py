@@ -52,12 +52,19 @@ def _cleanup():
     execute("DELETE FROM job_offers WHERE external_id LIKE 'TEST_RCH_%'")
 
 
+# Ville propre à ces tests. La liste /offres/ n'affiche que 20 offres par page,
+# triées par date : sans ce filtre, d'autres offres présentes dans la base de test
+# (plus récentes et contenant le même mot) pouvaient pousser les offres du test
+# en page 2, et le test échouait alors que la recherche était correcte.
+VILLE_TEST = "VilleTestRecherche"
+
+
 def _create_offers():
     for ext, title, desc in OFFRES:
         execute(
-            "INSERT INTO job_offers (source, external_id, title, description, contract, status, listed_at) "
-            "VALUES ('test', :e, :t, :d, 'stage', 'publiee', NOW())",
-            e=ext, t=title, d=desc,
+            "INSERT INTO job_offers (source, external_id, title, description, contract, status, city, listed_at) "
+            "VALUES ('test', :e, :t, :d, 'stage', 'publiee', :v, NOW())",
+            e=ext, t=title, d=desc, v=VILLE_TEST,
         )
 
 
@@ -70,7 +77,7 @@ class TestRechercheOffres:
         _cleanup()
 
     def _titres(self, client, q):
-        page = client.get("/offres/", query_string={"q": q}).data.decode()
+        page = client.get("/offres/", query_string={"q": q, "city": VILLE_TEST}).data.decode()
         return {t for _, t, _ in OFFRES if t in page}
 
     def test_mot_dans_le_titre(self, client):
