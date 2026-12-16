@@ -1,231 +1,291 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Modifier mon profil{% endblock %}
 
-{% block content %}
-<h2 class="mb-4">Modifier mon profil</h2>
+{#
+  Édition du profil (profile/routes.py, editer — inchangé).
+  Les listes (compétences, langues, expériences, métiers) sont gérées en
+  JavaScript et envoyées dans les champs cachés skills_json, languages_json,
+  experiences_json et occupations_json, exactement comme avant.
+  Les identifiants des éléments utilisés par le script n'ont pas changé.
+#}
 
-{# --- Photo de profil --- #}
-<div class="card mb-4">
-  <div class="card-header fw-semibold">Photo de profil</div>
-  <div class="card-body d-flex align-items-center gap-4">
-    {% if profile.photo_path %}
-      <img src="{{ url_for('profile.servir_photo') }}"
-           alt="Photo de profil"
-           style="width:90px;height:110px;object-fit:cover;border-radius:6px;border:1px solid #dee2e6;">
-    {% else %}
-      <div style="width:90px;height:110px;border-radius:6px;border:2px dashed #dee2e6;
-                  display:flex;align-items:center;justify-content:center;color:#adb5bd;font-size:2rem;">
-        &#128100;
-      </div>
-    {% endif %}
-    <div class="d-flex flex-column gap-2">
-      <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data"
-            {% if profile.photo_path %}onsubmit="return confirm('Remplacer la photo actuelle ? L\'ancienne sera supprimée.');"{% endif %}>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="input-group input-group-sm" style="max-width:320px">
-          <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control form-control-sm">
-          <button type="submit" class="btn btn-primary btn-sm">Téléverser</button>
-        </div>
-        <div class="text-muted small mt-1">JPG ou PNG, max 2 Mo. Sera utilisée dans le CV PDF.</div>
-      </form>
-      {% if profile.photo_path %}
-      <form method="POST" action="{{ url_for('profile.supprimer_photo') }}"
-            onsubmit="return confirm('Supprimer la photo ?');">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer la photo</button>
-      </form>
-      {% endif %}
-    </div>
+{% block content %}
+<a href="{{ url_for('profile.index') }}" class="back-link mb-3">{{ icon('arrow-left', 16) }} Mon profil</a>
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Mon dossier</div>
+    <h1 class="mt-1">Modifier mon profil</h1>
+    <p class="page-subtitle">Les rubriques marquées <span class="pts-badge">+ pts</span> comptent dans la complétion et améliorent vos recommandations.</p>
   </div>
 </div>
 
-<form method="POST" novalidate id="profile-form">
-  {{ form.hidden_tag() }}
-  {{ form.skills_json() }}
-  {{ form.languages_json() }}
-  {{ form.experiences_json() }}
-  {{ form.occupations_json() }}
-
-  {# --- Identité --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Identité</div>
-    <div class="card-body row g-3">
-      <div class="col-md-6">
-        {{ form.full_name.label(class="form-label") }}
-        {{ form.full_name(class="form-control") }}
-      </div>
-      <div class="col-12">
-        {{ form.summary.label(class="form-label") }}
-        {{ form.summary(class="form-control", rows=3, placeholder="En 2–3 phrases, présentez votre profil…") }}
-      </div>
-    </div>
+<div class="row g-4">
+  {# ---------- Navigation entre sections ---------- #}
+  <div class="col-lg-3 d-none d-lg-block">
+    <nav class="section-nav" aria-label="Sections du profil">
+      <a href="#section-photo">{{ icon('camera', 16) }} Photo</a>
+      <a href="#section-identite">{{ icon('user', 16) }} Identité</a>
+      <a href="#section-objectif">{{ icon('flag', 16) }} Objectif <span class="pts-badge">+10</span></a>
+      <a href="#section-metiers">{{ icon('compass', 16) }} Métiers visés <span class="pts-badge">+20</span></a>
+      <a href="#section-localisation">{{ icon('map-pin', 16) }} Localisation <span class="pts-badge">+10</span></a>
+      <a href="#section-competences">{{ icon('target', 16) }} Compétences <span class="pts-badge">+30</span></a>
+      <a href="#section-langues">{{ icon('languages', 16) }} Langues <span class="pts-badge">+10</span></a>
+      <a href="#section-experiences">{{ icon('briefcase', 16) }} Expériences <span class="pts-badge">+20</span></a>
+      <a href="#section-visibilite">{{ icon('eye', 16) }} Visibilité</a>
+    </nav>
   </div>
 
-  {# --- Objectif --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Objectif</div>
-    <div class="card-body row g-3">
-      <div class="col-md-4">
-        {{ form.target_type.label(class="form-label") }}
-        {{ form.target_type(class="form-select") }}
-      </div>
-      <div class="col-md-4">
-        {{ form.level_num.label(class="form-label") }}
-        {{ form.level_num(class="form-select") }}
-      </div>
-      <div class="col-md-4">
-        {{ form.availability_date.label(class="form-label") }}
-        {{ form.availability_date(class="form-control", type="date") }}
-      </div>
-      <div class="col-12">
-        <label class="form-label">{{ form.contract_prefs.label.text }}</label>
-        <div class="d-flex flex-wrap gap-3">
-          {% for value, label in form.contract_prefs.choices %}
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="contract_prefs"
-                   value="{{ value }}" id="cp_{{ value }}"
-                   {% if value in (form.contract_prefs.data or []) %}checked{% endif %}>
-            <label class="form-check-label" for="cp_{{ value }}">{{ label }}</label>
+  <div class="col-lg-9 d-grid gap-4 align-content-start">
+
+    {# ---------- Photo (formulaires séparés, inchangés) ---------- #}
+    <section class="card edit-section" id="section-photo">
+      <div class="card-head"><h2>{{ icon('camera', 18) }} Photo de profil</h2></div>
+      <div class="card-body d-flex flex-wrap align-items-center gap-4">
+        {% if profile.photo_path %}
+          <div class="photo-preview photo-empty position-relative" >
+            {{ icon('user', 34) }}
+            <img src="{{ url_for('profile.servir_photo') }}" alt="Photo de profil" class="photo-img" onerror="this.remove()">
           </div>
-          {% endfor %}
+        {% else %}
+          <div class="photo-preview photo-empty" aria-hidden="true">{{ icon('user', 34) }}</div>
+        {% endif %}
+        <div class="d-flex flex-column gap-2 flex-grow-1" style="min-width: 240px">
+          <form method="POST" action="{{ url_for('profile.upload_photo') }}" enctype="multipart/form-data"
+                {% if profile.photo_path %}onsubmit="return confirm('Remplacer la photo actuelle ? L\'ancienne sera supprimée.');"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="input-group" style="max-width: 420px">
+              <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control" aria-label="Choisir une photo">
+              <button type="submit" class="btn btn-primary">{{ icon('upload', 16) }} {{ 'Remplacer' if profile.photo_path else 'Téléverser' }}</button>
+            </div>
+            <div class="form-text">JPG ou PNG, max 2 Mo. Sera utilisée dans le CV PDF.</div>
+          </form>
+          {% if profile.photo_path %}
+          <form method="POST" action="{{ url_for('profile.supprimer_photo') }}"
+                onsubmit="return confirm('Supprimer la photo ?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm text-danger px-0">{{ icon('trash', 15) }} Supprimer la photo</button>
+          </form>
+          {% endif %}
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  {# --- Métiers visés --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Métiers visés <small class="text-muted">(1 à 3)</small></div>
-    <div class="card-body">
-      <div class="input-group mb-2">
-        <input type="text" id="occ-search" class="form-control" placeholder="Rechercher un métier…">
-        <button type="button" class="btn btn-outline-secondary" id="occ-search-btn">Rechercher</button>
-      </div>
-      <div id="occ-results" class="list-group mb-2"></div>
-      <ul id="occ-list" class="list-group"></ul>
-      <p class="form-text">Les métiers sont issus du référentiel ESCO (chargé par le moteur A).</p>
-    </div>
-  </div>
+    <form method="POST" novalidate id="profile-form" class="d-grid gap-4">
+      {{ form.hidden_tag() }}
+      {{ form.skills_json() }}
+      {{ form.languages_json() }}
+      {{ form.experiences_json() }}
+      {{ form.occupations_json() }}
 
-  {# --- Localisation --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Localisation et mobilité</div>
-    <div class="card-body row g-3">
-      <div class="col-md-4">
-        {{ form.country.label(class="form-label") }}
-        {{ form.country(class="form-control", placeholder="ex: Maroc") }}
-      </div>
-      <div class="col-md-4">
-        {{ form.city.label(class="form-label") }}
-        {{ form.city(class="form-control", placeholder="ex: Meknès") }}
-      </div>
-      <div class="col-md-2">
-        {{ form.radius_km.label(class="form-label") }}
-        {{ form.radius_km(class="form-control", placeholder="50") }}
-      </div>
-      <div class="col-md-2">
-        {{ form.remote_pref.label(class="form-label") }}
-        {{ form.remote_pref(class="form-select") }}
-      </div>
-    </div>
-  </div>
-
-  {# --- Compétences --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Compétences</div>
-    <div class="card-body">
-      <div class="input-group mb-2">
-        <input type="text" id="skill-search" class="form-control" placeholder="Rechercher une compétence…" autocomplete="off">
-      </div>
-      <ul id="skill-suggestions" class="list-group mb-2" style="display:none"></ul>
-      <ul id="skill-list" class="list-group"></ul>
-    </div>
-  </div>
-
-  {# --- Langues --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Langues</div>
-    <div class="card-body">
-      <div class="row g-2 mb-2">
-        <div class="col-md-3">
-          <input type="text" id="lang-code" class="form-control" placeholder="Code (fr, en, ar…)" maxlength="2">
+      {# ---------- Identité ---------- #}
+      <section class="card edit-section" id="section-identite">
+        <div class="card-head"><h2>{{ icon('user', 18) }} Identité</h2></div>
+        <div class="card-body row g-3">
+          <div class="col-md-6">
+            {{ form.full_name.label(class="form-label") }}
+            {{ form.full_name(class="form-control") }}
+          </div>
+          <div class="col-12">
+            {{ form.summary.label(class="form-label") }}
+            {{ form.summary(class="form-control", rows=3, placeholder="En 2–3 phrases, présentez votre profil…") }}
+            <div class="form-text">Affiché en tête de votre profil et de votre CV PDF.</div>
+          </div>
         </div>
-        <div class="col-md-4">
-          <input type="text" id="lang-label" class="form-control" placeholder="Nom (Français, English…)">
+      </section>
+
+      {# ---------- Objectif ---------- #}
+      <section class="card edit-section" id="section-objectif">
+        <div class="card-head"><h2>{{ icon('flag', 18) }} Objectif</h2><span class="pts-badge">Niveau : +10 pts</span></div>
+        <div class="card-body row g-3">
+          <div class="col-md-4">
+            {{ form.target_type.label(class="form-label") }}
+            {{ form.target_type(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.level_num.label(class="form-label") }}
+            {{ form.level_num(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.availability_date.label(class="form-label") }}
+            {{ form.availability_date(class="form-control", type="date") }}
+          </div>
+          <div class="col-12">
+            <span class="form-label d-block">{{ form.contract_prefs.label.text }}</span>
+            <div class="choice-pills">
+              {% for value, label in form.contract_prefs.choices %}
+              <input class="btn-check" type="checkbox" name="contract_prefs"
+                     value="{{ value }}" id="cp_{{ value }}"
+                     {% if value in (form.contract_prefs.data or []) %}checked{% endif %}>
+              <label class="btn btn-outline-primary btn-sm" for="cp_{{ value }}">{{ label }}</label>
+              {% endfor %}
+            </div>
+          </div>
         </div>
-        <div class="col-md-3">
-          <select id="lang-level" class="form-select">
-            <option value="1">A1 – Débutant</option>
-            <option value="2">A2 – Élémentaire</option>
-            <option value="3" selected>B1 – Intermédiaire</option>
-            <option value="4">B2 – Intermédiaire avancé</option>
-            <option value="5">C1 – Avancé</option>
-            <option value="6">C2 – Maîtrise</option>
-          </select>
+      </section>
+
+      {# ---------- Métiers visés ---------- #}
+      <section class="card edit-section" id="section-metiers">
+        <div class="card-head"><h2>{{ icon('compass', 18) }} Métiers visés <small class="text-muted fw-normal">(1 à 3)</small></h2><span class="pts-badge">+20 pts</span></div>
+        <div class="card-body">
+          <div class="input-group mb-2">
+            <span class="input-group-text">{{ icon('search', 16) }}</span>
+            <input type="text" id="occ-search" class="form-control" placeholder="Rechercher un métier… (ex : data scientist)">
+            <button type="button" class="btn btn-outline-primary" id="occ-search-btn">Rechercher</button>
+          </div>
+          <div id="occ-results" class="list-group suggest-list mb-3"></div>
+          <ul id="occ-list" class="list-group editable-list"></ul>
+          <p class="form-text mb-0">Les métiers sont issus du référentiel ESCO (chargé par le moteur A). Le premier est votre métier prioritaire.</p>
         </div>
-        <div class="col-md-2">
-          <button type="button" class="btn btn-outline-primary w-100" id="lang-add">Ajouter</button>
+      </section>
+
+      {# ---------- Localisation ---------- #}
+      <section class="card edit-section" id="section-localisation">
+        <div class="card-head"><h2>{{ icon('map-pin', 18) }} Localisation et mobilité</h2><span class="pts-badge">Ville ou pays : +10 pts</span></div>
+        <div class="card-body row g-3">
+          <div class="col-sm-6 col-md-3">
+            {{ form.country.label(class="form-label") }}
+            {{ form.country(class="form-control", placeholder="ex: Maroc") }}
+          </div>
+          <div class="col-sm-6 col-md-3">
+            {{ form.city.label(class="form-label") }}
+            {{ form.city(class="form-control", placeholder="ex: Meknès") }}
+          </div>
+          <div class="col-sm-6 col-md-3">
+            {{ form.radius_km.label(class="form-label") }}
+            {{ form.radius_km(class="form-control", placeholder="50") }}
+          </div>
+          <div class="col-sm-6 col-md-3">
+            {{ form.remote_pref.label(class="form-label") }}
+            {{ form.remote_pref(class="form-select") }}
+          </div>
         </div>
+      </section>
+
+      {# ---------- Compétences ---------- #}
+      <section class="card edit-section" id="section-competences">
+        <div class="card-head"><h2>{{ icon('target', 18) }} Compétences</h2><span class="pts-badge">+30 pts</span></div>
+        <div class="card-body">
+          <div class="position-relative mb-3">
+            <div class="input-icon">
+              {{ icon('search', 16) }}
+              <input type="text" id="skill-search" class="form-control" placeholder="Rechercher une compétence… (2 lettres minimum)" autocomplete="off"
+                     aria-describedby="skill-help">
+            </div>
+            <ul id="skill-suggestions" class="list-group suggest-list suggest-floating" style="display:none"></ul>
+          </div>
+          <p id="skill-help" class="form-text mt-0">Cliquez sur une suggestion pour l'ajouter, puis indiquez votre niveau de 1 (débutant) à 5 (expert).</p>
+          <ul id="skill-list" class="list-group editable-list"></ul>
+        </div>
+      </section>
+
+      {# ---------- Langues ---------- #}
+      <section class="card edit-section" id="section-langues">
+        <div class="card-head"><h2>{{ icon('languages', 18) }} Langues</h2><span class="pts-badge">+10 pts</span></div>
+        <div class="card-body">
+          <div class="row g-2 mb-3">
+            <div class="col-4 col-md-2">
+              <label class="form-label small" for="lang-code">Code</label>
+              <input type="text" id="lang-code" class="form-control" placeholder="fr" maxlength="2">
+            </div>
+            <div class="col-8 col-md-4">
+              <label class="form-label small" for="lang-label">Langue</label>
+              <input type="text" id="lang-label" class="form-control" placeholder="Français, English…">
+            </div>
+            <div class="col-8 col-md-4">
+              <label class="form-label small" for="lang-level">Niveau</label>
+              <select id="lang-level" class="form-select">
+                <option value="1">A1 – Débutant</option>
+                <option value="2">A2 – Élémentaire</option>
+                <option value="3" selected>B1 – Intermédiaire</option>
+                <option value="4">B2 – Intermédiaire avancé</option>
+                <option value="5">C1 – Avancé</option>
+                <option value="6">C2 – Maîtrise</option>
+              </select>
+            </div>
+            <div class="col-4 col-md-2 d-flex align-items-end">
+              <button type="button" class="btn btn-outline-primary w-100" id="lang-add">{{ icon('plus', 16) }} Ajouter</button>
+            </div>
+          </div>
+          <ul id="lang-list" class="list-group editable-list"></ul>
+        </div>
+      </section>
+
+      {# ---------- Expériences ---------- #}
+      <section class="card edit-section" id="section-experiences">
+        <div class="card-head">
+          <h2>{{ icon('briefcase', 18) }} Expériences, projets et formations</h2>
+          <span class="pts-badge">+20 pts</span>
+        </div>
+        <div class="card-body">
+          <div id="exp-list" class="d-grid gap-3 mb-3"></div>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="exp-add">{{ icon('plus', 15) }} Ajouter une expérience, un projet ou une formation</button>
+        </div>
+      </section>
+
+      {# ---------- Visibilité ---------- #}
+      <section class="card edit-section" id="section-visibilite">
+        <div class="card-head"><h2>{{ icon('eye', 18) }} Visibilité</h2></div>
+        <div class="card-body">
+          {{ form.visibility.label(class="form-label") }}
+          {{ form.visibility(class="form-select mb-3", id="visibility-select", style="max-width: 420px") }}
+          <div id="consent-block" class="form-check consent-box" style="display:none">
+            {{ form.consent(class="form-check-input") }}
+            {{ form.consent.label(class="form-check-label small") }}
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions-sticky">
+        {{ form.submit(class="btn btn-primary") }}
+        <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary">Annuler</a>
       </div>
-      <ul id="lang-list" class="list-group"></ul>
-    </div>
+    </form>
   </div>
-
-  {# --- Expériences --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Expériences / Projets / Formations</div>
-    <div class="card-body">
-      <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="exp-add">+ Ajouter</button>
-      <div id="exp-list"></div>
-    </div>
-  </div>
-
-  {# --- Visibilité --- #}
-  <div class="card mb-4">
-    <div class="card-header fw-semibold">Visibilité</div>
-    <div class="card-body">
-      {{ form.visibility.label(class="form-label") }}
-      {{ form.visibility(class="form-select mb-3", id="visibility-select") }}
-      <div id="consent-block" class="form-check" style="display:none">
-        {{ form.consent(class="form-check-input") }}
-        {{ form.consent.label(class="form-check-label text-muted small") }}
-      </div>
-    </div>
-  </div>
-
-  <div class="d-flex gap-2">
-    {{ form.submit(class="btn btn-primary") }}
-    <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary">Annuler</a>
-  </div>
-</form>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-// ---- Helpers JSON hidden fields ----
+// ---- Helpers ----
 function getJSON(id) {
   try { return JSON.parse(document.getElementById(id).value || '[]'); } catch { return []; }
 }
 function setJSON(id, data) {
   document.getElementById(id).value = JSON.stringify(data);
 }
+// Échappement HTML : les libellés et saisies sont insérés dans le HTML généré
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+const ICON_X = '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+function emptyItem(text) {
+  return `<li class="list-group-item editable-empty">${text}</li>`;
+}
+// La touche Entrée dans un champ de recherche ne doit pas envoyer tout le profil
+function onEnter(input, fn) {
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fn(); } });
+}
 
 // ---- Compétences ----
 let skills = getJSON('skills_json');
 const CECRL = ['','A1','A2','B1','B2','C1','C2'];
+const SKILL_LEVELS = ['', 'Débutant', 'Notions', 'Intermédiaire', 'Avancé', 'Expert'];
 
 function renderSkills() {
   const ul = document.getElementById('skill-list');
-  ul.innerHTML = '';
+  ul.innerHTML = skills.length ? '' : emptyItem('Aucune compétence pour l\'instant.');
   skills.forEach((s, i) => {
     const li = document.createElement('li');
-    li.className = 'list-group-item d-flex justify-content-between align-items-center';
-    li.innerHTML = `<span>${s.label}</span>
+    li.className = 'list-group-item editable-item';
+    li.innerHTML = `<span class="editable-label">${esc(s.label)}</span>
       <div class="d-flex align-items-center gap-2">
-        <select class="form-select form-select-sm" style="width:120px" onchange="skills[${i}].level=+this.value;setJSON('skills_json',skills)">
-          ${[1,2,3,4,5].map(n=>`<option value="${n}"${n==s.level?' selected':''}>${'★'.repeat(n)} Niveau ${n}</option>`).join('')}
+        <select class="form-select form-select-sm skill-level-select" aria-label="Niveau pour ${esc(s.label)}"
+                onchange="skills[${i}].level=+this.value;setJSON('skills_json',skills)">
+          ${[1,2,3,4,5].map(n=>`<option value="${n}"${n==s.level?' selected':''}>${n} · ${SKILL_LEVELS[n]}</option>`).join('')}
         </select>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkill(${i})">✕</button>
+        <button type="button" class="btn btn-icon btn-ghost text-danger" title="Retirer" aria-label="Retirer ${esc(s.label)}" onclick="removeSkill(${i})">${ICON_X}</button>
       </div>`;
     ul.appendChild(li);
   });
@@ -248,7 +308,11 @@ searchInput.addEventListener('input', () => {
       .then(r => r.json())
       .then(data => {
         suggestions.innerHTML = '';
-        if (!data.length) { suggestions.style.display='none'; return; }
+        if (!data.length) {
+          suggestions.innerHTML = '<li class="list-group-item text-muted small">Aucune compétence trouvée.</li>';
+          suggestions.style.display = 'block';
+          return;
+        }
         data.forEach(item => {
           if (skills.find(s => s.skill_id == item.id)) return;
           const li = document.createElement('li');
@@ -266,6 +330,7 @@ searchInput.addEventListener('input', () => {
       });
   }, 250);
 });
+onEnter(searchInput, () => {});
 
 document.addEventListener('click', e => {
   if (!suggestions.contains(e.target) && e.target !== searchInput)
@@ -279,12 +344,12 @@ let languages = getJSON('languages_json');
 
 function renderLangs() {
   const ul = document.getElementById('lang-list');
-  ul.innerHTML = '';
+  ul.innerHTML = languages.length ? '' : emptyItem('Aucune langue pour l\'instant.');
   languages.forEach((l, i) => {
     const li = document.createElement('li');
-    li.className = 'list-group-item d-flex justify-content-between align-items-center';
-    li.innerHTML = `<span>${(l.label||l.lang_code).toUpperCase()} — ${CECRL[l.level_cecrl]}</span>
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeLang(${i})">✕</button>`;
+    li.className = 'list-group-item editable-item';
+    li.innerHTML = `<span class="editable-label">${esc((l.label||l.lang_code).toUpperCase())} <span class="chip chip-primary ms-1">${esc(CECRL[l.level_cecrl])}</span></span>
+      <button type="button" class="btn btn-icon btn-ghost text-danger" title="Retirer" aria-label="Retirer" onclick="removeLang(${i})">${ICON_X}</button>`;
     ul.appendChild(li);
   });
   setJSON('languages_json', languages);
@@ -292,7 +357,7 @@ function renderLangs() {
 
 function removeLang(i) { languages.splice(i,1); renderLangs(); }
 
-document.getElementById('lang-add').onclick = () => {
+function addLang() {
   const code = document.getElementById('lang-code').value.trim().toLowerCase().slice(0,2);
   const label = document.getElementById('lang-label').value.trim();
   const level = +document.getElementById('lang-level').value;
@@ -302,51 +367,59 @@ document.getElementById('lang-add').onclick = () => {
   renderLangs();
   document.getElementById('lang-code').value = '';
   document.getElementById('lang-label').value = '';
-};
+}
+document.getElementById('lang-add').onclick = addLang;
+onEnter(document.getElementById('lang-code'), addLang);
+onEnter(document.getElementById('lang-label'), addLang);
 
 renderLangs();
 
 // ---- Expériences ----
 let experiences = getJSON('experiences_json');
+const KIND_LABELS = {experience: 'Expérience', projet: 'Projet', formation: 'Formation'};
 
 function renderExps() {
   const container = document.getElementById('exp-list');
-  container.innerHTML = '';
+  container.innerHTML = experiences.length ? '' : '<p class="text-muted small mb-0">Aucune expérience, aucun projet ni aucune formation pour l\'instant.</p>';
   experiences.forEach((exp, i) => {
     const div = document.createElement('div');
-    div.className = 'card mb-2';
-    div.innerHTML = `<div class="card-body">
+    div.className = 'exp-editor';
+    div.innerHTML = `
       <div class="row g-2">
-        <div class="col-md-3">
+        <div class="col-sm-4 col-md-3">
+          <label class="form-label small">Type</label>
           <select class="form-select form-select-sm" onchange="experiences[${i}].kind=this.value">
-            ${['experience','projet','formation'].map(k=>`<option value="${k}"${k===exp.kind?' selected':''}>${k}</option>`).join('')}
+            ${['experience','projet','formation'].map(k=>`<option value="${k}"${k===exp.kind?' selected':''}>${KIND_LABELS[k]}</option>`).join('')}
           </select>
         </div>
-        <div class="col-md-5">
+        <div class="col-sm-8 col-md-5">
+          <label class="form-label small">Titre / Poste</label>
           <input type="text" class="form-control form-control-sm" placeholder="Titre / Poste"
-            value="${exp.title||''}" oninput="experiences[${i}].title=this.value">
+            value="${esc(exp.title)}" oninput="experiences[${i}].title=this.value">
         </div>
         <div class="col-md-4">
+          <label class="form-label small">Organisation</label>
           <input type="text" class="form-control form-control-sm" placeholder="Organisation"
-            value="${exp.organization||''}" oninput="experiences[${i}].organization=this.value">
+            value="${esc(exp.organization)}" oninput="experiences[${i}].organization=this.value">
         </div>
-        <div class="col-md-3">
-          <input type="date" class="form-control form-control-sm" value="${exp.start_date||''}"
+        <div class="col-6 col-md-3">
+          <label class="form-label small">Début</label>
+          <input type="date" class="form-control form-control-sm" value="${esc(exp.start_date)}"
             oninput="experiences[${i}].start_date=this.value">
         </div>
-        <div class="col-md-3">
-          <input type="date" class="form-control form-control-sm" value="${exp.end_date||''}"
+        <div class="col-6 col-md-3">
+          <label class="form-label small">Fin <span class="text-faint">(vide = en cours)</span></label>
+          <input type="date" class="form-control form-control-sm" value="${esc(exp.end_date)}"
             oninput="experiences[${i}].end_date=this.value">
         </div>
-        <div class="col-md-6 d-flex justify-content-end align-items-center">
-          <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeExp(${i})">Supprimer</button>
+        <div class="col-md-6 d-flex justify-content-end align-items-end">
+          <button type="button" class="btn btn-sm btn-ghost text-danger" onclick="removeExp(${i})">${ICON_X} Supprimer</button>
         </div>
         <div class="col-12">
-          <textarea class="form-control form-control-sm" rows="2" placeholder="Description…"
-            oninput="experiences[${i}].description=this.value">${exp.description||''}</textarea>
+          <textarea class="form-control form-control-sm" rows="2" placeholder="Description…" aria-label="Description"
+            oninput="experiences[${i}].description=this.value">${esc(exp.description)}</textarea>
         </div>
-      </div>
-    </div>`;
+      </div>`;
     container.appendChild(div);
   });
   setJSON('experiences_json', experiences);
@@ -357,6 +430,8 @@ function removeExp(i) { experiences.splice(i,1); renderExps(); }
 document.getElementById('exp-add').onclick = () => {
   experiences.push({exp_id: null, kind:'experience', title:'', organization:'', start_date:'', end_date:'', description:''});
   renderExps();
+  const last = document.querySelector('#exp-list .exp-editor:last-child input[type=text]');
+  if (last) last.focus();
 };
 
 renderExps();
@@ -366,12 +441,12 @@ let occupations = getJSON('occupations_json');
 
 function renderOccs() {
   const ul = document.getElementById('occ-list');
-  ul.innerHTML = '';
+  ul.innerHTML = occupations.length ? '' : emptyItem('Aucun métier choisi pour l\'instant.');
   occupations.forEach((o, i) => {
     const li = document.createElement('li');
-    li.className = 'list-group-item d-flex justify-content-between align-items-center';
-    li.innerHTML = `<span>${i+1}. ${o.label}</span>
-      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeOcc(${i})">✕</button>`;
+    li.className = 'list-group-item editable-item';
+    li.innerHTML = `<span class="editable-label"><span class="rank-badge">${i+1}</span>${esc(o.label)}</span>
+      <button type="button" class="btn btn-icon btn-ghost text-danger" title="Retirer" aria-label="Retirer ${esc(o.label)}" onclick="removeOcc(${i})">${ICON_X}</button>`;
     ul.appendChild(li);
   });
   setJSON('occupations_json', occupations);
@@ -379,7 +454,7 @@ function renderOccs() {
 
 function removeOcc(i) { occupations.splice(i,1); renderOccs(); }
 
-document.getElementById('occ-search-btn').onclick = () => {
+function searchOccs() {
   const q = document.getElementById('occ-search').value.trim();
   if (!q) return;
   fetch(`/api/occupations?q=${encodeURIComponent(q)}`)
@@ -387,6 +462,14 @@ document.getElementById('occ-search-btn').onclick = () => {
     .then(data => {
       const res = document.getElementById('occ-results');
       res.innerHTML = '';
+      if (!data.length) {
+        res.innerHTML = '<div class="list-group-item text-muted small">Aucun métier trouvé.</div>';
+        return;
+      }
+      if (occupations.length >= 3) {
+        res.innerHTML = '<div class="list-group-item text-muted small">Vous avez déjà choisi 3 métiers : retirez-en un pour en ajouter un autre.</div>';
+        return;
+      }
       data.forEach(item => {
         const li = document.createElement('li');
         li.className = 'list-group-item list-group-item-action';
@@ -400,7 +483,9 @@ document.getElementById('occ-search-btn').onclick = () => {
         res.appendChild(li);
       });
     });
-};
+}
+document.getElementById('occ-search-btn').onclick = searchOccs;
+onEnter(document.getElementById('occ-search'), searchOccs);
 
 renderOccs();
 

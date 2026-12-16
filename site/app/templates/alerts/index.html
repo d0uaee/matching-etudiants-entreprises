@@ -1,114 +1,142 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Mes alertes{% endblock %}
 
+{#
+  Alertes de l'étudiant (alerts/routes.py — inchangé).
+  Création : POST alerts.creer (AlertForm). Activer/désactiver : POST alerts.toggle.
+  Suppression : POST alerts.supprimer. « Voir les offres » ouvre la recherche
+  existante (offers.index) avec les mêmes critères.
+#}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="mb-0">Mes alertes</h2>
-  <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary btn-sm">← Mon profil</a>
+{% set nb_actives = alerts | selectattr('active') | list | length %}
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Mon dossier</div>
+    <h1 class="mt-1">Mes alertes</h1>
+    <p class="page-subtitle">
+      Recevez un email dès qu'une offre correspond à vos critères.
+      {% if alerts %}<strong class="text-heading">{{ nb_actives }}</strong> active{{ 's' if nb_actives > 1 }} sur {{ alerts | length }}.{% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary">{{ icon('user', 16) }} Mon profil</a>
+  </div>
 </div>
 
-{# -------------------------------------------------------------------------
-   Formulaire de création
-   --------------------------------------------------------------------- #}
-<div class="card mb-4">
-  <div class="card-body">
-    <h5 class="card-title">Créer une alerte</h5>
-    <p class="text-muted small">Recevez un email dès qu'une offre correspond à vos critères.</p>
-    <form method="post" action="{{ url_for('alerts.creer') }}">
-      {{ form.hidden_tag() }}
-      <div class="row g-2">
-        <div class="col-md-4">
-          <label class="form-label small">{{ form.name.label.text }} *</label>
-          {{ form.name(class="form-control form-control-sm", placeholder="Ex : Stage Python Paris") }}
-        </div>
-        <div class="col-md-4">
-          <label class="form-label small">{{ form.keywords.label.text }}</label>
-          {{ form.keywords(class="form-control form-control-sm", placeholder="Ex : Python, Django") }}
-        </div>
-        <div class="col-md-2">
-          <label class="form-label small">{{ form.contract.label.text }}</label>
-          {{ form.contract(class="form-select form-select-sm") }}
-        </div>
-        <div class="col-md-2">
-          <label class="form-label small">{{ form.frequency.label.text }}</label>
-          {{ form.frequency(class="form-select form-select-sm") }}
-        </div>
-        <div class="col-md-3">
-          <label class="form-label small">{{ form.city.label.text }}</label>
-          {{ form.city(class="form-control form-control-sm", placeholder="Ex : Paris") }}
-        </div>
-        <div class="col-md-3">
-          <label class="form-label small">{{ form.country.label.text }}</label>
-          {{ form.country(class="form-control form-control-sm", placeholder="Ex : France") }}
-        </div>
-        <div class="col-md-2 d-flex align-items-end">
-          <button type="submit" class="btn btn-primary btn-sm w-100">Créer</button>
-        </div>
+<div class="row g-4">
+  {# ---------- Création (mêmes champs, même action) ---------- #}
+  <div class="col-xl-4 order-xl-2">
+    <div class="card alert-create">
+      <div class="card-head"><h2>{{ icon('plus', 18) }} Créer une alerte</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('alerts.creer') }}">
+          {{ form.hidden_tag() }}
+          <div class="d-grid gap-3">
+            <div>
+              <label class="form-label" for="{{ form.name.id }}">{{ form.name.label.text }} *</label>
+              {{ form.name(class="form-control", placeholder="Ex : Stage Python Paris") }}
+            </div>
+            <div>
+              <label class="form-label" for="{{ form.keywords.id }}">{{ form.keywords.label.text }}</label>
+              {{ form.keywords(class="form-control", placeholder="Ex : Python, Django") }}
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label" for="{{ form.contract.id }}">{{ form.contract.label.text }}</label>
+                {{ form.contract(class="form-select") }}
+              </div>
+              <div class="col-12 order-last">
+                <label class="form-label" for="{{ form.frequency.id }}">{{ form.frequency.label.text }}</label>
+                {{ form.frequency(class="form-select") }}
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="{{ form.city.id }}">{{ form.city.label.text }}</label>
+                {{ form.city(class="form-control", placeholder="Ex : Paris") }}
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="{{ form.country.id }}">{{ form.country.label.text }}</label>
+                {{ form.country(class="form-control", placeholder="Ex : France") }}
+              </div>
+            </div>
+            <div class="form-text mt-0">
+              <strong>Quotidienne</strong> : un email récapitulatif par jour.
+              <strong>Immédiate</strong> : un email dès qu'une offre correspond.
+            </div>
+            <button type="submit" class="btn btn-primary w-100">{{ icon('bell', 16) }} Créer l'alerte</button>
+          </div>
+        </form>
       </div>
-    </form>
+    </div>
   </div>
-</div>
 
-{# -------------------------------------------------------------------------
-   Liste des alertes
-   --------------------------------------------------------------------- #}
-{% if alerts %}
-<div class="card">
-  <div class="card-body">
-    <h5 class="card-title">Mes alertes ({{ alerts|length }})</h5>
-    <table class="table table-sm table-hover mb-0">
-      <thead>
-        <tr>
-          <th>Nom</th>
-          <th>Mots-clés</th>
-          <th>Contrat</th>
-          <th>Ville</th>
-          <th>Fréquence</th>
-          <th>Statut</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for a in alerts %}
-        <tr class="{{ 'text-muted' if not a.active }}">
-          <td><strong>{{ a.name }}</strong></td>
-          <td>{{ a.keywords or '—' }}</td>
-          <td>{{ a.contract or 'Tous' }}</td>
-          <td>{{ [a.city, a.country] | select | join(', ') or '—' }}</td>
-          <td>{{ 'Immédiate' if a.frequency == 'immediate' else 'Quotidienne' }}</td>
-          <td>
+  {# ---------- Liste ---------- #}
+  <div class="col-xl-8 order-xl-1">
+    {% if alerts %}
+    <div class="d-grid gap-3">
+      {% for a in alerts %}
+      <article class="card alert-item{{ ' is-off' if not a.active }}">
+        <div class="card-body">
+          <div class="alert-item-head">
+            <span class="icon-tile {{ 'icon-tile-teal' if a.active else 'icon-tile-neutral' }}">{{ icon('bell', 18) }}</span>
+            <div class="min-w-0 flex-grow-1">
+              <h2 class="alert-item-title">{{ a.name }}</h2>
+              <div class="small text-muted">
+                {{ 'Email immédiat' if a.frequency == 'immediate' else 'Email quotidien' }}
+                {% if a.last_checked_at %} · dernière vérification le {{ a.last_checked_at.strftime('%d/%m/%Y à %H:%M') }}{% endif %}
+              </div>
+            </div>
             {% if a.active %}
-              <span class="badge bg-success">Active</span>
+              <span class="status status-success">Active</span>
             {% else %}
-              <span class="badge bg-secondary">Inactive</span>
+              <span class="status status-neutral">Inactive</span>
             {% endif %}
-          </td>
-          <td class="text-end">
-            <form method="post"
-                  action="{{ url_for('alerts.toggle', alert_id=a.id) }}"
-                  class="d-inline">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline-secondary btn-sm">
-                {{ 'Désactiver' if a.active else 'Activer' }}
-              </button>
-            </form>
-            <form method="post"
-                  action="{{ url_for('alerts.supprimer', alert_id=a.id) }}"
-                  class="d-inline"
-                  onsubmit="return confirm('Supprimer cette alerte ?');">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline-danger btn-sm ms-1">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+          </div>
+
+          <div class="chip-list mt-3">
+            {% if a.keywords %}<span class="chip chip-primary">{{ icon('search', 13) }} {{ a.keywords }}</span>{% endif %}
+            <span class="chip">{{ icon('briefcase', 13) }} {{ a.contract or 'Tous contrats' }}</span>
+            {% if a.city or a.country %}<span class="chip">{{ icon('map-pin', 13) }} {{ [a.city, a.country] | select | join(', ') }}</span>
+            {% else %}<span class="chip">{{ icon('globe', 13) }} Partout</span>{% endif %}
+          </div>
+
+          <div class="alert-item-foot">
+            <a href="{{ url_for('offers.index', q=a.keywords or '', contract=a.contract or '', city=a.city or '') }}" class="btn btn-ghost btn-sm">
+              {{ icon('eye', 15) }} Voir les offres correspondantes
+            </a>
+            <div class="d-flex flex-wrap gap-2">
+              <form method="post"
+                    action="{{ url_for('alerts.toggle', alert_id=a.id) }}"
+                    class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                  {{ icon('power', 15) }} {{ 'Désactiver' if a.active else 'Activer' }}
+                </button>
+              </form>
+              <form method="post"
+                    action="{{ url_for('alerts.supprimer', alert_id=a.id) }}"
+                    class="d-inline"
+                    onsubmit="return confirm('Supprimer cette alerte ?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon('trash', 15) }} Supprimer</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty-state py-5">
+        <span class="icon-tile">{{ icon('bell', 20) }}</span>
+        <h3>Aucune alerte</h3>
+        <p>Utilisez le formulaire pour en créer une : vous serez prévenu(e) des nouvelles offres sans avoir à chercher.</p>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </div>
-{% else %}
-<div class="alert alert-info">
-  Aucune alerte. Utilisez le formulaire ci-dessus pour en créer une.
-</div>
-{% endif %}
 {% endblock %}

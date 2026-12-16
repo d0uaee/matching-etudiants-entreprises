@@ -1,39 +1,58 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Mes données{% endblock %}
 
-{% block content %}
-<h2 class="mb-4">Mes données</h2>
+{# Export et suppression des données personnelles (profile/routes.py — inchangé). #}
 
-<div class="card mb-4">
-  <div class="card-header fw-semibold">Exporter mes données</div>
-  <div class="card-body">
-    <p class="text-muted small">Téléchargez toutes vos données personnelles au format JSON.</p>
-    <a href="{{ url_for('profile.export_donnees') }}" class="btn btn-outline-primary">
-      Télécharger mes données (JSON)
-    </a>
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Compte</div>
+    <h1 class="mt-1">Mes données</h1>
+    <p class="page-subtitle">Vos droits sur vos données personnelles : les récupérer ou les effacer.</p>
   </div>
 </div>
 
-<div class="card border-danger">
-  <div class="card-header fw-semibold text-danger">Supprimer mon compte</div>
-  <div class="card-body">
-    <p class="text-muted small">
-      Cette action est <strong>irréversible</strong>. Votre compte, votre profil,
-      vos compétences, vos expériences et toutes vos données seront supprimés définitivement.
-    </p>
-    <form method="POST" action="{{ url_for('profile.supprimer_compte') }}" novalidate>
-      {{ form.hidden_tag() }}
-      <div class="mb-3" style="max-width:350px">
-        {{ form.password.label(class="form-label") }}
-        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
-                         type="password", autocomplete="current-password") }}
-        {% for e in form.password.errors %}
-          <div class="invalid-feedback">{{ e }}</div>
-        {% endfor %}
+<div class="row g-4" style="max-width: 980px">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column">
+        <span class="icon-tile lg mb-3">{{ icon('download', 22) }}</span>
+        <h2 class="h6">Exporter mes données</h2>
+        <p class="text-muted small flex-grow-1">Téléchargez toutes vos données personnelles au format JSON.</p>
+        <a href="{{ url_for('profile.export_donnees') }}" class="btn btn-outline-primary align-self-start">
+          {{ icon('download', 16) }} Télécharger mes données (JSON)
+        </a>
       </div>
-      {{ form.submit(class="btn btn-danger") }}
-      <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary ms-2">Annuler</a>
-    </form>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100 danger-zone">
+      <div class="card-body">
+        <span class="icon-tile lg icon-tile-danger mb-3">{{ icon('alert', 22) }}</span>
+        <h2 class="h6 text-danger">Supprimer mon compte</h2>
+        <p class="text-muted small">
+          Cette action est <strong>irréversible</strong>. Votre compte, votre profil,
+          vos compétences, vos expériences et toutes vos données seront supprimés définitivement.
+        </p>
+        <form method="POST" action="{{ url_for('profile.supprimer_compte') }}" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.password.label(class="form-label") }}
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                             type="password", autocomplete="current-password") }}
+            {% for e in form.password.errors %}
+              <div class="invalid-feedback">{{ e }}</div>
+            {% endfor %}
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            {{ form.submit(class="btn btn-danger") }}
+            <a href="{{ url_for('profile.index') }}" class="btn btn-outline-secondary">Annuler</a>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}
