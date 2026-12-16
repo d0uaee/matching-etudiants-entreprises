@@ -1537,3 +1537,196 @@ a.stat-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-stron
   padding-top: var(--sp-5);
   padding-bottom: var(--sp-5);
 }
+
+
+/* 15. Page Recommandations ================================================== */
+.stat-unit { font-size: 1rem; font-weight: 600; color: var(--c-text-muted); margin-left: .2rem; letter-spacing: 0; }
+
+.reco-list { display: grid; gap: var(--sp-4); }
+
+.reco-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-xs);
+  transition: box-shadow .2s var(--ease), border-color .2s var(--ease);
+}
+.reco-card:hover { box-shadow: var(--sh-md); border-color: var(--c-border-strong); }
+/* Offre n°1 : liseré turquoise discret en haut */
+.reco-card.is-top { border-color: #99F6E4; }
+.reco-card.is-top::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto -1px;
+  height: 3px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--c-teal);
+}
+
+/* Ligne 1 : rang, logo, titre, score */
+.reco-head {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: start;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6) var(--sp-4);
+}
+.reco-rank {
+  min-width: 34px;
+  padding: .3rem .4rem;
+  margin-top: .55rem;
+  font-size: .75rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-text-muted);
+  background: var(--c-subtle);
+  border-radius: var(--r-xs);
+  font-variant-numeric: tabular-nums;
+}
+.reco-card.is-top .reco-rank { background: var(--c-teal-50); color: var(--c-teal-700); }
+.reco-head .company-logo { margin-top: .1rem; }
+.reco-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: .3rem;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--c-teal-700);
+}
+.reco-title {
+  margin: 0 0 .4rem;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.reco-title a { color: var(--c-heading); }
+.reco-title a:hover { color: var(--c-primary); }
+.reco-title-block .meta-list { gap: .35rem .9rem; }
+
+.reco-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  min-width: 120px;
+}
+.reco-score .score-ring { --size: 72px; --thickness: 7px; }
+.reco-score-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+.reco-help { display: inline-flex; color: var(--c-text-faint); cursor: help; border-radius: 50%; }
+.reco-help:hover, .reco-help:focus-visible { color: var(--c-primary); }
+
+/* Ligne 2 : explication */
+.reco-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--sp-5) var(--sp-8);
+  margin: 0 var(--sp-6);
+  padding: var(--sp-4) 0 var(--sp-5);
+  border-top: 1px dashed var(--c-border);
+}
+.reco-body > :only-child { grid-column: 1 / -1; }
+.reco-section-label {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .55rem;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+.reco-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.reco-reasons { gap: .7rem; }
+.reco-reasons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .3rem .75rem;
+  font-size: .8125rem;
+  line-height: 1.35;
+  color: var(--c-text);
+}
+.reco-reason-bar { grid-column: 1 / -1; }
+.reco-reason-text::first-letter { text-transform: uppercase; }
+.reco-reason-bar { height: 6px; border-radius: var(--r-full); background: var(--c-subtle); overflow: hidden; }
+.reco-reason-bar > span {
+  display: block;
+  height: 100%;
+  width: calc(var(--value, 0) * 1%);
+  border-radius: inherit;
+  background: var(--c-primary);
+}
+.reco-reason-share { font-size: .75rem; font-weight: 700; color: var(--c-heading); text-align: right; font-variant-numeric: tabular-nums; }
+.reco-skills { display: grid; gap: var(--sp-4); align-content: start; }
+
+/* Ligne 3 : confiance + actions */
+.reco-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-6);
+  background: var(--c-bg);
+  border-top: 1px solid var(--c-border);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.reco-confidence .confidence { font-size: .78rem; cursor: help; }
+.reco-confidence .confidence::first-letter { text-transform: uppercase; }
+.reco-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-left: auto; }
+.reco-actions form { margin: 0; }
+
+/* Colonne d'aide */
+.reco-aside { position: sticky; top: calc(var(--topbar-height) + var(--sp-6)); }
+.reco-legend { display: grid; grid-template-columns: 44px 1fr; gap: var(--sp-3); align-items: start; }
+.reco-legend > :first-child { justify-self: center; margin-top: .1rem; }
+.reco-legend p { margin: .2rem 0 0; font-size: .8125rem; color: var(--c-text-muted); line-height: 1.5; }
+.reco-legend .confidence-bars i { width: 5px; }
+.reco-legend .confidence-bars i:nth-child(1) { height: 8px; }
+.reco-legend .confidence-bars i:nth-child(2) { height: 13px; }
+.reco-legend .confidence-bars i:nth-child(3) { height: 18px; }
+
+@media (max-width: 1199.98px) {
+  .reco-aside { position: static; }
+}
+@media (max-width: 767.98px) {
+  .reco-head { grid-template-columns: auto 1fr auto; padding: var(--sp-4); gap: var(--sp-3); }
+  .reco-head .company-logo { display: none; }
+  .reco-score { min-width: 0; }
+  .reco-score .score-ring { --size: 60px; --thickness: 6px; }
+  .reco-score-label { white-space: normal; max-width: 90px; }
+  .reco-body { grid-template-columns: 1fr; margin: 0 var(--sp-4); }
+  .reco-foot { padding: var(--sp-3) var(--sp-4); }
+  .reco-actions { width: 100%; }
+  .reco-actions form, .reco-actions .btn { flex: 1; }
+  .reco-actions form .btn { width: 100%; }
+}
+
+/* Indicateurs compacts sur téléphone (tous les tableaux de bord) */
+@media (max-width: 575.98px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+  .stat-card { padding: var(--sp-4); gap: var(--sp-2); }
+  .stat-card .icon-tile { width: 30px; height: 30px; border-radius: var(--r-sm); }
+  .stat-card .icon-tile .icon { width: 16px; height: 16px; }
+  .stat-value { font-size: 1.5rem; }
+  .stat-meta { display: none; }
+  .reco-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reco-stats .stat-card-top { flex-direction: column-reverse; align-items: flex-start; }
+  .reco-stats .stat-label { font-size: .72rem; line-height: 1.25; }
+}

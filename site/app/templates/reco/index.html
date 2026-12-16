@@ -1,126 +1,316 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Mes recommandations{% endblock %}
 
+{#
+  Page des recommandations (cœur de la plateforme).
+
+  Données reçues de reco/routes.py (inchangées) :
+    recos            liste des offres recommandées, triées par rang. Chaque élément :
+                     rank_pos, score (0-1), confidence (0-1 ou None), computed_at,
+                     offer_id, title, company_name, city, country, contract,
+                     remote, deadline, source_url, expl (explication du moteur)
+    expl             dict : summary, reasons [{feature, share, text}],
+                     common_skills [..], missing_skills [..]
+    computed_at      date du dernier calcul
+    needs_recompute  vrai si le profil a changé depuis le calcul
+
+  Seule la présentation change : aucun chiffre n'est recalculé ni inventé.
+  Les indicateurs du haut (nombre, meilleur score, confiance élevée) sont de
+  simples comptes faits sur la liste affichée.
+#}
+
+{# Niveau visuel du score (couleur + libellé). Le pourcentage affiché est
+   toujours la valeur exacte calculée par le moteur. #}
+{% macro score_level(pct) -%}
+  {%- if pct >= 60 -%}high{%- elif pct >= 40 -%}mid{%- else -%}low{%- endif -%}
+{%- endmacro %}
+{% set level_labels = {'high': 'Très bonne correspondance', 'mid': 'Bonne correspondance', 'low': 'Correspondance partielle'} %}
+
 {% block content %}
+
+{# ---------- En-tête ---------- #}
+<div class="page-header">
+  <div>
+    <div class="eyebrow d-flex align-items-center gap-1">{{ icon('sparkles', 14) }} Moteur de recommandation</div>
+    <h1 class="mt-1">Mes recommandations</h1>
+    <p class="page-subtitle">
+      {% if recos %}
+        {{ recos | length }} offre{{ 's' if recos | length > 1 }} sélectionnée{{ 's' if recos | length > 1 }} pour votre profil
+      {% else %}
+        Des offres sélectionnées pour votre profil
+      {% endif %}
+      {% if computed_at %}
+        <span class="text-faint mx-1">·</span>
+        <span class="text-nowrap">{{ icon('clock', 14) }} Mis à jour le {{ computed_at.strftime('%d/%m/%Y à %H:%M') }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('profile.editer') }}" class="btn btn-outline-secondary">
+      {{ icon('edit', 16) }} Affiner mon profil
+    </a>
+    <a href="{{ url_for('offers.index') }}" class="btn btn-outline-primary">
+      {{ icon('briefcase', 16) }} Toutes les offres
+    </a>
+  </div>
+</div>
+
 {% if needs_recompute %}
-<div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="alert">
-  <span>⚙️</span>
+<div class="alert alert-info d-flex align-items-start gap-2 mb-4" role="alert">
+  <span class="alert-icon">{{ icon('refresh', 18) }}</span>
   <span>
     Votre profil a été modifié. Les recommandations seront recalculées prochainement.
     <a href="{{ url_for('profile.index') }}" class="alert-link">Compléter mon profil</a>
   </span>
 </div>
 {% endif %}
-<div class="mb-3">
-  <h2 class="mb-0">Mes recommandations</h2>
-  {% if computed_at %}
-    <span class="text-muted small">Mis à jour le {{ computed_at.strftime('%d/%m/%Y à %H:%M') }}</span>
-  {% endif %}
-</div>
 
 {% if recos %}
-  {% for r in recos %}
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="d-flex justify-content-between align-items-start">
+  {# ---------- Indicateurs (comptés sur la liste affichée) ---------- #}
+  {% set best_pct = ((recos | map(attribute='score') | max) * 100) | round | int %}
+  {% set with_conf = recos | selectattr('confidence', 'ne', none) | list %}
+  {% set high_conf = with_conf | selectattr('confidence', 'ge', 0.7) | list %}
+  <div class="stat-grid reco-stats mb-4">
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">Offres recommandées</span>
+        <span class="icon-tile">{{ icon('sparkles') }}</span>
+      </div>
+      <div class="stat-value">{{ recos | length }}</div>
+      <div class="stat-meta">classées par pertinence pour vous</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">Meilleure correspondance</span>
+        <span class="icon-tile icon-tile-teal">{{ icon('target') }}</span>
+      </div>
+      <div class="stat-value">{{ best_pct }}<span class="stat-unit">%</span></div>
+      <div class="stat-meta">score de l'offre classée n°1</div>
+    </div>
+    {% if with_conf %}
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">Confiance élevée</span>
+        <span class="icon-tile icon-tile-navy">{{ icon('shield') }}</span>
+      </div>
+      <div class="stat-value">{{ high_conf | length }}<span class="stat-unit">/ {{ with_conf | length }}</span></div>
+      <div class="stat-meta">offres que le moteur juge très probablement pertinentes</div>
+    </div>
+    {% endif %}
+  </div>
 
-        <div class="flex-grow-1">
-          {# Titre + badge rang #}
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge bg-primary rounded-pill">#{{ r.rank_pos }}</span>
-            <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}"
-               class="fw-semibold text-decoration-none text-dark fs-6">
-              {{ r.title }}
-            </a>
+  <div class="row g-4">
+    {# ---------- Liste des offres recommandées ---------- #}
+    <div class="col-xl-8">
+      <div class="reco-list">
+      {% for r in recos %}
+        {% set pct = (r.score * 100) | round | int %}
+        {% set lvl = score_level(pct) %}
+        <article class="reco-card{% if loop.first %} is-top{% endif %}">
+
+          {# Ligne 1 : identité de l'offre + score #}
+          <div class="reco-head">
+            <div class="reco-rank" title="Rang dans vos recommandations">#{{ r.rank_pos }}</div>
+            <div class="company-logo" aria-hidden="true">{{ (r.company_name or '?')[:1] }}</div>
+            <div class="reco-title-block min-w-0">
+              {% if loop.first %}
+                <span class="reco-top-badge">{{ icon('award', 13) }} Meilleure correspondance</span>
+              {% endif %}
+              <h2 class="reco-title">
+                <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}">{{ r.title }}</a>
+              </h2>
+              <ul class="meta-list">
+                <li>{{ icon('building', 14) }} {{ r.company_name or 'Entreprise non renseignée' }}</li>
+                {% if r.city or r.country %}
+                  <li>{{ icon('map-pin', 14) }} {{ r.city or r.country }}</li>
+                {% endif %}
+                {% if r.contract %}
+                  <li><span class="badge bg-secondary">{{ r.contract }}</span></li>
+                {% endif %}
+                {% if r.remote == 'oui' %}
+                  <li><span class="badge bg-success">Remote</span></li>
+                {% elif r.remote == 'hybride' %}
+                  <li><span class="badge bg-info">Hybride</span></li>
+                {% endif %}
+              </ul>
+            </div>
+
+            <div class="reco-score">
+              <div class="score-ring score-{{ lvl }}" style="--value: {{ pct }}"
+                   role="img" aria-label="Score de correspondance : {{ pct }} %">
+                <span class="score-ring-value">{{ pct }}%</span>
+              </div>
+              <div class="reco-score-label">
+                {{ level_labels[lvl] }}
+                <span class="reco-help" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="bottom"
+                      title="Score calculé par le moteur à partir de votre profil (métier visé, compétences, niveau, lieu, contrat) et du contenu de l'offre. Il sert à classer les offres entre elles.">
+                  {{ icon('info', 13) }}<span class="visually-hidden">Comment est calculé ce score ?</span>
+                </span>
+              </div>
+            </div>
           </div>
 
-          {# Entreprise + lieu #}
-          <div class="text-muted small mb-2">
-            {{ r.company_name or 'Entreprise non renseignée' }}
-            {% if r.city %} · {{ r.city }}{% endif %}
-            {% if r.contract %} · <span class="badge bg-secondary">{{ r.contract }}</span>{% endif %}
-            {% if r.remote == 'oui' %} · <span class="badge bg-success">Remote</span>{% endif %}
-            {% if r.remote == 'hybride' %} · <span class="badge bg-info text-dark">Hybride</span>{% endif %}
-          </div>
-
-          {# Explication du moteur #}
+          {# Ligne 2 : explication du moteur #}
           {% if r.expl %}
-            <div class="d-flex flex-wrap gap-3 small">
+          <div class="reco-body">
+            {% if r.expl.reasons %}
+            <div class="reco-why">
+              <div class="reco-section-label">Pourquoi cette offre</div>
+              <ul class="reco-reasons">
+                {% for reason in r.expl.reasons[:3] %}
+                  {% set share = ((reason.share or 0) * 100) | round | int %}
+                  <li>
+                    <span class="reco-reason-text">{{ reason.text }}</span>
+                    <span class="reco-reason-share" title="Part de ce critère dans l'explication du score">{{ share }}%</span>
+                    <span class="reco-reason-bar" aria-hidden="true"><span style="--value: {{ share }}"></span></span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+
+            {% if r.expl.common_skills or r.expl.missing_skills %}
+            <div class="reco-skills">
               {% if r.expl.common_skills %}
               <div>
-                <span class="text-success fw-semibold">✓ Compétences communes</span><br>
-                {% for s in r.expl.common_skills[:5] %}
-                  <span class="badge bg-success bg-opacity-10 text-success me-1">{{ s }}</span>
-                {% endfor %}
+                <div class="reco-section-label">{{ icon('check-circle', 14, 'text-success') }} Compétences communes</div>
+                <div class="chip-list">
+                  {% for s in r.expl.common_skills[:6] %}
+                    <span class="chip chip-match">{{ s }}</span>
+                  {% endfor %}
+                  {% if r.expl.common_skills | length > 6 %}
+                    <span class="chip">+{{ r.expl.common_skills | length - 6 }}</span>
+                  {% endif %}
+                </div>
               </div>
               {% endif %}
               {% if r.expl.missing_skills %}
               <div>
-                <span class="text-warning fw-semibold">△ À acquérir</span><br>
-                {% for s in r.expl.missing_skills[:3] %}
-                  <span class="badge bg-warning bg-opacity-10 text-warning me-1">{{ s }}</span>
-                {% endfor %}
+                <div class="reco-section-label">{{ icon('trending-up', 14, 'text-warning') }} À acquérir</div>
+                <div class="chip-list">
+                  {% for s in r.expl.missing_skills[:4] %}
+                    <span class="chip chip-missing">{{ s }}</span>
+                  {% endfor %}
+                  {% if r.expl.missing_skills | length > 4 %}
+                    <span class="chip">+{{ r.expl.missing_skills | length - 4 }}</span>
+                  {% endif %}
+                </div>
               </div>
               {% endif %}
             </div>
-          {% endif %}
-        </div>
-
-        {# Score + Confiance #}
-        <div class="text-center ms-3" style="min-width:70px">
-          {% set pct = (r.score * 100) | round | int %}
-          <div class="fs-4 fw-bold {{ 'text-success' if pct >= 70 else ('text-warning' if pct >= 40 else 'text-secondary') }}">
-            {{ pct }}%
-          </div>
-          <div class="text-muted" style="font-size:11px">
-            correspondance
-            <span data-bs-toggle="tooltip"
-                  data-bs-placement="bottom"
-                  title="Similarité cosinus entre votre profil et l'offre, calculée sur vos compétences et votre niveau."
-                  style="cursor:help">ℹ️</span>
-          </div>
-          {% if r.confidence is not none %}
-            {% if r.confidence >= 0.7 %}
-              <span class="badge bg-success mt-1" data-bs-toggle="tooltip" title="Probabilité élevée que cette offre soit pertinente pour vous">confiance élevée</span>
-            {% elif r.confidence >= 0.4 %}
-              <span class="badge bg-warning text-dark mt-1" data-bs-toggle="tooltip" title="Pertinence possible, mais incertaine">confiance moyenne</span>
-            {% else %}
-              <span class="badge bg-secondary mt-1" data-bs-toggle="tooltip" title="Peu de certitude sur la pertinence de cette offre">confiance faible</span>
             {% endif %}
+          </div>
           {% endif %}
-          <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}"
-             class="btn btn-primary btn-sm mt-2">Voir</a>
-          <form method="POST"
-                action="{{ url_for('reco.pertinent', offer_id=r.offer_id) }}"
-                class="d-inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-outline-success btn-sm mt-2"
-                    title="Cette offre correspond à mon profil">✓ Pertinent</button>
-          </form>
-          <form method="POST"
-                action="{{ url_for('reco.rejeter', offer_id=r.offer_id) }}"
-                class="d-inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-outline-secondary btn-sm mt-2">✕ Pas intéressé(e)</button>
-          </form>
-        </div>
 
+          {# Ligne 3 : confiance + actions #}
+          <div class="reco-foot">
+            <div class="reco-confidence">
+              {% if r.confidence is not none %}
+                {% set conf_pct = (r.confidence * 100) | round | int %}
+                {% if r.confidence >= 0.7 %}
+                  <span class="confidence confidence-high" tabindex="0" data-bs-toggle="tooltip"
+                        title="Probabilité estimée que cette offre soit pertinente pour vous : {{ conf_pct }} %">
+                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance élevée
+                  </span>
+                {% elif r.confidence >= 0.4 %}
+                  <span class="confidence confidence-mid" tabindex="0" data-bs-toggle="tooltip"
+                        title="Pertinence possible, mais incertaine (probabilité estimée : {{ conf_pct }} %)">
+                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance moyenne
+                  </span>
+                {% else %}
+                  <span class="confidence confidence-low" tabindex="0" data-bs-toggle="tooltip"
+                        title="Peu de certitude sur la pertinence de cette offre (probabilité estimée : {{ conf_pct }} %)">
+                    <span class="confidence-bars" aria-hidden="true"><i></i><i></i><i></i></span>confiance faible
+                  </span>
+                {% endif %}
+              {% endif %}
+            </div>
+
+            <div class="reco-actions">
+              <form method="POST" action="{{ url_for('reco.rejeter', offer_id=r.offer_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost btn-sm" title="Masquer cette offre de mes recommandations">
+                  {{ icon('x', 15) }} Pas intéressé(e)
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('reco.pertinent', offer_id=r.offer_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-success btn-sm" title="Cette offre correspond à mon profil">
+                  {{ icon('thumbs-up', 15) }} Pertinent
+                </button>
+              </form>
+              <a href="{{ url_for('reco.voir', offer_id=r.offer_id) }}" class="btn btn-primary btn-sm">
+                Voir l'offre {{ icon('arrow-right', 15) }}
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
       </div>
     </div>
+
+    {# ---------- Colonne d'aide : lire les indicateurs ---------- #}
+    <aside class="col-xl-4">
+      <div class="reco-aside">
+        <div class="card">
+          <div class="card-head"><h2>{{ icon('help', 18) }} Lire vos recommandations</h2></div>
+          <div class="card-body d-grid gap-4">
+            <div class="reco-legend">
+              <div class="score-ring sm score-high" style="--value: 65" aria-hidden="true"></div>
+              <div>
+                <div class="fw-semibold text-heading">Score de correspondance</div>
+                <p>Proximité entre votre profil et l'offre, calculée par le moteur. Il sert à classer les offres : plus il est haut, plus l'offre est proche de votre profil.</p>
+              </div>
+            </div>
+            <div class="reco-legend">
+              <span class="confidence confidence-high" aria-hidden="true"><span class="confidence-bars"><i></i><i></i><i></i></span></span>
+              <div>
+                <div class="fw-semibold text-heading">Niveau de confiance</div>
+                <p>Probabilité estimée que l'offre vous soit réellement pertinente. C'est une autre mesure que le score : une offre peut avoir un score moyen et une confiance élevée.</p>
+              </div>
+            </div>
+            <div class="reco-legend">
+              <span class="icon-tile sm icon-tile-teal" aria-hidden="true">{{ icon('list-checks', 16) }}</span>
+              <div>
+                <div class="fw-semibold text-heading">Pourquoi cette offre</div>
+                <p>Les critères qui ont le plus compté pour cette offre, avec leur part dans l'explication.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-3">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-2 fw-semibold text-heading mb-2">
+              {{ icon('thumbs-up', 17, 'text-success') }} Vos retours comptent
+            </div>
+            <p class="small text-muted mb-0">
+              « Pertinent » et « Pas intéressé(e) » sont enregistrés et servent à améliorer
+              le moteur. Une offre écartée disparaît de la liste et vos recommandations
+              sont recalculées.
+            </p>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
-  {% endfor %}
 
 {% else %}
+  {# ---------- Aucune recommandation pour l'instant ---------- #}
   <div class="card">
-    <div class="card-body text-center py-5">
-      <div class="fs-1 mb-3">🔍</div>
-      <h5>Vos recommandations sont en cours de calcul</h5>
-      <p class="text-muted mb-0">
-        Le moteur analyse votre profil et vos compétences.<br>
-        Revenez dans quelques instants ou
-        <a href="{{ url_for('profile.index') }}">complétez votre profil</a>
+    <div class="empty-state">
+      <span class="icon-tile lg">{{ icon('sparkles', 26) }}</span>
+      <h3>Vos recommandations sont en cours de calcul</h3>
+      <p>
+        Le moteur analyse votre profil et vos compétences.
+        Revenez dans quelques instants ou complétez votre profil
         pour obtenir de meilleures recommandations.
       </p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a href="{{ url_for('profile.index') }}" class="btn btn-primary">{{ icon('user', 16) }} Compléter mon profil</a>
+        <a href="{{ url_for('offers.index') }}" class="btn btn-outline-secondary">{{ icon('briefcase', 16) }} Parcourir les offres</a>
+      </div>
     </div>
   </div>
 {% endif %}
