@@ -197,33 +197,52 @@ def doublon_offre(offer_id):
 @role_required("admin")
 def comptes():
     role_filter = request.args.get("role", "")
+    search_q   = request.args.get("q", "").strip()
+    etat_filter = request.args.get("etat", "")  # "actif" | "inactif" | ""
+
+    conditions = []
+    params: dict = {}
+
     if role_filter in ("candidat", "entreprise", "admin"):
-        users = query_all(
-            """
-            SELECT u.id, u.email, u.role, u.is_active, u.email_verified,
-                   u.created_at,
-                   c.verified AS company_verified, c.id AS company_id
-              FROM users u
-              LEFT JOIN companies c ON c.user_id = u.id
-             WHERE u.role = :role
-             ORDER BY u.created_at DESC
-            """,
-            role=role_filter,
-        )
+        conditions.append("u.role = :role")
+        params["role"] = role_filter
     else:
         role_filter = ""
-        users = query_all(
-            """
-            SELECT u.id, u.email, u.role, u.is_active, u.email_verified,
-                   u.created_at,
-                   c.verified AS company_verified, c.id AS company_id
-              FROM users u
-              LEFT JOIN companies c ON c.user_id = u.id
-             ORDER BY u.created_at DESC
-             LIMIT 200
-            """
-        )
-    return render_template("admin/comptes.html", users=users, role_filter=role_filter)
+
+    if search_q:
+        conditions.append("u.email LIKE :q")
+        params["q"] = f"%{search_q}%"
+
+    if etat_filter == "actif":
+        conditions.append("u.is_active = 1")
+    elif etat_filter == "inactif":
+        conditions.append("u.is_active = 0")
+    else:
+        etat_filter = ""
+
+    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+    limit_clause = "" if conditions else "LIMIT 200"
+
+    users = query_all(
+        f"""
+        SELECT u.id, u.email, u.role, u.is_active, u.email_verified,
+               u.created_at,
+               c.verified AS company_verified, c.id AS company_id
+          FROM users u
+          LEFT JOIN companies c ON c.user_id = u.id
+         {where}
+         ORDER BY u.created_at DESC
+         {limit_clause}
+        """,
+        **params,
+    )
+    return render_template(
+        "admin/comptes.html",
+        users=users,
+        role_filter=role_filter,
+        search_q=search_q,
+        etat_filter=etat_filter,
+    )
 
 
 @bp.route("/comptes/<int:user_id>/toggle", methods=["POST"])

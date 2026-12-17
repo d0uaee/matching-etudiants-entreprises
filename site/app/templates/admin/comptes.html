@@ -21,11 +21,35 @@
   </div>
 </div>
 
-<div class="segmented mb-4" role="group" aria-label="Filtrer par rôle">
-  {% for val, label in [('','Tous'),('candidat','Candidats'),('entreprise','Entreprises'),('admin','Admins')] %}
-    <a href="{{ url_for('admin.comptes', role=val) }}" class="{{ 'active' if role_filter == val }}"
-       {% if role_filter == val %}aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
+<div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+  <div class="segmented" role="group" aria-label="Filtrer par rôle">
+    {% for val, label in [('','Tous'),('candidat','Candidats'),('entreprise','Entreprises'),('admin','Admins')] %}
+      <a href="{{ url_for('admin.comptes', role=val, q=search_q, etat=etat_filter) }}"
+         class="{{ 'active' if role_filter == val }}"
+         {% if role_filter == val %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="segmented" role="group" aria-label="Filtrer par état">
+    {% for val, label in [('','Tous états'),('actif','Actifs'),('inactif','Inactifs')] %}
+      <a href="{{ url_for('admin.comptes', role=role_filter, q=search_q, etat=val) }}"
+         class="{{ 'active' if etat_filter == val }}"
+         {% if etat_filter == val %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="get" action="{{ url_for('admin.comptes') }}" class="d-flex gap-2 ms-auto" role="search">
+    <input type="hidden" name="role" value="{{ role_filter }}">
+    <input type="hidden" name="etat" value="{{ etat_filter }}">
+    <input type="search" name="q" value="{{ search_q }}"
+           class="form-control form-control-sm" style="width:220px"
+           placeholder="Rechercher par email…" aria-label="Rechercher un compte">
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ icon('search', 15) }}</button>
+    {% if search_q %}
+      <a href="{{ url_for('admin.comptes', role=role_filter, etat=etat_filter) }}"
+         class="btn btn-sm btn-outline-secondary" title="Effacer la recherche">✕</a>
+    {% endif %}
+  </form>
 </div>
 
 {% if users %}
