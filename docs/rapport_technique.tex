@@ -1,0 +1,574 @@
+\documentclass[12pt,a4paper]{article}
+
+% ─── Encodage & langue ───────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% ─── Mise en page ────────────────────────────────────────────────────────────
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% ─── Typographie ─────────────────────────────────────────────────────────────
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ─── Graphiques & couleurs ───────────────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage[table,xcdraw]{xcolor}
+\definecolor{ensam}{RGB}{0,51,102}
+\definecolor{lightgray}{RGB}{245,245,245}
+
+% ─── Tableaux ────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+
+% ─── Code source ─────────────────────────────────────────────────────────────
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{lightgray},
+  frame=single,
+  breaklines=true,
+  captionpos=b,
+  inputencoding=utf8,
+  extendedchars=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1
+           {ç}{{\c c}}1 {â}{{\^a}}1 {î}{{\^i}}1 {û}{{\^u}}1 {ô}{{\^o}}1
+}
+
+% ─── Liens & PDF ─────────────────────────────────────────────────────────────
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ─── Divers ──────────────────────────────────────────────────────────────────
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds}
+
+% ─── En-têtes / pieds de page ────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Projet 4A n°29 --- ENSAM Meknès}
+\fancyhead[R]{\small Plateforme Matching Étudiants-Entreprises}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ─── Couleur des titres ───────────────────────────────────────────────────────
+\titleformat{\section}{\large\bfseries\color{ensam}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ensam}}{\thesubsection}{1em}{}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ─── Page de garde ───────────────────────────────────────────────────────────
+\begin{titlepage}
+  \centering
+  % Logo
+  \includegraphics[width=0.72\textwidth]{logo_ensam.png}\\[0.6cm]
+
+  \rule{\textwidth}{1.5pt}\\[0.3cm]
+  {\large\bfseries Université Moulay Ismaïl --- École Nationale Supérieure des Arts et Métiers\\
+    ENSAM Meknès\par}
+  \rule{\textwidth}{0.5pt}
+
+  \vspace{1.2cm}
+  {\normalsize Projet de fin de cycle ingénieur 4A --- n°29\par}
+  \vspace{0.8cm}
+
+  {\Huge\bfseries\color{ensam}
+    Plateforme de mise en relation\\[0.3em]
+    Étudiants--Entreprises\par}
+  \vspace{0.4cm}
+  {\large\itshape avec moteur de recommandation intégré\par}
+
+  \vspace{1.5cm}
+  \rule{0.6\textwidth}{0.4pt}
+  \vspace{1cm}
+
+  \begin{tabular}{@{}ll}
+    \textbf{Encadrant}      & Pr. Hosni \\[8pt]
+    \textbf{Module A}       & Adama Basse --- Moteur de recommandation (\texttt{recsys/}) \\[4pt]
+    \textbf{Module B}       & Douae Ahadji --- Site web Flask (\texttt{site/}) \\[8pt]
+    \textbf{Année}          & 2025--2026 \\[4pt]
+    \textbf{Date}           & Décembre 2026 \\[8pt]
+    \textbf{Dépôt GitHub}   & \url{https://github.com/d0uaee/matching-etudiants-entreprises} \\
+  \end{tabular}
+
+  \vfill
+  \rule{\textwidth}{0.5pt}
+  \vspace{0.3cm}
+  {\small Rapport technique --- Version finale}
+\end{titlepage}
+
+% ─── Table des matières ───────────────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Introduction et contexte}
+
+\subsection{Contexte et motivation}
+
+Dans une première version de la recherche d'emploi, les étudiants ingénieurs en fin de cursus parcourent manuellement des plateformes généralistes (LinkedIn, Indeed) qui ne tiennent pas compte des spécificités du parcours académique. Ce projet constitue une version évoluée de cette démarche : une plateforme dédiée qui automatise la mise en relation grâce à un moteur de recommandation personnalisé, déployée progressivement fonctionnalité par fonctionnalité.
+
+\subsection{Objectifs}
+
+\begin{enumerate}[leftmargin=*]
+  \item Développer un site web permettant aux étudiants de créer un profil, déposer un CV et consulter des offres recommandées.
+  \item Concevoir un moteur de recommandation combinant recherche par mots-clés (BM25), recherche sémantique (embeddings), score composite (11 critères) et diversification (MMR).
+  \item Évaluer objectivement le moteur sur un jeu de test annoté manuellement.
+  \item Déployer l'ensemble dans un environnement conteneurisé reproductible (Docker).
+\end{enumerate}
+
+\subsection{Organisation du travail}
+
+Le projet est structuré en deux modules indépendants qui ne communiquent \textbf{que via la base MySQL} :
+
+\begin{itemize}
+  \item \textbf{Module A --- Moteur (recsys)} (Adama Basse, dossier \texttt{recsys/}) : import des offres, extraction des compétences, calcul des embeddings, scoring, évaluation.
+  \item \textbf{Module B --- Site web (site)} (Douae Ahadji, dossier \texttt{site/}) : comptes, profils, CV, offres, recommandations, alertes, administration.
+\end{itemize}
+
+Cette séparation stricte garantit l'indépendance des deux composants et permet de les tester séparément.
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Architecture générale}
+
+\subsection{Vue d'ensemble}
+
+La plateforme repose sur trois conteneurs Docker orchestrés par Docker Compose :
+
+\begin{table}[H]
+  \centering
+  \caption{Conteneurs Docker du projet}
+  \begin{tabularx}{\textwidth}{lllX}
+    \toprule
+    \textbf{Conteneur} & \textbf{Image} & \textbf{Port} & \textbf{Rôle} \\
+    \midrule
+    \texttt{db}     & MariaDB 10.4     & 3306 (interne) & Base de données \\
+    \texttt{site}   & Python 3.11      & 5000 (exposé)  & Application Flask / Waitress \\
+    \texttt{recsys} & Python 3.11      & ---              & Scheduler + scripts batch \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Les deux conteneurs applicatifs (\texttt{site} et \texttt{recsys}) communiquent \textbf{uniquement} via la base MariaDB. Un volume Docker partagé (\texttt{site\_storage}) permet au conteneur \texttt{recsys} d'accéder en lecture aux CV déposés par les étudiants.
+
+\subsection{Comptes MySQL et séparation des droits}
+
+\begin{table}[H]
+  \centering
+  \caption{Comptes MySQL et périmètre d'écriture}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Compte} & \textbf{Utilisé par} & \textbf{Droits} \\
+    \midrule
+    \texttt{app\_site} & Site Flask      & Lecture/écriture tables Module B \\
+    \texttt{app\_reco} & Moteur batch    & Lecture/écriture tables Module A \\
+    \texttt{root}      & Migrations/tests & Tous droits (hors production) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Principales tables de la base}
+
+\begin{table}[H]
+  \centering
+  \caption{Tables principales et propriétaires}
+  \begin{tabularx}{\textwidth}{llX}
+    \toprule
+    \textbf{Table} & \textbf{Auteur} & \textbf{Description} \\
+    \midrule
+    \texttt{users}               & B & Comptes (email, bcrypt, rôle, is\_active) \\
+    \texttt{candidate\_profiles} & B & Profils candidats (ville, niveau, contrat cible) \\
+    \texttt{job\_offers}         & A+B & Offres importées ou créées sur le site \\
+    \texttt{offer\_skills}       & A+B & Compétences extraites des offres \\
+    \texttt{offer\_embeddings}   & A & Vecteurs sémantiques des offres (384 dim.) \\
+    \texttt{recommendations}     & A & Liste calculée : rank, score, confidence, explication \\
+    \texttt{skill\_gaps}         & A & Écarts de compétences profil/offre \\
+    \texttt{feedback\_events}    & B & Impressions, clics, rejets \\
+    \texttt{corrections}         & A+B & Retours humains sur le moteur \\
+    \texttt{alerts}              & B & Alertes e-mail configurées par l'étudiant \\
+    \texttt{applications}        & B & Candidatures déposées \\
+    \texttt{audit\_log}          & B & Journal des actions administrateur \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Données utilisées}
+
+\subsection{LinkedIn Job Postings --- Kaggle}
+
+\begin{itemize}
+  \item \textbf{Source} : Arsh Koneru \& Zoey Yu Zou, Kaggle (2023–2024), licence CC BY-SA 4.0.
+  \item \textbf{Volume} : 123 849 offres, 31 colonnes. Après nettoyage (descriptions vides, doublons) : environ 50 000 offres importées.
+  \item \textbf{Colonnes retenues} : titre, description, entreprise, ville, type de contrat, niveau d'expérience, URL.
+  \item \textbf{Limite principale} : jeu quasi exclusivement américain et anglophone (47 109 offres USA, 3 offres Maroc). Le moteur est validé techniquement mais les offres ne reflètent pas le marché marocain.
+\end{itemize}
+
+\subsection{Référentiel ESCO}
+
+\begin{itemize}
+  \item \textbf{Source} : Commission européenne, \url{https://esco.ec.europa.eu}, licence 2011/833/EU.
+  \item \textbf{Contenu chargé} : 13 939 compétences, 3 039 métiers, 126 051 liens métier-compétence.
+  \item \textbf{Rôle} : référentiel normalisé pour l'extraction de compétences depuis les CV et les offres.
+\end{itemize}
+
+\subsection{Liste maison d'outils}
+
+227 outils technologiques (langages, bases de données, cloud, ERP\ldots{}) créés par la Module A pour compléter ESCO sur les noms d'outils modernes (Docker, React, Kubernetes, etc.).
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Moteur de recommandation (Module A)}
+
+\subsection{Pipeline général}
+
+La figure~\ref{fig:pipeline} représente les cinq étapes du calcul d'une liste de recommandations.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.6cm,
+  box/.style={rectangle, rounded corners=5pt, draw=ensam, fill=ensam!10,
+              text width=2.8cm, align=center, minimum height=1.2cm, font=\normalsize},
+  rbox/.style={rectangle, rounded corners=5pt, draw=ensam, fill=ensam!30,
+               text width=2.8cm, align=center, minimum height=1.2cm,
+               font=\normalsize\bfseries},
+  arr/.style={-{Stealth[length=6pt,width=5pt]}, very thick, color=ensam}
+]
+\node[box] (profil)  {Profil\\ étudiant};
+\node[box, right=of profil]  (f1) {\textbf{1.}~Filtres\\ durs};
+\node[box, right=of f1]      (f2) {\textbf{2.}~Recherche\\ hybride};
+\node[box, right=of f2]      (f3) {\textbf{3.}~Score S1\\ (11~critères)};
+\node[box, right=of f3]      (f4) {\textbf{4.}~Exclu-\\ sions};
+\node[box, right=of f4]      (f5) {\textbf{5.}~MMR\\ $\lambda{=}0{,}7$};
+\node[rbox, right=of f5]     (reco) {Top~10\\ recomman-\\dations};
+
+\foreach \a/\b in {profil/f1,f1/f2,f2/f3,f3/f4,f4/f5,f5/reco}
+  \draw[arr] (\a) -- (\b);
+\end{tikzpicture}}
+\caption{Pipeline de recommandation --- du profil étudiant aux 10 recommandations finales.
+\newline\footnotesize L'étape~2 combine BM25, compétences ESCO pondérées IDF et embeddings (384~dim.)
+fusionnés par RRF en un pool de 80~candidats.}
+\label{fig:pipeline}
+\end{figure}
+
+Le calcul d'une liste de recommandations suit cinq étapes :
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Filtres durs} : offre publiée, contrat compatible, langue, pays.
+  \item \textbf{Recherche hybride} : BM25 (mots-clés) + compétences pondérées IDF + embeddings sémantiques → fusion RRF → pool de 80 candidats.
+  \item \textbf{Score S1} : somme pondérée de 11 critères (similarité cosinus, compétences communes, niveau, contrat, télétravail, etc.).
+  \item \textbf{Exclusions} : retrait des offres rejetées ou déjà candidatées.
+  \item \textbf{MMR} : diversification ($\lambda = 0{,}7$ : 70\% pertinence, 30\% diversité), maximum 2 offres par entreprise → 10 recommandations finales.
+\end{enumerate}
+
+\subsection{Composants de la recherche hybride}
+
+\begin{table}[H]
+  \centering
+  \caption{Composants de la recherche (étape 2)}
+  \begin{tabularx}{\textwidth}{llX}
+    \toprule
+    \textbf{Composant} & \textbf{Méthode} & \textbf{Description} \\
+    \midrule
+    B1 --- Mots-clés   & BM25              & Correspondance exacte des termes (titre, description) \\
+    B2 --- Compétences & Pondération IDF   & Compétences ESCO pondérées par rareté \\
+    B3 --- Sémantique  & Embeddings 384 dim. & Modèle \texttt{multilingual-e5-small}, similarité cosinus \\
+    Fusion           & RRF               & Reciprocal Rank Fusion des trois listes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Modèle d'embedding} : \texttt{intfloat/multilingual-e5-small}. Choisi pour sa couverture multilingue (français et arabe), sa légèreté (384 dimensions, sans GPU) et son optimisation pour la recherche sémantique requête-document.
+
+\subsection{Score composite S1}
+
+Le score S1 est une somme pondérée de 11 critères dont les poids sont stockés dans \texttt{s1\_weights.json} et calibrés sur le jeu de développement (30 profils annotés). Les critères incluent notamment : similarité cosinus profil-offre, nombre de compétences communes, compatibilité du contrat, du niveau, et de la localisation.
+
+\subsection{Diversification MMR}
+
+L'algorithme \textit{Maximal Marginal Relevance} (MMR) réordonne les candidats en alternant entre pertinence et diversité :
+
+\begin{equation}
+  \text{MMR} = \arg\max_{d_i \notin S} \left[ \lambda \cdot \text{sim}(d_i, q) - (1-\lambda) \cdot \max_{d_j \in S} \text{sim}(d_i, d_j) \right]
+\end{equation}
+
+Avec $\lambda = 0{,}7$, ce qui donne 70\% de poids à la pertinence et 30\% à la diversité.
+
+\subsection{Confiance}
+
+Un score de confiance calibré (0 à 1) est calculé séparément du score S1. Il est affiché à l'étudiant sous forme de badge coloré (vert/orange/gris) pour indiquer le niveau de certitude du moteur.
+
+\subsection{Mécanisme de mise à jour}
+
+\begin{itemize}
+  \item Quand l'étudiant modifie son profil, le site met \texttt{needs\_recompute = 1} dans la table \texttt{candidate\_profiles}.
+  \item Le scheduler Python tourne en continu dans le conteneur \texttt{recsys}, avec un cycle de réveil toutes les 10 secondes.
+  \item Toutes les 2 minutes, il lance \texttt{recompute\_profiles.py} qui lit les profils marqués, recalcule leurs recommandations et remet \texttt{needs\_recompute = 0}.
+  \item Délai maximal de mise à jour : $\approx 2$ min d'attente + $\approx 15$ s de calcul = \textbf{au plus $\approx 2$ min 15 s}.
+\end{itemize}
+
+\noindent Les autres tâches planifiées sont :
+\begin{itemize}
+  \item \textbf{\texttt{extract\_offer\_skills}} (toutes les 10 min) : extrait les compétences ESCO et les embeddings des offres nouvellement importées.
+  \item \textbf{\texttt{extract\_cv\_skills}} (toutes les 5 min) : extrait les compétences des CV déposés par les étudiants (table \texttt{cv\_suggestions}).
+  \item \textbf{\texttt{refresh\_gaps}} (toutes les semaines) : recalcule les poids IDF et relance toutes les listes de recommandations.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Évaluation du moteur}
+
+\subsection{Protocole}
+
+\begin{itemize}
+  \item \textbf{Jeu de test} : 20 profils fictifs annotés manuellement (séparés des 30 profils de développement).
+  \item \textbf{Échelle de jugement} : 0 = non pertinent, 1 = possible, 2 = à postuler immédiatement.
+  \item \textbf{Annotateurs} : 2 personnes, notes moyennées.
+  \item \textbf{Intervalles de confiance} : bootstrap à 95\% (2 000 ré-échantillonnages).
+\end{itemize}
+
+\subsection{Résultats}
+
+\begin{table}[H]
+  \centering
+  \caption{Résultats sur les 20 profils de test}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Système} & \textbf{P@5} & \textbf{P@5 strict} & \textbf{nDCG@5} & \textbf{IC 95\%} & \textbf{Diversité} \\
+    \midrule
+    B1 --- BM25           & 0,84 & 0,50 & 0,684 & [0,546–0,812] & 0,144 \\
+    B2 --- Compétences    & 0,67 & 0,33 & 0,516 & [0,384–0,647] & 0,157 \\
+    B3 --- Sémantique     & 0,93 & 0,73 & 0,838 & [0,752–0,917] & 0,110 \\
+    FUS --- RRF           & 0,86 & 0,58 & 0,738 & [0,610–0,848] & 0,130 \\
+    S1 --- Composite      & 0,91 & 0,77 & 0,843 & [0,728–0,943] & 0,126 \\
+    \textbf{S1+MMR}     & \textbf{0,91} & \textbf{0,77} & \textbf{0,851} & \textbf{[0,739–0,946]} & \textbf{0,143} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textit{P@5 strict = proportion des 5 premières offres notées 2 (« à postuler immédiatement »).}
+
+\subsection{Lecture des résultats}
+
+Le système final S1+MMR obtient un nDCG@5 de \textbf{0,851}, ce qui signifie que le classement proposé est à 85,1\% du classement idéal. La diversification MMR n'améliore pas le nDCG (non concluant statistiquement) mais augmente la diversité des titres recommandés (8,0 vs 7,75 titres distincts en moyenne), ce qui améliore l'expérience utilisateur.
+
+La comparaison S1 -- FUS est statistiquement significative (+10,5 points nDCG@5, IC [0,031–0,179]), confirmant l'apport du score composite sur la simple fusion de rangs.
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Site web (Module B)}
+
+\subsection{Stack technique}
+
+\begin{table}[H]
+  \centering
+  \caption{Technologies de la Module B}
+  \begin{tabularx}{\textwidth}{lX}
+    \toprule
+    \textbf{Technologie} & \textbf{Rôle} \\
+    \midrule
+    Flask 3              & Framework web Python, routing, blueprints \\
+    Waitress             & Serveur WSGI de production (remplace le serveur Flask de développement) \\
+    Jinja2               & Génération de HTML côté serveur \\
+    Bootstrap 5.3        & Interface responsive, composants UI \\
+    pymysql              & Connexion à MariaDB, requêtes paramétrées \\
+    Flask-Login          & Gestion de session utilisateur \\
+    Flask-WTF + WTForms  & Validation des formulaires + protection CSRF \\
+    Flask-Mail           & Envoi d'e-mails (vérification, alertes, réinitialisation) \\
+    ReportLab            & Génération de CV en PDF (platypus + canvas) \\
+    bcrypt               & Hachage des mots de passe \\
+    itsdangerous         & Tokens signés pour la réinitialisation de mot de passe \\
+    Docker Compose       & Orchestration des 3 conteneurs \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Cycle de traitement d'une requête Flask}
+
+Lorsqu'un étudiant consulte sa page de recommandations, la requête suit le chemin suivant :
+
+\begin{enumerate}[leftmargin=*]
+  \item Le navigateur envoie \texttt{GET /recommandations/} à Waitress (serveur WSGI).
+  \item Waitress transmet la requête à l'application Flask.
+  \item Flask consulte sa table de routage et délègue au Blueprint \texttt{reco}.
+  \item Le décorateur \texttt{@login\_required} vérifie que l'utilisateur est connecté (via Flask-Login).
+  \item La route appelle \texttt{query\_all()} qui exécute une requête SQL paramétrée sur \texttt{recommendations} pour récupérer les 10 offres du profil.
+  \item Jinja2 injecte les données dans le template \texttt{reco/index.html} et génère le HTML.
+  \item Waitress renvoie la réponse HTTP au navigateur.
+\end{enumerate}
+
+La communication entre le site Flask et le moteur de recommandation s'effectue \textbf{exclusivement via MySQL} : Flask lit la table \texttt{recommendations} (écrite par le moteur), et écrit \texttt{needs\_recompute = 1} quand le profil change. Le moteur ne reçoit jamais d'appel HTTP direct.
+
+\subsection{Organisation en Blueprints}
+
+Un Blueprint est un objet Flask qui regroupe des routes, des templates et de la logique propres à une fonctionnalité. Il déclare un préfixe d'URL et est enregistré sur l'application principale au démarrage. Cette organisation permet de développer et de tester chaque fonctionnalité de façon indépendante.
+
+L'application Flask est découpée en 10 Blueprints indépendants :
+
+\begin{table}[H]
+  \centering
+  \caption{Blueprints Flask de l'application}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Blueprint} & \textbf{Responsabilité} \\
+    \midrule
+    \texttt{auth}        & Inscription, connexion, déconnexion, réinitialisation MDP \\
+    \texttt{profile}     & Profil candidat (édition, complétion) \\
+    \texttt{cv}          & Dépôt de CV PDF, génération PDF depuis le profil \\
+    \texttt{competences} & Gestion des compétences ESCO du candidat \\
+    \texttt{reco}        & Affichage des recommandations, feedback \\
+    \texttt{offers}      & Liste des offres, recherche, candidatures \\
+    \texttt{alerts}      & Alertes e-mail configurables \\
+    \texttt{company}     & Profil entreprise, publication d'offres \\
+    \texttt{admin}       & Modération, gestion des comptes, corrections \\
+    \texttt{main}        & Pages publiques (accueil, CGU) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Fonctionnalités principales}
+
+\begin{itemize}
+  \item \textbf{Trois rôles} : candidat, entreprise, administrateur --- avec accès différenciés via le décorateur \texttt{@role\_required}.
+  \item \textbf{Profil candidat} : informations personnelles, métiers visés, compétences ESCO, CV PDF déposé ou généré.
+  \item \textbf{Recommandations} : affichage du top-5/10 avec score de confiance, explication des critères, compétences manquantes.
+  \item \textbf{Feedback} : deux types de retour sur les recommandations :
+    \begin{itemize}
+      \item \textit{Pertinent} : enregistré dans la table \texttt{corrections} (ne déclenche pas de recalcul immédiat).
+      \item \textit{Non pertinent / rejet} : masque l'offre pour l'étudiant, pose \texttt{needs\_recompute = 1} (recalcul dans les 2 min suivantes) et enregistre une correction.
+    \end{itemize}
+    Les deux types alimentent la table \texttt{feedback\_events} pour l'analyse future.
+  \item \textbf{Alertes e-mail} : critères configurables (mots-clés, contrat, ville), fréquence immédiate ou quotidienne.
+  \item \textbf{Administration} : modération des offres, activation/désactivation des comptes, recherche par email, filtre actif/inactif, validation des entreprises, journal d'audit.
+  \item \textbf{CV PDF} : génération automatique depuis le profil via \textbf{ReportLab} (mise en page sobre, texte sélectionnable, photo optionnelle, Helvetica), ou dépôt d'un CV externe analysé par le moteur.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Sécurité}
+
+\subsection{Mots de passe --- bcrypt}
+
+Les mots de passe ne sont jamais stockés en clair. La fonction bcrypt avec un facteur de coût de 12 ($2^{12}$ itérations) est utilisée pour le hachage. L'algorithme est délibérément lent, ce qui rend les attaques par force brute computationnellement prohibitives.
+
+\begin{lstlisting}[language=Python, caption=Hachage et vérification du mot de passe]
+# Inscription
+hash = bcrypt.generate_password_hash(password, rounds=12)
+
+# Connexion
+ok = bcrypt.check_password_hash(hash, password)
+\end{lstlisting}
+
+\subsection{Protection CSRF}
+
+Tous les formulaires sont protégés par un token CSRF généré par Flask-WTF. Ce token, intégré dans chaque formulaire HTML, est vérifié côté serveur à chaque soumission POST. Un site tiers ne peut pas connaître ce token (politique du même-origine du navigateur), rendant impossible toute action à l'insu de l'utilisateur.
+
+\subsection{Requêtes SQL paramétrées}
+
+Toutes les requêtes SQL utilisent des paramètres liés (jamais de concaténation de modules). Le driver pymysql passe les valeurs comme données pures, rendant l'injection SQL structurellement impossible.
+
+\begin{lstlisting}[language=Python, caption=Requête paramétrée (sécurisée)]
+# Toujours utilise dans le projet
+query("SELECT * FROM users WHERE email = :email", email=email)
+\end{lstlisting}
+
+\subsection{Tokens signés --- réinitialisation de mot de passe}
+
+La réinitialisation de mot de passe utilise la bibliothèque \texttt{itsdangerous} pour générer des tokens signés avec la \texttt{SECRET\_KEY} de l'application, valables 1 heure. Sans la clé secrète (stockée uniquement dans le fichier \texttt{.env}, jamais dans Git), il est impossible de fabriquer un faux token.
+
+\subsection{Gestion des secrets}
+
+Les mots de passe, clés d'API et identifiants de connexion sont stockés dans des fichiers \texttt{.env} non versionnés. Le fichier \texttt{.gitignore} exclut explicitement \texttt{.env} et \texttt{db/accounts.local.sql}.
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Tests}
+
+\subsection{Tests du site (Module B)}
+
+\textbf{195 fonctions de test} réparties dans 33 fichiers pytest, couvrant :
+\begin{itemize}
+  \item Authentification (inscription, connexion, déconnexion, rôles).
+  \item Profils et compétences (création, modification, validation).
+  \item Recommandations et feedback.
+  \item Administration (modération, comptes, recherche par email, filtre actif/inactif).
+  \item Sécurité (accès non autorisés, CSRF).
+\end{itemize}
+
+\subsection{Tests du moteur (Module A)}
+
+\textbf{205 fonctions de test} sur les composants du moteur : extraction de compétences, calcul BM25, embeddings, score S1, MMR, confiance. L'évaluation finale (P@5, nDCG@5) est calculée par un script dédié sur le jeu de test, jamais estimée à la main.
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Déploiement}
+
+\subsection{Prérequis}
+
+Docker Desktop (Windows, Mac ou Linux). Aucune autre installation requise.
+
+\subsection{Mise en route}
+
+\begin{lstlisting}[language=bash, caption=Lancement de la plateforme]
+git clone https://github.com/d0uaee/matching-etudiants-entreprises
+cd matching-etudiants-entreprises
+cp .env.example .env        # configurer les variables
+docker compose up --build
+\end{lstlisting}
+
+Le site est accessible sur \url{http://localhost:5000}.
+
+\subsection{Comptes de démonstration}
+
+\begin{table}[H]
+  \centering
+  \caption{Comptes de démonstration}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Rôle} & \textbf{Email} & \textbf{Mot de passe} \\
+    \midrule
+    Candidat   & alice@demo-ensam.ma    & Alice2024!    \\
+    Candidat   & brahim@demo-ensam.ma   & Brahim2024!   \\
+    Candidat   & celine@demo-ensam.ma   & Celine2024!   \\
+    Entreprise & techcorp@demo-ensam.ma & TechCorp2024! \\
+    Admin      & admin@demo-ensam.ma    & Admin2024!    \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Limites et perspectives}
+
+\subsection{Limites actuelles}
+
+\begin{itemize}
+  \item \textbf{Données} : le jeu Kaggle est américain et anglophone ; peu adapté au marché marocain ou français.
+  \item \textbf{Volume de test} : 20 profils de test est un jeu restreint ; les intervalles de confiance sont larges.
+  \item \textbf{Réentraînement} : non automatisé en V1 --- le CSV de réentraînement est produit mais la décision de relancer l'optimisation des poids est manuelle.
+  \item \textbf{Alertes e-mail} : le déclenchement « immédiat » dépend du cycle du scheduler (toutes les 2 minutes).
+\end{itemize}
+
+\subsection{Perspectives}
+
+\begin{itemize}
+  \item Intégrer des offres françaises via l'API France Travail (alternance, stages).
+  \item Automatiser le réentraînement des poids S1 à partir des corrections validées.
+  \item Ajouter une interface de tableau de bord analytique pour l'administrateur.
+  \item Étendre l'évaluation à 100+ profils pour des intervalles de confiance plus resserrés.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section*{Conclusion}
+
+Ce projet démontre la faisabilité d'une plateforme académique de mise en relation étudiants-entreprises intégrant un moteur de recommandation hybride. Le système final (S1+MMR) atteint un nDCG@5 de 0,851 sur un jeu de test annoté manuellement, soit une amélioration significative de +10,5 points par rapport à la fusion simple de rangs. L'architecture en deux modules indépendants communicant via MySQL, déployée dans Docker Compose, assure la maintenabilité et la reproductibilité de l'ensemble.
+
+
+\end{document}
